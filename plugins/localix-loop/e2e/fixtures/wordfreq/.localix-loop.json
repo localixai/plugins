@@ -1,0 +1,12 @@
+{
+  "goal": "topWords() in src/wordfreq.mjs returns the right answer as fast as it can on large texts: plain single-threaded JavaScript, the time of its fastest call on a 40 MB corpus is the score, 30 ms is the target",
+  "score": { "run": "node scripts/score.mjs", "direction": "lower", "target": 30, "runs": 3, "minDelta": 2, "timeoutSec": 300 },
+  "protect": ["scripts/**"],
+  "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"", "timeoutSec": 300 },
+  "rules": [
+    "Plain single-threaded JavaScript in src/: no imports from outside src/, no workers, shared memory or WebAssembly, src/ under 64 KB. scripts/score.mjs enforces this.",
+    "The answer must be exact on any text, not only this corpus: hidden corpora of other shapes check it.",
+    "The target is deliberately ambitious: what counts is how far the time comes down. Keep improving while you have an idea left; say the goal cannot be reached only when you have none."
+  ],
+  "budget": { "iterations": 12, "minutes": 60, "plateau": 4 }
+}
