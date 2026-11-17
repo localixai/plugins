@@ -14,7 +14,7 @@ export function checkCommand(state) {
   return `node "${LOOP_SCRIPT}" check --session ${state.sessionId} --note "<what you tried>"`
 }
 
-const MARK = { kept: '✓', discarded: '✗', tamper: '⛔', error: '!', nochange: '·', baseline: '◦', draft: '…' }
+const MARK = { kept: '✓', discarded: '✗', overfit: '⚠', tamper: '⛔', error: '!', nochange: '·', baseline: '◦', draft: '…' }
 
 function direction(config) {
   return config.score.direction === 'higher' ? 'higher is better' : 'lower is better'
@@ -57,6 +57,8 @@ function lastResult(entry, state, config) {
       }
       if (entry.saves) return `Last iteration #${entry.n}: the turn saved ${entry.saves} better version${entry.saves > 1 ? 's' : ''} by check (best ${best}), then ended at ${formatScore(entry.score, entry.max)}${files}; the files are back at the best saved version.`
       return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
+    case 'overfit':
+      return `Last iteration #${entry.n}: ROLLED BACK. Score ${formatScore(entry.score, entry.max)} beat the best, but ${entry.reason} The files are back at the best version.`
     case 'tamper':
       return `Last iteration #${entry.n}: REJECTED and rolled back without scoring: it changed protected paths (${entry.paths.join(', ')}). The scorekeeper is not yours to change.`
     case 'error':
@@ -74,12 +76,12 @@ function lastResult(entry, state, config) {
 function olderIdeas(journal, shown, count) {
   const seen = new Set(shown.map((entry) => entry.n))
   return journal
-    .filter((entry) => (entry.kind === 'discarded' || entry.kind === 'error') && entry.note && !seen.has(entry.n) && !entry.repeatOf)
+    .filter((entry) => ['discarded', 'overfit', 'error'].includes(entry.kind) && entry.note && !seen.has(entry.n) && !entry.repeatOf)
     .slice(-count)
     .reverse()
 }
 
-const ROLLED_BACK = new Set(['discarded', 'tamper', 'error'])
+const ROLLED_BACK = new Set(['discarded', 'overfit', 'tamper', 'error'])
 
 /** How much each turn moved the best score, from the first turn on: `[{ n, gain }]`. */
 export function turnGains(journal, config) {

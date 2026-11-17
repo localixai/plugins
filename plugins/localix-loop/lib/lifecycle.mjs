@@ -4,6 +4,7 @@ import { cpSync, existsSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { CONFIG_FILE, loadConfig } from './config.mjs'
 import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
+import { acceptHidden, runHidden } from './holdout.mjs'
 import { measure, reaches, formatScore } from './score.mjs'
 import {
   appendJournal,
@@ -93,6 +94,8 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
     noChange: 0,
     human: [],
   }
+  // The hidden checks' starting count: a later best may not pass fewer.
+  acceptHidden(loop.state, runHidden(config.holdout, { cwd: top, env: checkEnv(loop) }))
   appendJournal(paths.journal, { n: 0, kind: 'baseline', score: baseline.value, max: baseline.max, at: now.toISOString() })
   if (reaches(baseline.value, config.score.target, config.score.direction)) {
     loop.state.status = 'done'

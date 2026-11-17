@@ -65,8 +65,10 @@ that counts. localix-loop keeps the decision out of the agent's hands:
   regression never stays.
 - **The scorekeeper can't be changed.** Edits to protected paths (tests, the score script) are
   refused as they are made. If one gets through anyway, it is rolled back unscored.
-- **Hidden checks.** Optional checks the agent never sees run before the loop may finish, so
-  passing the visible tests by special-casing them is not enough.
+- **Hidden checks.** Optional checks the agent never sees run when the loop starts and on every
+  version that beats the best. A version that passes fewer of them than the best did is rolled back
+  as overfitting, and the loop finishes only when they all pass, so fitting the visible tests,
+  or learning from the scored files themselves, gains nothing.
 - **No commits.** Kept versions are git tree snapshots under `refs/localix-loop/`, so signing and
   pre-commit hooks never stop an unattended run. You review the final diff and commit it yourself.
 - **Notes that can't go stale.** The loop writes its memory (`NOTES.md`) from its own journal after
@@ -130,7 +132,7 @@ When the loop ends, `git diff` and `git status` show its whole change. The repor
 | `score.minDelta` | `0` | The least improvement that counts |
 | `score.timeoutSec` | `600` | A run past this is an error and rolls back |
 | `protect` | `[]` | Globs Claude may not change; the definition protects itself |
-| `holdout.run` | none | Hidden checks, run once the target is reached; `$LOCALIX_LOOP_HOLDOUT` is their folder (given with `--holdout <dir>` at start) |
+| `holdout.run` | none | Hidden checks, run at start and on every candidate for a new best; it prints `score: N / M` or exits 0 when all pass. `$LOCALIX_LOOP_HOLDOUT` is their folder (given with `--holdout <dir>` at start) |
 | `onEqual` | `discard` | `keep` also keeps changes that tie the best score |
 | `budget` | `30` / `240` / `8` | Iterations, minutes, iterations without progress |
 | `rules` | `[]` | Extra rules for every iteration |

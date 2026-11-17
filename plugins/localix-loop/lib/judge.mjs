@@ -8,7 +8,8 @@
 import { restore, setRef, snapshot, treeChanges } from './git.mjs'
 import { isProtected } from './glob.mjs'
 import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
-import { excerpt, formatScore, improves, measure, reaches, runCommand } from './score.mjs'
+import { acceptHidden, hiddenGate, overfitText } from './holdout.mjs'
+import { excerpt, formatScore, improves, measure, reaches } from './score.mjs'
 import { MAX_DRAFTS, readSignals } from './signals.mjs'
 import { appendJournal, loopForSession, readJournal } from './state.mjs'
 import { persist } from './persist.mjs'
@@ -47,7 +48,7 @@ function judgeAttempt(loop, top, n, signals) {
 
   // The very tree an earlier attempt was rolled back with: no need to score it again, and the
   // agent learns it is going in circles.
-  const before = readJournal(paths.journal).findLast((entry) => entry.kind === 'discarded' && entry.tree === current)
+  const before = readJournal(paths.journal).findLast((entry) => (entry.kind === 'discarded' || entry.kind === 'overfit') && entry.tree === current)
   if (before) {
     restore(top, state.bestTree, paths.scratch)
     return { n, kind: 'discarded', repeatOf: before.repeatOf ?? before.n, score: before.score, max: before.max, note, changed, tree: current }
@@ -61,6 +62,13 @@ function judgeAttempt(loop, top, n, signals) {
   const better = improves(result.value, state.bestScore, config.score)
   const equalKept = !better && result.value === state.bestScore && config.onEqual === 'keep'
   if (better || equalKept) {
+    // A better score that loses hidden checks is overfitting, never a new best.
+    const gate = hiddenGate(loop, { cwd: top, env: checkEnv(loop) })
+    if (!gate.ok) {
+      restore(top, state.bestTree, paths.scratch)
+      return { n, kind: 'overfit', score: result.value, max: result.max, note, changed, tree: current, reason: overfitText(loop, gate.hidden) }
+    }
+    acceptHidden(state, gate.hidden)
     state.bestTree = current
     state.bestScore = result.value
     state.scoreMax = result.max ?? state.scoreMax
@@ -74,19 +82,6 @@ function judgeAttempt(loop, top, n, signals) {
   // Better, but by less than the noise threshold: the agent should know it was close, not wrong.
   const withinNoise = improves(result.value, state.bestScore, { ...config.score, minDelta: 0 }) || undefined
   return { n, kind: 'discarded', score: result.value, max: result.max, note, changed, tree: current, excerpt: excerpt(result.output), withinNoise }
-}
-
-/** Once the visible target is reached: the hidden checks, if any. `{ passed, summary }`. */
-function hiddenChecks(loop, top) {
-  const holdout = loop.config.holdout
-  if (!holdout) return { passed: true, summary: undefined }
-  const run = runCommand(holdout.run, { cwd: top, timeoutSec: holdout.timeoutSec, env: checkEnv(loop) })
-  if (run.timedOut) return { passed: false, summary: 'they timed out' }
-  const found = [...run.output.matchAll(/score\s*[:=]\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gi)].at(-1)
-  const counts = found ? `${found[1]} / ${found[2]} pass` : undefined
-  return run.code === 0
-    ? { passed: true, summary: counts ?? 'passed' }
-    : { passed: false, summary: counts ?? `exit code ${run.code}` }
 }
 
 function end(state, status, reason) {
@@ -104,6 +99,7 @@ function headline(loop, entry) {
     kept: `kept, score ${formatScore(entry.score, entry.max)}`,
     discarded: `rolled back (${formatScore(entry.score, entry.max)} did not beat ${best})`,
     tamper: `rejected: touched ${entry.paths?.join(', ')}`,
+    overfit: `rolled back: ${formatScore(entry.score, entry.max)} lost hidden checks`,
     error: `rolled back: ${entry.reason}`,
     nochange: 'no change',
     draft: `draft kept unscored (${entry.streak} of ${MAX_DRAFTS})`,
@@ -133,16 +129,15 @@ export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
   state.turnSaves = 0
   if (saves > 0 && entry.kind !== 'kept') entry.saves = saves
   if (entry.kind === 'kept' && !entry.fromChecks) state.kept += 1
-  if (entry.kind === 'discarded' || entry.kind === 'tamper' || entry.kind === 'error') state.discarded += 1
+  if (['discarded', 'overfit', 'tamper', 'error'].includes(entry.kind)) state.discarded += 1
   const progressed = (entry.kind === 'kept' && entry.improved) || saves > 0
   state.plateau = progressed ? 0 : entry.kind === 'nochange' || entry.kind === 'draft' ? state.plateau : state.plateau + 1
 
+  // The best's hidden checks were run when it became the best; done needs them all to pass.
   if ((entry.kind === 'kept' || saves > 0) && reaches(state.bestScore, config.score.target, config.score.direction)) {
-    const hidden = hiddenChecks(loop, top)
-    entry.holdout = hidden.summary
-    state.holdoutResult = hidden.summary
-    if (hidden.passed) end(state, 'done', 'the target is reached' + (hidden.summary ? ` and hidden checks pass (${hidden.summary})` : ''))
-    else state.holdoutFailing = hidden.summary
+    entry.holdout = state.holdoutResult
+    if (!config.holdout || state.bestHiddenPassed) end(state, 'done', 'the target is reached' + (config.holdout ? ` and hidden checks pass (${state.holdoutResult})` : ''))
+    else state.holdoutFailing = state.holdoutResult
   } else if (entry.kind === 'kept' || saves > 0) {
     state.holdoutFailing = undefined
   }

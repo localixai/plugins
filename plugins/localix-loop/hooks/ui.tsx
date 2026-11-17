@@ -14,6 +14,8 @@ const MARK: Record<LoopStep['kind'], string> = {
   baseline: '◦',
   kept: '✓',
   discarded: '↺',
+  overfit: '⚠',
+  draft: '…',
   tamper: '⛔',
   error: '!',
   nochange: '·',
@@ -137,7 +139,7 @@ export const register: Register = (on) => {
     await refreshIfChanged($).catch(() => undefined)
     const result = await next(e)
     // The loop starts, resumes or stops through its own script: show it right away.
-    if (e.tool === 'Bash' && e.command.includes('loop.mjs')) await refresh($).catch(() => undefined)
+    if (e.tool === 'Bash' && typeof e.command === 'string' && e.command.includes('loop.mjs')) await refresh($).catch(() => undefined)
     return result
   })
 
@@ -182,7 +184,7 @@ export const register: Register = (on) => {
         <Text> </Text>
         {steps.map((step) => (
           <Text
-            color={step.kind === 'kept' ? 'success' : step.kind === 'tamper' || step.kind === 'error' ? 'error' : undefined}
+            color={step.kind === 'kept' ? 'success' : step.kind === 'tamper' || step.kind === 'error' || step.kind === 'overfit' ? 'error' : undefined}
             dimColor={step.kind === 'discarded' || step.kind === 'nochange'}
           >
             #{step.n} {MARK[step.kind]} {step.kind}

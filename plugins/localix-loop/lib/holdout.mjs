@@ -1,0 +1,41 @@
+// The hidden checks: a second scorekeeper the agent never sees. They run when the loop starts and
+// on every candidate for a new best, and a candidate that passes fewer of them than the best did is
+// not kept: it fits the visible checks only. "Done" needs the target and every hidden check.
+
+import { runCommand } from './score.mjs'
+
+const COUNTS = /score\s*[:=]\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gi
+
+/** Runs the hidden checks once. `undefined` without any, else `{ passed, pass, summary }`. */
+export function runHidden(holdout, { cwd, env }) {
+  if (!holdout) return undefined
+  const run = runCommand(holdout.run, { cwd, timeoutSec: holdout.timeoutSec, env })
+  if (run.timedOut) return { passed: false, pass: 0, summary: 'they timed out' }
+  const found = [...run.output.matchAll(COUNTS)].at(-1)
+  const passed = run.code === 0
+  if (found) return { passed, pass: Number(found[1]), summary: `${found[1]} / ${found[2]} pass` }
+  return { passed, pass: passed ? 1 : 0, summary: passed ? 'passed' : `exit code ${run.code}` }
+}
+
+/**
+ * Whether the files now may become the best as far as the hidden checks go: `{ ok, hidden }`.
+ * `ok` with no hidden checks at all; otherwise the files must pass at least as many as the best.
+ */
+export function hiddenGate(loop, { cwd, env }) {
+  const hidden = runHidden(loop.config.holdout, { cwd, env })
+  if (!hidden) return { ok: true }
+  return { ok: hidden.pass >= (loop.state.bestHidden ?? 0), hidden }
+}
+
+/** Records the hidden checks of a new best. */
+export function acceptHidden(state, hidden) {
+  if (!hidden) return
+  state.bestHidden = hidden.pass
+  state.bestHiddenPassed = hidden.passed
+  state.holdoutResult = hidden.summary
+}
+
+/** The words the agent reads for a candidate the hidden checks turned down. */
+export function overfitText(loop, hidden) {
+  return `the hidden checks dropped from ${loop.state.holdoutResult ?? `${loop.state.bestHidden ?? 0} passing`} to ${hidden.summary}. The change fits the visible checks only (for example, it learned from the scored files themselves); make it work in general.`
+}

@@ -3,7 +3,7 @@
 /** One iteration as the panel draws it. */
 export type LoopStep = {
   n: number
-  kind: 'baseline' | 'kept' | 'discarded' | 'tamper' | 'error' | 'nochange'
+  kind: 'baseline' | 'kept' | 'discarded' | 'overfit' | 'draft' | 'tamper' | 'error' | 'nochange'
   score?: number
 }
 

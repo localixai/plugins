@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Hidden checks gate every new best, not only the end. They run when the loop starts and on each
+  version that beats the best (at the end of a turn or by `check`); a version that passes fewer of
+  them than the best did is rolled back as overfitting (`⚠` in the report and the panel) and the
+  agent is told why. On compress the agent primed its model with the scored files themselves: the
+  visible score fell from 1.52 to 0.97 while hidden checks went from 4 / 4 to 1 / 4, and the loop
+  kept it as the best, so no honest change could beat it.
+
 - At a stall the brief asks for three designs from first principles at once, one subagent each in
   its own worktree (isolation: worktree), and for the best to be measured with check.
 - Snapshots leave out `.claude/worktrees/`, where Claude Code puts a subagent's worktree: no
