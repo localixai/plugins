@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The mod is quiet: the panel opens only on `/localix-loop`, no toast pops up over the chat, the loop's end is a system notification, and the status line counts the iteration in progress (`#1` during the first turn, not `#0`). It no longer hooks `classic.Stop`, so Claude Code's notice that the hook was skipped is gone from the chat.
+- The check command has no `--session`: the session comes from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every Bash call.
+
 - The panel lists each turn once: a version saved mid-turn by `check` is in its turn's verdict, not a second line with the same number.
 - A site in `site/` (from the lab's site template): the landing with a recorded live session, the docs, and the bench's results. The repository is its own plugin marketplace (`.claude-plugin/marketplace.json`).
 

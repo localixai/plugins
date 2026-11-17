@@ -116,8 +116,9 @@ starts once you agree. Then:
 | `/localix-loop:resume [answer] [--more N]` | Goes on after a pause or a stop |
 | `/localix-loop` | Opens the panel |
 
-While a loop runs, a panel shows the score, a chart of the kept scores and every iteration. The
-status line shows the iteration and the score, and each verdict appears as a toast.
+While a loop runs, the status line shows the iteration in progress and the score; `/localix-loop`
+opens a panel with the score, a chart of the kept scores and every iteration. Nothing opens over
+the chat on its own, and the loop's end is a system notification.
 
 When the loop ends, `git diff` and `git status` show its whole change. The report is in
 `.git/localix-loop/loops/<id>/REPORT.md`.

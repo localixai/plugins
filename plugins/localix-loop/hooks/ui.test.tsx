@@ -41,10 +41,14 @@ const VIEW = {
 
 const COMMON = '/repo/.git'
 
+/** What reached the screen: nothing may open or pop up over the chat on its own. */
+type Seen = { toasts: string[]; opens: number; notices: string[]; status: (string | undefined)[] }
+const seen = (): Seen => ({ toasts: [], opens: 0, notices: [], status: [] })
+
 /** Stands for the engine and the disk: one session whose loop is VIEW. */
 function engine(
   on: Parameters<Parameters<typeof test>[1]>[1],
-  seen: { toasts: string[]; status: (string | undefined)[] },
+  seen: Seen,
   disk: { view: typeof VIEW; mtimeMs: number } = { view: VIEW, mtimeMs: 1 },
 ) {
   on('session.id', () => ({ value: 'session-1' }))
@@ -53,10 +57,16 @@ function engine(
   on('fs.exists', () => ({ value: true }))
   on('fs.stat', () => ({ value: { kind: 'file', size: 1, mtimeMs: disk.mtimeMs, isLink: false } }))
   on('fs.read', (_, e) => ({ value: String(e.path).endsWith('/ui.json') ? JSON.stringify(disk.view) : `${VIEW.id}\n` }))
-  on('ui.notify', () => ({ value: { isSent: false, reason: 'no-channel' } }))
+  on('ui.notify', (_, e) => {
+    seen.notices.push(String(e.text))
+    return { value: { isSent: false, reason: 'no-channel' } }
+  })
   on('turn.complete', () => ({ text: '' }))
   on('tool.call', () => ({ result: {} }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', () => {
+    seen.opens += 1
+    return { value: { isPlaced: true } }
+  })
   on('ui.toast', (_, e) => {
     seen.toasts.push(String(e.text))
     return { value: undefined }
@@ -65,7 +75,6 @@ function engine(
     seen.status.push(e.text === undefined ? undefined : String(e.text))
     return { value: undefined }
   })
-  on('classic.Stop', () => ({}))
 }
 
 test('without a loop the pane says how to start one, on every surface', async ($) => {
@@ -76,41 +85,45 @@ test('without a loop the pane says how to start one, on every surface', async ($
   }
 })
 
-test('after the judge runs, the pane, the status line and a toast show the loop', async ($, on) => {
-  const seen = { toasts: [] as string[], status: [] as (string | undefined)[] }
-  engine(on, seen)
-  await $.classic.Stop({ stop_hook_active: false, last_assistant_message: '' })
+test('a tool call shows the loop in the status line and the pane; nothing opens by itself', async ($, on) => {
+  const screen = seen()
+  engine(on, screen)
+  // The loop is found when its script runs (the start skill runs it) or the session starts.
+  await $.tool.call({ tool: 'Bash', command: 'node /x/scripts/loop.mjs status' })
 
-  expect(seen.status.at(-1)).toBe('loop #3/30 · 5/7 → 7 · ✓2 ↺1')
-  expect(seen.toasts).toContain('#3 ✗ discarded 4 — retry on 401')
+  // Three iterations finished, the fourth runs.
+  expect(screen.status.at(-1)).toBe('loop #4/30 · 5/7 → 7 · ✓2 ↺1')
+  expect(screen.opens).toBe(0)
+  expect(screen.toasts).toEqual([])
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /login test suite/ }))?.text).toBe('The login test suite passes')
-    expect((await ui.find({ type: 'Text', text: /^iteration/ }))?.text).toBe('iteration 3 of 30 · kept 2 · rolled back 1')
+    expect((await ui.find({ type: 'Text', text: /^iteration/ }))?.text).toBe('iteration 4 of 30 · kept 2 · rolled back 1')
     expect((await ui.find({ type: 'Text', text: /^#2/ }))?.text).toBe('#2 ✓ kept 5')
     await ui.unmount()
   }
 })
 
-test('with classic.Stop passed past the mod, the next tool call and the turn end show the verdict', async ($, on) => {
-  const seen = { toasts: [] as string[], status: [] as (string | undefined)[] }
+test('the next tool call and the turn end show each verdict; the end is a notification', async ($, on) => {
+  const screen = seen()
   const disk = { view: { ...VIEW, iteration: 0, kept: 0, discarded: 0, last: undefined as unknown as typeof VIEW.last }, mtimeMs: 1 }
-  engine(on, seen, disk)
-  await $.tool.call({ tool: 'Bash', command: 'node /x/scripts/loop.mjs start --session s' })
-  expect(seen.status.at(-1)).toBe('loop #0/30 · 5/7 → 7 · ✓0 ↺0')
+  engine(on, screen, disk)
+  await $.tool.call({ tool: 'Bash', command: 'node /x/scripts/loop.mjs start' })
+  expect(screen.status.at(-1)).toBe('loop #1/30 · 5/7 → 7 · ✓0 ↺0')
 
-  // The judge ran; no classic.Stop reached the mod. The agent's next tool call notices.
+  // The judge ran between turns; the agent's next tool call notices.
   disk.view = VIEW
   disk.mtimeMs = 2
   await $.tool.call({ tool: 'Read', file_path: '/repo/src/a.js' })
-  expect(seen.status.at(-1)).toBe('loop #3/30 · 5/7 → 7 · ✓2 ↺1')
-  expect(seen.toasts).toContain('#3 ✗ discarded 4 — retry on 401')
+  expect(screen.status.at(-1)).toBe('loop #4/30 · 5/7 → 7 · ✓2 ↺1')
 
-  // The loop ends with the turn: turn.complete notices, and the ending is toasted and notified.
+  // The loop ends with the turn: turn.complete notices, and the ending is a notification.
   disk.view = { ...VIEW, status: 'done', stopReason: 'the target is reached', best: 7, iteration: 4 }
   disk.mtimeMs = 3
   await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' })
-  expect(seen.status.at(-1)).toBe('loop done · 7/7')
-  expect(seen.toasts).toContain('localix-loop done: the target is reached')
+  expect(screen.status.at(-1)).toBe('loop done · 7/7')
+  expect(screen.notices).toEqual(['localix-loop done: the target is reached'])
+  expect(screen.toasts).toEqual([])
+  expect(screen.opens).toBe(0)
 })

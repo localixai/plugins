@@ -134,7 +134,7 @@ const landing: LandingContent = {
     film: {
       src: '/demo.cast',
       label:
-        'localix-loop in a real Claude Code session, recorded with asciinema: /localix-loop:start on the primes task, the loop keeping and rolling back turns until the target is reached, then its panel',
+        'localix-loop in a real Claude Code session, recorded with asciinema: /localix-loop:start on the primes task with its goal, the loop judging each turn until the target is reached, then /localix-loop:status',
     },
   },
   loop: {

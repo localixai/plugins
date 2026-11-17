@@ -25,7 +25,7 @@ Claude finds or writes the scorekeeper, the command that measures the goal, show
 
 ## Watch it
 
-A panel shows the score, a chart of the kept scores and every iteration; `/localix-loop` opens it. The status line shows the iteration and the score, and each verdict appears as a toast.
+While a loop runs, the status line shows the iteration in progress and the score; `/localix-loop` opens a panel with the score, a chart of the kept scores and every iteration. Nothing opens over the chat on its own, and the loop's end is a system notification.
 
 ## When it ends
 

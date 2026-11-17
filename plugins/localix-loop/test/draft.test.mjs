@@ -76,7 +76,7 @@ test('check saves a better version mid-turn, and a turn that ends worse goes bac
   const dir = scoredProject()
   try {
     const started = start({ cwd: dir, sessionId: S, allowDirty: true })
-    assert.match(started.text, /loop\.mjs" check --session session-1/)
+    assert.match(started.text, /loop\.mjs" check --note/)
     assert.match(check({ cwd: dir, sessionId: S }), /No change from the best/)
 
     writeFiles(dir, { 'out.txt': 'alpha\nbeta\n' })
@@ -161,7 +161,7 @@ test('fresh mode: the judge lets the session end, and handOver gives the loop to
     assert.equal(result.fresh, true, 'the Stop hook must not keep this session going')
     const next = handOver({ cwd: dir, id: loop.id, sessionId: 'second' })
     assert.match(next.text, /This is a fresh session: you remember nothing/)
-    assert.match(next.text, /check --session second/)
+    assert.match(next.text, /loop\.mjs" check --note/)
     assert.equal(status({ cwd: dir, sessionId: 'first' }), null, 'the old session is let go')
     assert.equal(status({ cwd: dir, sessionId: 'second' }).state.kept, 1, 'the counters stay')
   } finally {

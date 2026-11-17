@@ -10,8 +10,10 @@ import { formatScore } from './score.mjs'
 const LOOP_SCRIPT = fileURLToPath(new URL('../scripts/loop.mjs', import.meta.url))
 
 /** The command the agent runs instead of the scorekeeper. */
-export function checkCommand(state) {
-  return `node "${LOOP_SCRIPT}" check --session ${state.sessionId} --note "<what you tried>"`
+// The session comes from CLAUDE_CODE_SESSION_ID, which Claude Code sets in every Bash call: the
+// command stays short enough to read where it is shown.
+export function checkCommand() {
+  return `node "${LOOP_SCRIPT}" check --note "<what you tried>"`
 }
 
 const MARK = { kept: '✓', discarded: '✗', overfit: '⚠', tamper: '⛔', error: '!', nochange: '·', baseline: '◦', draft: '…' }
@@ -160,7 +162,7 @@ export function brief({ state, config, journal, paths }) {
     '',
     'How this loop works:',
     '- Work this turn as if no other turn followed: push the score as far as it will go, the way you would with one chance. Do not stop after the first gain; go on to the next idea while ideas keep paying off. More turns are for when you are truly out of ideas, not a reason to stop early.',
-    `- Measure with \`${checkCommand(state)}\` instead of running the scorekeeper. It runs the scorekeeper for the loop and, when the score beats the best, saves that version at once: nothing you try afterwards can lose it.`,
+    `- Measure with \`${checkCommand()}\` instead of running the scorekeeper. It runs the scorekeeper for the loop and, when the score beats the best, saves that version at once: nothing you try afterwards can lose it.`,
     '- End your turn only when you are out of ideas. The loop then judges the files: if they are worse than the best, they go back to the best saved version. A fresh brief follows; a turn with nothing better counts toward the plateau limit.',
     `- A change too big for one turn (a new algorithm, a rewrite): end the turn with <loop-draft>what is left</loop-draft> and the loop keeps your files unscored, up to ${MAX_DRAFTS} turns in a row. The next turn without the tag is scored with the whole draft, which is kept only if it beats the best. Without the tag, a change is judged on its own score: preparation that does not raise the score is rolled back.`,
     `- Never touch protected paths${config.protect.length ? ` (${config.protect.join(', ')})` : ''}: such a change is rejected unscored.`,

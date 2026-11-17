@@ -1,5 +1,5 @@
 # Records the landing's demo: a real Claude Code session that runs localix-loop on the primes task
-# (make countPrimes fast enough), until the loop ends, then opens the loop's panel.
+# (make countPrimes fast enough), until the loop ends, then asks the loop for its status.
 # Usage (see RECORDING.md): expect scripts/record-demo.exp <task folder> <plugin folder>
 set timeout 900
 set send_human {.06 .12 1 .03 .25}
@@ -12,13 +12,14 @@ spawn claude --plugin-dir $plugin --model claude-sonnet-5-5 --setting-sources pr
 # A folder seen for the first time asks for trust; "No, exit" is preselected.
 expect -timeout 20 "trust" { wait 1; send "\033\[B"; wait 1; send "\r" } timeout {}
 wait 6
-send -h "/localix-loop:start"
+send -h "/localix-loop:start make countPrimes(20_000_000) run in under 12 ms, every answer still correct"
 wait 1
 send "\r"
 # The loop says how it ended in its last message; the brief's own text never says these words.
 expect -timeout 900 -re "localix-loop (done|stopped)" {} timeout {}
 wait 25
-send -h "/localix-loop"
+send -h "/localix-loop:status"
 wait 1
 send "\r"
-wait 10
+expect -timeout 120 -re "Iterations|iteration" {} timeout {}
+wait 12

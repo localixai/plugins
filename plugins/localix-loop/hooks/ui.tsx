@@ -1,6 +1,8 @@
-// localix-loop's mod: the loop on screen. A panel with the score and every iteration, a status
-// line, a toast per verdict. It only draws: the judge (a Stop command hook) decides everything
-// and writes ui.json; this module reads that file when the judge has run, never on a timer.
+// localix-loop's mod: the loop on screen. A status line with the running iteration and the score,
+// a panel with every iteration when asked for (/localix-loop), and a system notification when the
+// loop ends. Nothing opens or pops up over the chat on its own. It only draws: the judge (a Stop
+// command hook) decides everything and writes ui.json; this module reads that file after a tool
+// call or a turn, never on a timer.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
@@ -8,6 +10,11 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { LoopStep, LoopView } from '../types'
 
 const PANE = 'localix-loop'
+
+/** The iteration in progress while the loop runs; the last one finished once it has ended. */
+function running(loop: LoopView): number {
+  return loop.status === 'active' ? loop.iteration + 1 : loop.iteration
+}
 const view = atom({ plugin: 'localix-loop', key: 'view' } as const, null, { shape: 'view-1' })
 
 const MARK: Record<LoopStep['kind'], string> = {
@@ -92,16 +99,13 @@ async function refresh($: EngineInterface): Promise<void> {
     $.ui.status(undefined)
     return
   }
-  const line = `loop #${next.iteration}/${next.maxIterations} · ${score(next.best, next.max)}${next.target === undefined ? '' : ` → ${score(next.target)}`} · ✓${next.kept} ↺${next.discarded}`
+  // While a loop runs, the iteration shown is the one in progress, not the last one finished.
+  const line = `loop #${running(next)}/${next.maxIterations} · ${score(next.best, next.max)}${next.target === undefined ? '' : ` → ${score(next.target)}`} · ✓${next.kept} ↺${next.discarded}`
   $.ui.status(next.status === 'active' ? line : `loop ${next.status} · ${score(next.best, next.max)}`)
 
-  if (!before || before.id !== next.id) void $.ui.open({ id: PANE, title: 'localix-loop' })
-  const isNewStep = next.last && (before?.id !== next.id || before?.last?.n !== next.last.n)
-  if (isNewStep && next.last && next.last.kind !== 'baseline') $.ui.toast(next.last.line)
   if (before?.status === 'active' && next.status !== 'active') {
-    const ending = `localix-loop ${next.status}: ${next.stopReason ?? ''}`.trim()
-    $.ui.toast(ending)
     // A loop often ends while nobody watches: say so where the person will see it.
+    const ending = `localix-loop ${next.status}: ${next.stopReason ?? ''}`.trim()
     void $.ui.notify(ending, { title: 'localix-loop' }).catch(() => undefined)
   }
 }
@@ -119,16 +123,9 @@ export const register: Register = (on) => {
     return { text: (await read($, view)) ? 'localix-loop panel opened.' : 'This session runs no loop yet: /localix-loop:start.' }
   })
 
-  // The judge (a Stop command hook) writes ui.json; three events notice it, none on a timer.
-  // classic.Stop is the direct one, but a plugin seated above can pass that event on past this
-  // module (a built-in one does), so the next iteration's first tool call and the turn's end
-  // catch the verdict too.
-  on('classic.Stop', async ($, e, next) => {
-    const result = await next(e)
-    await refresh($).catch(() => undefined)
-    return result
-  })
-
+  // The judge (a Stop command hook) writes ui.json; the next tool call and the turn's end notice
+  // it, none on a timer. classic.Stop is not used: a plugin seated above mods passes that event
+  // on past them, and Claude Code then prints a notice in the chat on every turn.
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     await refreshIfChanged($).catch(() => undefined)
@@ -174,7 +171,7 @@ export const register: Register = (on) => {
           color="success"
         />
         <Text dimColor>
-          iteration {loop.iteration} of {loop.maxIterations} · kept {loop.kept} · rolled back {loop.discarded}
+          iteration {running(loop)} of {loop.maxIterations} · kept {loop.kept} · rolled back {loop.discarded}
         </Text>
         {chart && <Text color="success">{chart}</Text>}
         {loop.human.length > 0 && <Text> </Text>}

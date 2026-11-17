@@ -18,7 +18,7 @@ how it is built and the rules for changing it.
 | `lib/text.mjs` | The brief, `NOTES.md`, `REPORT.md` |
 | `scripts/` | Entry points: `stop.mjs`, `guard.mjs`, `session.mjs` (hooks), `loop.mjs` (the skills' command) |
 | `hooks/hooks.json` | The three command hooks and the mod module |
-| `hooks/ui.tsx`, `types/index.d.ts` | The mod: panel, status line, toasts. Draws only |
+| `hooks/ui.tsx`, `types/index.d.ts` | The mod: status line, the panel on request, a notification at the end. Draws only |
 | `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the `checker` subagent |
 | `test/` | The core's tests (`node --test`), on throwaway repositories |
 | `hooks/ui.test.tsx` | The mod's tests (`claude plugin test .`) |
@@ -37,12 +37,13 @@ how it is built and the rules for changing it.
   active.
 - **L4 Never commit, never touch the person's index.** Snapshots go through a temporary index;
   refs live under `refs/localix-loop/`. Signing and pre-commit hooks stay the person's.
-- **L5 The mod only draws.** It reads `ui.json` when the judge has run or the loop's script ran,
-  never on a timer. No decision lives in it; the core works without it. `classic.Stop` alone is
-  not enough: a built-in plugin seated above mods (`cc-plugin-sec-default`) passes that event on
-  past them, so the next `tool.call` and `turn.complete` also look, by one `stat` of `ui.json`.
-  A mod test (`claude plugin test`) has no plugin above it and cannot show this; check in a live
-  session.
+- **L5 The mod only draws, and quietly.** It reads `ui.json` when the loop's script ran, on the
+  next `tool.call` and on `turn.complete` (one `stat` each), never on a timer. No decision lives in
+  it; the core works without it. Nothing opens or pops up over the chat on its own: the status line
+  shows the loop, the panel opens on `/localix-loop`, the end is a system notification. It does not
+  hook `classic.Stop`: a built-in plugin seated above mods (`cc-plugin-sec-default`) passes that
+  event on past them, and Claude Code then prints a notice in the chat every turn. A mod test
+  (`claude plugin test`) has no plugin above it and cannot show this; check in a live session.
 - **L6 State outside the working tree.** Everything under `<git common dir>/localix-loop/`, so no
   snapshot contains it.
 - **L7 Text the agent reads stays short.** The brief is well under the 10,000-character cap on

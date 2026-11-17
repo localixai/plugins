@@ -19,7 +19,7 @@ events = [json.loads(l) for l in lines[1:]]
 events = [e for e in events if e[1] == "o" and not e[2].startswith("spawn ")]
 
 DONE = re.compile(r"Stop says|localix-loop done")
-CHAPTERS = [("/localix-loop:start", "Start: /localix-loop:start"), ("Stop says", "The judge scores the turn"), ("opened", "Done: the score says so")]
+CHAPTERS = [("/localix-loop:start", "Start: /localix-loop:start"), ("Stop says", "The judge scores the turn"), ("localix-loop:status", "Done: the score says so")]
 READ_PAUSES = [3.0, 4.0, 4.0]
 # Words on screen are split by cursor moves and colours: match keys on the text without them.
 ANSI = re.compile(r"\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\\\)|\x1b[()][A-Z0-9]|\x1b[=>78]")
