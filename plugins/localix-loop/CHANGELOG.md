@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The stall brief tells each design subagent that its working directory is its worktree: no `cd`,
+  and a refused command is retried plainly. In two of three runs every subagent began with `cd
+  <worktree> && …`, was refused, and gave up without measuring its design.
+
 - Hidden checks gate every new best, not only the end. They run when the loop starts and on each
   version that beats the best (at the end of a turn or by `check`); a version that passes fewer of
   them than the best did is rolled back as overfitting (`⚠` in the report and the panel) and the
