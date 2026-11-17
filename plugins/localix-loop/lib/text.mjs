@@ -167,7 +167,11 @@ export function report({ id, state, config, journal }) {
     `- Result: **${state.status}**${state.stopReason ? ` (${state.stopReason})` : ''}`,
     `- Score: ${formatScore(state.baselineScore, state.scoreMax)} → ${formatScore(state.bestScore, state.scoreMax)} (${direction(config)})`,
     `- Iterations: ${state.iteration} in ${minutes} min · kept ${counts.kept ?? 0} · rolled back ${counts.discarded ?? 0} · rejected ${counts.tamper ?? 0} · errors ${counts.error ?? 0} · no change ${counts.nochange ?? 0}`,
-    state.holdoutResult ? `- Hidden checks: ${state.holdoutResult}` : '- Hidden checks: none configured',
+    state.holdoutResult
+      ? `- Hidden checks: ${state.holdoutResult}`
+      : config.holdout
+        ? '- Hidden checks: not run (they run once the visible target is reached)'
+        : '- Hidden checks: none configured',
     '',
     'The working tree holds the best version. Review it with `git diff` (and `git status` for new files), then commit it yourself.',
     `Each kept version is a tree under \`refs/localix-loop/${id}/\`; \`git diff refs/localix-loop/${id}/base\` shows the whole change.`,

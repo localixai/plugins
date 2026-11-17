@@ -15,10 +15,13 @@ Claude Code's debug log beside each transcript.
 
 ## The reference, and how it is used
 
-`results/baseline.json` is measured once and kept. A change to the plugin is judged by running the
-same tasks again under a new label and reading the two files side by side; the baseline is never
-re-measured to look better. A new task or approach gets its own measured file, and the baseline is
-replaced only on purpose, with the reason in `CHANGELOG.md`.
+`results/baseline.json` holds every task and approach pair, each measured once, with the date,
+the plugin commit and the Claude Code version it was measured with. A run reuses the other
+approaches' pairs from it and never runs them again; it always runs localix-loop, since that is
+what changes. A pair the reference lacks (a new task, a new approach) is measured once and added;
+a pair already there is never replaced. So localix-loop's first measurement of each task stays in
+the reference as the point every later version is compared with. `--remeasure yes` runs every
+named pair anyway, for a deliberate new reference with its reason in `CHANGELOG.md`.
 
 ## The tasks
 

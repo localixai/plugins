@@ -66,8 +66,10 @@ to the judge, the guard or the brief: one fixture at a time, never several at on
 `node bench/src/run.mjs [--tasks a,b] [--approaches a,b] [--label name]` runs each task with each
 approach once, one at a time, and writes `bench/results/<date>-<label>.json`;
 `node bench/src/charts.mjs <file>` draws the README's picture from it. `bench/results/baseline.json`
-is the reference: it is measured once, and a change is judged against it, never re-measured to
-look better. `bench/README.md` has the method.
+is the reference: each task and approach pair is measured once and kept. A run reuses the other
+approaches' pairs from it and always runs localix-loop; a missing pair is measured once and added,
+never replaced. A change is judged against it, never re-measured to look better. `bench/README.md`
+has the method.
 
 - **Work folders never go inside this repository.** Claude Code refuses an agent's edits under a
   loaded plugin's folder, and the plugin is this repository: a run there fails only for

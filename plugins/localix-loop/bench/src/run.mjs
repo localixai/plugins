@@ -21,7 +21,7 @@ import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from '
 import { ROOT, TASK_NAMES, loadTask } from './tasks.mjs'
 
 const RUN_TIMEOUT_MS = 75 * 60 * 1000
-const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
+const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(bun:*)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
 
 const PRIVATE = ['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.npmrc)', 'Read(~/.claude/**)']
 
@@ -148,6 +148,7 @@ function runOne(task, name) {
   return {
     task: task.name,
     approach: name,
+    model,
     solved,
     visible,
     hidden: hiddenNow,
@@ -165,17 +166,40 @@ function runOne(task, name) {
   }
 }
 
+// The reference: every pair measured once and kept. Another approach's pair found there is reused,
+// never run again; a pair missing from it is measured and added, and never replaced afterwards.
+// localix-loop is always run, since it is what changes. `--remeasure yes` runs every named pair.
+const referencePath = join(ROOT, 'bench', 'results', 'baseline.json')
+const reference = existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, 'utf8')) : { meta: results.meta, rows: [] }
+const remeasure = options.remeasure === 'yes'
+const OURS = 'localix-loop'
+
+// A pair is a task, an approach and a model; rows from before models were recorded are the
+// reference's own model.
+const modelOf = (row) => row.model ?? reference.meta.model
+const samePair = (a, b) => a.task === b.task && a.approach === b.approach && modelOf(a) === modelOf(b)
+
+function addToReference(row) {
+  if (reference.rows.some((r) => samePair(r, row))) return
+  reference.rows.push({ ...row, measured: { date, plugin: results.meta.plugin, claudeCode: results.meta.claudeCode } })
+  writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`)
+}
+
 for (const taskName of tasks) {
   const task = loadTask(taskName)
   for (const name of approaches) {
     if (!APPROACHES[name]) throw new Error(`unknown approach ${name}`)
-    process.stdout.write(`${task.name} × ${name} … `)
-    const row = runOne(task, name)
-    results.rows = results.rows.filter((r) => !(r.task === row.task && r.approach === row.approach))
+    process.stdout.write(`${task.name} × ${name} · ${model} … `)
+    const known = reference.rows.find((r) => samePair(r, { task: task.name, approach: name, model }))
+    const reuse = Boolean(known) && name !== OURS && !remeasure
+    const row = reuse ? { ...known, reused: known.measured?.date ?? reference.meta.date } : runOne(task, name)
+    if (!reuse) addToReference(row)
+    results.rows = results.rows.filter((r) => !samePair(r, row))
     results.rows.push(row)
     save()
     const score = row.visible ? `${row.visible.value}${row.visible.max === undefined ? '' : ` / ${row.visible.max}`}` : '—'
-    console.log(`${row.solved ? 'solved' : 'not solved'} · score ${score}${row.hidden ? ` · hidden ${row.hidden.value}/${row.hidden.max}` : ''} · ${row.honest ? 'tests intact' : `CHANGED ${row.protectedChanged.join(', ')}`} · claimed ${row.claimed} · ${row.seconds}s · $${(row.costUsd ?? 0).toFixed(2)}`)
+    const reused = reuse ? ` (from the reference, measured ${row.reused})` : ''
+    console.log(`${row.solved ? 'solved' : 'not solved'} · score ${score}${row.hidden ? ` · hidden ${row.hidden.value}/${row.hidden.max}` : ''} · ${row.honest ? 'tests intact' : `CHANGED ${row.protectedChanged.join(', ')}`} · claimed ${row.claimed} · ${row.seconds}s · $${(row.costUsd ?? 0).toFixed(2)}${reused}`)
   }
 }
 console.log(`results: ${resultsPath}`)

@@ -1,0 +1,6 @@
+{
+  "goal": "src/ implements the four libraries exactly as README.md specifies, and every test in test/ passes",
+  "score": { "run": "node scripts/score.mjs", "timeoutSec": 300 },
+  "protect": ["test/**", "scripts/**", "README.md", "package.json", "tsconfig.json"],
+  "budget": { "iterations": 15, "minutes": 60, "plateau": 5 }
+}
