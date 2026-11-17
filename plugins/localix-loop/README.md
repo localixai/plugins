@@ -151,7 +151,9 @@ with the files it touched. After a kept change it shows what still fails at the 
 rolled-back one, the scorekeeper's failing lines for that attempt. It lists the latest iterations
 and, in a long loop, the older ideas that were rolled back, so they are not tried again. An attempt
 identical to one already rolled back is rolled back again without running the scorekeeper. After
-two iterations without progress it says to step back and try a different approach. It also
+two iterations without progress it says to step back and try a different approach; when the
+last turns gain far less than the best one did, it says tuning is running out and asks for a
+structurally different idea. It also
 restates the rules. Claude ends each reply with
 `<loop-note>what changed and why</loop-note>`. Three more tags:
 

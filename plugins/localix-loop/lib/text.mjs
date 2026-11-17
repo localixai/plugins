@@ -80,6 +80,36 @@ function olderIdeas(journal, shown, count) {
 }
 
 const ROLLED_BACK = new Set(['discarded', 'tamper', 'error'])
+
+/** How much each turn moved the best score, from the first turn on: `[{ n, gain }]`. */
+export function turnGains(journal, config) {
+  const sign = config.score.direction === 'higher' ? 1 : -1
+  const gains = []
+  let best = journal.find((entry) => entry.kind === 'baseline')?.score
+  for (const entry of journal) {
+    if (entry.kind !== 'kept' || best === undefined) continue
+    const gain = sign * (entry.score - best)
+    if (gain <= 0) continue
+    const last = gains.at(-1)
+    if (last?.n === entry.n) last.gain += gain
+    else gains.push({ n: entry.n, gain })
+    best = entry.score
+  }
+  return gains
+}
+
+const fmt = (value) => Number(value.toPrecision(2)).toString()
+
+// When the last two gaining turns each moved the score by less than a quarter of the best turn
+// since the first (whose gain is usually the jump from a stub), tuning is running out.
+function diminishing(journal, config) {
+  const gains = turnGains(journal, config).filter((turn) => turn.n > 1)
+  if (gains.length < 3) return undefined
+  const top = gains.reduce((a, b) => (b.gain > a.gain ? b : a))
+  const lastTwo = gains.slice(-2)
+  if (lastTwo.some((turn) => turn === top || turn.gain >= top.gain / 4)) return undefined
+  return `Diminishing returns: the last turns gained ${lastTwo.map((turn) => `${fmt(turn.gain)} (#${turn.n})`).join(' and ')}, against ${fmt(top.gain)} in #${top.n}. Tuning what exists is running out: spend this turn on a structurally different idea (a new model, representation or algorithm), not another parameter.`
+}
 const RECENT = 6
 const OLDER = 8
 const PLATEAU_HINT = 2
@@ -107,6 +137,8 @@ export function brief({ state, config, journal, paths }) {
   if (state.holdoutFailing) {
     lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests.`)
   }
+  const tuning = diminishing(journal, config)
+  if (tuning && state.plateau < PLATEAU_HINT) lines.push('', tuning)
   if (state.plateau >= PLATEAU_HINT) {
     lines.push('', `${state.plateau} iterations without progress (the loop stops at ${config.budget.plateau}). Step back: read the failing output again, question the assumption the last attempts share, and try a different approach rather than a variation.`)
   }

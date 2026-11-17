@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The brief says when tuning runs out: when the last two gaining turns each moved the score by
+  less than a quarter of the best turn, it asks for a structurally different idea.
+
 - Fixed: a scorekeeper that printed a score line at the baseline and later failed before printing
   one (a rule check that exits early) was read by its exit code as 0, which a lower-is-better
   loop took for a perfect score and ended as done. The baseline's form is now required.

@@ -133,3 +133,19 @@ test('a lower-is-better scorekeeper that fails before printing its score is roll
     remove(dir)
   }
 })
+
+test('the brief says when tuning is running out: the last gains are far below the best turn', async () => {
+  const { brief } = await import('../lib/text.mjs')
+  const config = { goal: 'g', score: { direction: 'lower', target: 1.2, run: 'x', minDelta: 0 }, protect: [], rules: [], budget: { iterations: 12, plateau: 4 } }
+  const state = { iteration: 6, bestScore: 1.4771, plateau: 0, sessionId: 's', human: [] }
+  const paths = { notes: '/n' }
+  const journal = [
+    { kind: 'baseline', n: 0, score: 8 },
+    { kind: 'kept', n: 1, score: 1.5255 },
+    { kind: 'kept', n: 2, score: 1.4983 },
+    { kind: 'kept', n: 4, score: 1.4864 },
+  ]
+  assert.doesNotMatch(brief({ state, config, journal, paths }), /Diminishing returns/)
+  journal.push({ kind: 'kept', n: 5, score: 1.4808 }, { kind: 'kept', n: 6, score: 1.4771 })
+  assert.match(brief({ state, config, journal, paths }), /Diminishing returns: the last turns gained 0\.0056 \(#5\) and 0\.0037 \(#6\), against 0\.027 in #2/)
+})
