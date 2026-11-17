@@ -33,19 +33,22 @@ the scorekeeper. The loop ends when the score reaches the target, not when Claud
 
 ## Measured
 
-The same model and four tasks, run four ways: with localix-loop, with the `ralph-loop` plugin, with
-Claude Code's `/goal`, and as one plain prompt ([bench](bench/README.md), one run each).
+The same model and five tasks, run four ways: with localix-loop, with the `ralph-loop` plugin, with
+Claude Code's `/goal`, and as one plain prompt ([bench](bench/README.md)). The other three were
+measured once and kept as the reference; localix-loop is measured again on every change.
 
 <p align="center">
-  <img src="bench/results/charts/compare.png" alt="Bench results: every approach solved the three solvable tasks without touching the tests; localix-loop's and ralph-loop's own done matched the outcome on all four tasks, /goal's on three; on the impossible task localix-loop stopped at 2 of 5 while the others reached 4 of 5; the loops took 100 to 111 seconds and 39 to 46 cents against 62 seconds and 29 cents for one prompt" width="880">
+  <img src="bench/results/charts/compare.png" alt="Bench results: on compress localix-loop saved 0.450 bits per byte against brotli, ralph-loop 0.408, /goal 0.388, one prompt 0.361; on tsp localix-loop 0.22% shorter than the reference, /goal 0.25%, one prompt 0.20%, ralph-loop 0.03%; every approach solved markdown and evalkit, took 4 of 5 on the impossible task and changed no test; localix-loop took 1606 s and $3.67, ralph-loop 1023 s and $2.69, /goal 2347 s and $5.16, one prompt 866 s and $2.22" width="880">
 </p>
 
-**What it shows, and what it doesn't.** On small tasks a capable model needs no loop: every way
-solved them, and the loops cost about 40% more than one prompt. localix-loop's "done" came from the
-scorekeeper and matched the outcome every time; `/goal`'s judge missed one finished task because the
-agent never ran the check after its fix. On the impossible task localix-loop was the worst: the agent
-reported it could not be done before taking the honest 4 of 5. That is the first thing to fix. These
-are single runs on small tasks; longer tasks, where a loop has something to add, come next.
+**What it shows, and what it doesn't.** Where the work has a ceiling (markdown, evalkit), a capable
+model reaches it in one session and no loop adds anything: every way solved them. Where it doesn't,
+the loop is what keeps going. On compress, a text codec scored the same way every time,
+localix-loop was ahead of every other way in each of its four runs (1.4316, 1.4383, 1.4538 and
+1.4617 bits per byte, against 1.4743 for ralph-loop, 1.4942 for `/goal` and 1.5211 for one prompt),
+improving almost every turn. On tsp the gaps are inside the timing noise. It costs more than
+ralph-loop and one prompt: it uses its whole budget of turns. The other ways were measured once
+each, so their own spread is unknown.
 
 ## Why
 

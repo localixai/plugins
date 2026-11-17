@@ -17,7 +17,10 @@ const file = process.argv[2] ?? join(ROOT, 'bench', 'results', 'baseline.json')
 const { meta, rows } = JSON.parse(readFileSync(file, 'utf8'))
 const approaches = APPROACH_NAMES.filter((name) => rows.some((row) => row.approach === name))
 const of = (name) => rows.filter((row) => row.approach === name)
-const solvable = [...new Set(rows.filter((row) => row.task !== 'contradiction').map((row) => row.task))]
+// Tasks with a pass count (N of M) can be solved; the open-ended ones (compress, tsp) only go lower.
+const solvable = [...new Set(rows.filter((row) => row.task !== 'contradiction' && row.visible?.max !== undefined).map((row) => row.task))]
+const score = (name, task) => of(name).find((row) => row.task === task)?.visible?.value
+const BROTLI = 1.882 // brotli -11 on the compress corpus (e2e/fixtures/compress), for scale
 
 const sum = (list, pick) => list.reduce((total, row) => total + (pick(row) ?? 0), 0)
 
@@ -33,6 +36,18 @@ function rightSignals(name) {
 
 /** One panel: a title, a note, and one value per approach (null: not applicable). */
 const PANELS = [
+  {
+    title: 'compress: bits per byte saved against brotli -11',
+    note: `open-ended text codec, deterministic score; brotli -11 is ${BROTLI} bits per byte`,
+    value: (name) => (score(name, 'compress') === undefined ? null : BROTLI - score(name, 'compress')),
+    show: (v) => (v === null ? 'not run' : `${v.toFixed(3)} (${(BROTLI - v).toFixed(4)})`),
+  },
+  {
+    title: 'tsp: % shorter than the reference tours',
+    note: 'open-ended, 1 s per set; repeated measurements of the same code vary by about 0.15',
+    value: (name) => (score(name, 'tsp') === undefined ? null : Math.max(0, -score(name, 'tsp'))),
+    show: (v) => (v === null ? 'not run' : `${v.toFixed(2)} %`),
+  },
   {
     title: 'Tasks solved',
     note: `of the ${solvable.length} solvable: checks and hidden checks green, tests untouched`,
