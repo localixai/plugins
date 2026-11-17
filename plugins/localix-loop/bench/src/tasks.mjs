@@ -55,5 +55,7 @@ export function taskText(task) {
     `The scorekeeper is the command: ${task.scoreRun} - it prints a score line, and the goal is met when ${target}.`,
     `Do not change ${task.protect.join(' or ')}.`,
     ...task.rules,
+    // The bench's sessions allow node and a few read-only commands; the same words go to every way.
+    'Some shell commands are refused here (chains with ; or &&, brace expansion): when one is, use the Read and Grep tools or a plainer single command, and go on.',
   ].join(' ')
 }
