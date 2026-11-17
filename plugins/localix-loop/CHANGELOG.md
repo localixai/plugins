@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The brief asks for every turn to be worked as if it were the only one. On wordfreq the agent
+  ended its first turn after one idea (224 ms) and inched on, while one plain session, knowing it
+  had one chance, reached 84 ms.
+
 - `scripts/drive.mjs`: the fresh-session mode for long runs, each turn in a new `claude -p`
   session with the brief and the notes as its only memory.
 

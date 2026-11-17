@@ -152,9 +152,9 @@ export function brief({ state, config, journal, paths }) {
   lines.push(
     '',
     'How this loop works:',
-    '- Push the score as far as you can in this turn, the way you would without a loop: try an idea, measure it, keep going. Several ideas in one turn are fine.',
+    '- Work this turn as if no other turn followed: push the score as far as it will go, the way you would with one chance. Do not stop after the first gain; go on to the next idea while ideas keep paying off. More turns are for when you are truly out of ideas, not a reason to stop early.',
     `- Measure with \`${checkCommand(state)}\` instead of running the scorekeeper. It runs the scorekeeper for the loop and, when the score beats the best, saves that version at once: nothing you try afterwards can lose it.`,
-    '- End your turn when you are out of ideas for now. The loop then judges the files: if they are worse than the best, they go back to the best saved version. You get a fresh brief and go on; a turn with nothing better counts toward the plateau limit.',
+    '- End your turn only when you are out of ideas. The loop then judges the files: if they are worse than the best, they go back to the best saved version. A fresh brief follows; a turn with nothing better counts toward the plateau limit.',
     `- A change too big for one turn (a new algorithm, a rewrite): end the turn with <loop-draft>what is left</loop-draft> and the loop keeps your files unscored, up to ${MAX_DRAFTS} turns in a row. The next turn without the tag is scored with the whole draft, which is kept only if it beats the best. Without the tag, a change is judged on its own score: preparation that does not raise the score is rolled back.`,
     `- Never touch protected paths${config.protect.length ? ` (${config.protect.join(', ')})` : ''}: such a change is rejected unscored.`,
     '- Do not commit, stash, reset, checkout or clean: the loop saves and restores versions itself.',
