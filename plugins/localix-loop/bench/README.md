@@ -9,11 +9,13 @@ person is the run plus every round of corrections after it, and that is what the
 bench/vendor.sh                                   # fetch ralph-loop at the pinned commit (once)
 node bench/src/chain.mjs --label <name>           # every approach, one after another
 node bench/src/chain.mjs --approaches localix-loop --steps 0-1 --label dev   # a part of it
+node bench/src/summary.mjs --label <name>         # the table the README and the site show
 ```
 
 Results go to `bench/results/chain-<label>.json`, written after every round; work folders and
 transcripts to `$TMPDIR/localix-loop-bench/<label>/`, never inside this repository (Claude Code
 refuses an agent's edits under a loaded plugin's folder, and the plugin is this repository).
+Running an approach again replaces its earlier chain in the file.
 
 ## The chain
 

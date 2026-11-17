@@ -70,7 +70,9 @@ changes it five times with each approach, runs its own acceptance test after eve
 the agent what failed as a person would (`bench/README.md` has the method). Results go to
 `bench/results/chain-<label>.json`. Each approach's chain is measured once and kept; a change to the
 plugin is judged by running localix-loop's chain again, never by re-running the others to look
-better. Numbers in the README and on the site come from those files only.
+better. Another approach is measured again only when the bench itself was at fault (say so in
+`CHANGELOG.md`). Numbers in the README and on the site come from those files only, through
+`node bench/src/summary.mjs`.
 
 - **The acceptance test is calibrated, not trusted.** Every check of every step passed against a
   reference implementation (`e2e/calibrate/`) before any approach was measured. When a check
