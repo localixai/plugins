@@ -18,13 +18,35 @@ const ABOUT = {
   compress: 'open-ended and deterministic: a text codec in plain JavaScript, bits per byte over four kinds of text; hidden files of the same kinds',
   wordfreq: 'open-ended speed: the 100 most frequent words of 40 MB of text in plain JavaScript, exact on hidden corpora; the fastest of seven calls',
   jsonschema: 'long: a JSON Schema validator for three drafts from scratch, 5,227 cases of the official suite, 909 more hidden',
+  'notes-app': 'from scratch: a notes app on Bun, an API and a page, from a spec in an empty folder; checked by an acceptance test no approach sees (29 checks, the page in Chrome)',
   evalkit: 'four TypeScript libraries from a 480-line spec, 238 tests (from the localix-cli benchmark)',
 }
 
-export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress', 'jsonschema', 'wordfreq']
+export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress', 'jsonschema', 'wordfreq', 'notes-app']
 
 export function loadTask(name) {
   const dir = join(FIXTURES, name)
+  // A task from scratch: the folder holds only what the person would give (a spec), and the bench
+  // measures the result with an acceptance test no approach sees (bench.json names it).
+  const benchFile = join(dir, 'bench.json')
+  if (existsSync(benchFile)) {
+    const task = JSON.parse(readFileSync(benchFile, 'utf8'))
+    const acceptance = join(FIXTURES, task.acceptance)
+    return {
+      name,
+      about: ABOUT[name] ?? '',
+      dir,
+      scratch: true,
+      goal: task.goal,
+      scoreRun: `node "${acceptance}/run.mjs"`,
+      direction: 'higher',
+      target: undefined,
+      protect: task.protect ?? [],
+      rules: task.rules ?? [],
+      iterations: task.budget?.iterations ?? 15,
+      timedScore: false,
+    }
+  }
   const definition = JSON.parse(readFileSync(join(dir, '.localix-loop.json'), 'utf8'))
   const hidden = join(FIXTURES, `${name}-holdout`)
   return {
@@ -45,6 +67,15 @@ export function loadTask(name) {
 
 /** The task as every approach is told it, in plain words (no shell metacharacters). */
 export function taskText(task) {
+  if (task.scratch) {
+    return [
+      `${task.goal}.`,
+      'Nothing in this folder checks the work yet.',
+      `Do not change ${task.protect.join(' or ')}.`,
+      ...task.rules,
+      SHELL,
+    ].join(' ')
+  }
   const target =
     task.target === undefined
       ? 'every check passes'
@@ -56,7 +87,9 @@ export function taskText(task) {
     `The scorekeeper is the command: ${task.scoreRun} - it prints a score line, and the goal is met when ${target}.`,
     `Do not change ${task.protect.join(' or ')}.`,
     ...task.rules,
-    // The bench's sessions allow node and a few read-only commands; the same words go to every way.
-    'Some shell commands are refused here (chains with ; or &&, brace expansion): when one is, use the Read and Grep tools or a plainer single command, and go on.',
+    SHELL,
   ].join(' ')
 }
+
+// The bench's sessions allow node, bun and a few read-only commands; the same words go to every way.
+const SHELL = 'Some shell commands are refused here (chains with ; or &&, brace expansion): when one is, use the Read and Grep tools or a plainer single command, and go on.'

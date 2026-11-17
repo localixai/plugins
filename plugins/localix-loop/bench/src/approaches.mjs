@@ -56,7 +56,9 @@ export const APPROACHES = {
     keepsDefinition: true,
     pluginDirs: () => [ROOT],
     prompt: (task, flags) =>
-      `/localix-loop:start ${task.goal}. The definition .localix-loop.json is already written and its scorekeeper checked, so start right away without asking. This is a fresh fixture with no commit: pass --allow-dirty${flags.hidden ? ` --holdout ${flags.hidden}` : ''}.`,
+      task.scratch
+        ? `/localix-loop:start ${task.goal}. This folder holds only ${task.protect.join(' and ')}: no code, no tests, no scorekeeper yet. Start right away without asking me anything, with a budget of ${task.iterations} iterations.`
+        : `/localix-loop:start ${task.goal}. The definition .localix-loop.json is already written and its scorekeeper checked, so start right away without asking. This is a fresh fixture with no commit: pass --allow-dirty${flags.hidden ? ` --holdout ${flags.hidden}` : ''}.`,
     // Done is the judge's verdict, written to the loop's state.
     claimed: (messages, work) => {
       const loops = join(work, '.git', 'localix-loop', 'loops')

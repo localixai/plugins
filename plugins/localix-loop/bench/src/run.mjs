@@ -19,32 +19,12 @@ import { join } from 'node:path'
 import { APPROACHES, APPROACH_NAMES, RALPH_DIR } from './approaches.mjs'
 import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from './measure.mjs'
 import { ROOT, TASK_NAMES, loadTask } from './tasks.mjs'
+import { benchMeta } from './meta.mjs'
 
 const RUN_TIMEOUT_MS = 130 * 60 * 1000
 const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(bun:*)', 'Bash(echo:*)', 'Bash(printf:*)', 'Bash(pwd)', 'Bash(cd:*)', 'Bash(sort:*)', 'Bash(uniq:*)', 'Bash(diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(which:*)', 'Bash(true)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
 
 const PRIVATE = ['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.npmrc)', 'Read(~/.claude/**)']
-
-function managedPlugins() {
-  // managed-settings.json and its drop-in folder, as Claude Code reads them on macOS.
-  const dir = '/Library/Application Support/ClaudeCode'
-  const files = [join(dir, 'managed-settings.json')]
-  try {
-    files.push(...readdirSync(join(dir, 'managed-settings.d')).filter((name) => name.endsWith('.json')).map((name) => join(dir, 'managed-settings.d', name)))
-  } catch {
-    // no drop-in folder
-  }
-  const enabled = new Set()
-  for (const file of files) {
-    try {
-      const plugins = JSON.parse(readFileSync(file, 'utf8')).enabledPlugins ?? {}
-      for (const [name, on] of Object.entries(plugins)) if (on) enabled.add(name)
-    } catch {
-      // missing or unreadable: nothing enabled from it
-    }
-  }
-  return [...enabled]
-}
 
 function flags(argv) {
   const out = {}
@@ -67,25 +47,7 @@ if (approaches.includes('ralph-loop') && !existsSync(RALPH_DIR)) {
   process.exit(2)
 }
 
-const version = (command, args) => spawnSync(command, args, { encoding: 'utf8' }).stdout.trim()
-const results = existsSync(resultsPath)
-  ? JSON.parse(readFileSync(resultsPath, 'utf8'))
-  : {
-      meta: {
-        date,
-        label,
-        model,
-        claudeCode: version('claude', ['--version']),
-        node: process.version,
-        machine: `${cpus()[0]?.model ?? 'unknown'} · ${platform()} ${release()}`,
-        // Plugins a managed policy loads into every session, whatever the flags: the same for each approach.
-        managedPlugins: managedPlugins(),
-        // The plugin as measured: its commit, and whether the working tree differed from it.
-        plugin: `${version('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'])}${version('git', ['-C', ROOT, 'status', '--porcelain']) ? '+changes' : ''}`,
-        ralphLoop: existsSync(join(RALPH_DIR, '..', '..', 'COMMIT')) ? readFileSync(join(RALPH_DIR, '..', '..', 'COMMIT'), 'utf8').trim() : undefined,
-      },
-      rows: [],
-    }
+const results = existsSync(resultsPath) ? JSON.parse(readFileSync(resultsPath, 'utf8')) : { meta: benchMeta({ date, label, model }), rows: [] }
 
 /**
  * The environment a person's own `claude` starts with: whatever Claude Code set for a session that
@@ -107,6 +69,7 @@ function prepare(task, approach) {
   mkdirSync(work, { recursive: true })
   cpSync(task.dir, work, { recursive: true })
   if (!APPROACHES[approach].keepsDefinition) rmSync(join(work, '.localix-loop.json'), { force: true })
+  rmSync(join(work, 'bench.json'), { force: true }) // a task from scratch: what the bench knows, not the person
   let hidden
   if (task.hidden && APPROACHES[approach].keepsDefinition) {
     hidden = `${work}-hidden`

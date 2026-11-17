@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A new project, from an empty folder: `/localix-loop:start` says to `git init` first, and when
+  nothing measures the goal yet, the new `examiner` subagent writes the scorekeeper (tests, a score
+  script, hidden checks outside the working tree) instead of the agent that will write the code;
+  it proves the tests fail before anything is built. The start accepts a tree whose only changes
+  are new files the definition protects (the examiner's tests), so it needs no `--allow-dirty`.
+- The bench has a task from scratch, `notes-app`: an empty folder with a spec, measured by an
+  acceptance test no approach sees; `bench/src/adopt.mjs` measures a recorded session the same way.
+
 - The mod is quiet: the panel opens only on `/localix-loop`, no toast pops up over the chat, the loop's end is a system notification, and the status line counts the iteration in progress (`#1` during the first turn, not `#0`). It no longer hooks `classic.Stop`, so Claude Code's notice that the hook was skipped is gone from the chat.
 - The check command has no `--session`: the session comes from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every Bash call.
 

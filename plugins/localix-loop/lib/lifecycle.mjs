@@ -4,6 +4,7 @@ import { cpSync, existsSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { CONFIG_FILE, loadConfig } from './config.mjs'
 import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
+import { isProtected } from './glob.mjs'
 import { acceptHidden, runHidden } from './holdout.mjs'
 import { measure, reaches, formatScore } from './score.mjs'
 import {
@@ -44,7 +45,9 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   const relativeDefinition = definition.startsWith(`${top}/`) ? definition.slice(top.length + 1) : undefined
   if (relativeDefinition && !config.protect.includes(relativeDefinition)) config.protect.push(relativeDefinition)
 
-  const dirty = dirtyPaths(top).filter((path) => path !== relativeDefinition)
+  // The scorekeeper's own files may be new: they are written before the loop starts, protected,
+  // and part of its baseline, not of its work.
+  const dirty = dirtyPaths(top).filter((path) => path !== relativeDefinition && !isProtected(config.protect, path))
   if (dirty.length > 0 && !allowDirty) {
     throw new Error(
       `the working tree has uncommitted changes (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}). ` +

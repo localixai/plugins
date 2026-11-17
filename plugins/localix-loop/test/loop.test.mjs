@@ -5,7 +5,7 @@ import { judge } from '../lib/judge.mjs'
 import { resume, start, stop, status } from '../lib/lifecycle.mjs'
 import { gitOk } from '../lib/git.mjs'
 import { readJournal } from '../lib/state.mjs'
-import { scoredProject, writeFiles, read, remove } from './helpers.mjs'
+import { makeRepo, scoredProject, writeFiles, read, remove } from './helpers.mjs'
 
 const S = 'session-1'
 
@@ -316,5 +316,33 @@ test('a change better by less than the noise threshold is rolled back, and the b
     assert.equal(read(dir, 'out.txt'), '', 'the best version is back')
   } finally {
     remove(dir)
+  }
+})
+
+test('the scorekeeper written just before the start may be new; other new files may not', () => {
+  // An empty project: the examiner wrote the checks and the score script, nothing is committed.
+  const dir = makeRepo({})
+  try {
+    writeFiles(dir, {
+      'checks.json': JSON.stringify(['alpha']),
+      'score.mjs': "import { existsSync } from 'node:fs'\nconsole.log(`score: ${existsSync('out.txt') ? 1 : 0} / 1`)\n",
+      '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'node score.mjs' }, protect: ['checks.json', 'score.mjs'] }),
+    })
+    const { loop } = start({ cwd: dir, sessionId: 's1' })
+    assert.equal(loop.state.status, 'active')
+    assert.equal(loop.state.baselineScore, 0)
+  } finally {
+    remove(dir)
+  }
+  const other = makeRepo({})
+  try {
+    writeFiles(other, {
+      'score.mjs': "console.log('score: 0 / 1')\n",
+      'src/half-done.js': 'x\n',
+      '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'node score.mjs' }, protect: ['score.mjs'] }),
+    })
+    assert.throws(() => start({ cwd: other, sessionId: 's2' }), /uncommitted changes \(src\/half-done\.js\)/)
+  } finally {
+    remove(other)
   }
 })

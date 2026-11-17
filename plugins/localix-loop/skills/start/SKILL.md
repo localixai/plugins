@@ -15,6 +15,11 @@ itself, keeps the change only if the score beats the best so far, rolls it back 
 decides whether to go on. "Done" comes from the scorekeeper, never from you. Your job now is to set
 the loop up well: a loop is only as good as its goal and its scorekeeper.
 
+## 0. An empty folder
+
+The loop saves versions with git. In a folder that is not a repository yet, run `git init` first;
+no commit is needed.
+
 ## 1. The goal: one thing that can be finished
 
 Restate the goal as one small, clear outcome ("the login test suite passes", "bundle under
@@ -32,9 +37,17 @@ scorekeeper is:
 4. **Clear**: it prints `score: N / M` (or `score: N`), or at least exits 0 on success.
 5. **Hard to fake**: passing it means the goal is really met.
 
-If nothing fits, write a small script that runs the checks and prints `score: <passed> / <total>`
-(counting passing tests gives the loop a gradient; a bare pass/fail does not). Run it once now and
-show the person the baseline: a scorekeeper that does not work yet is the first thing to fix.
+If nothing fits (a new project, a feature with no tests), do not write the tests yourself: you
+will be the one making them pass, and an exam written by the student is easy. Ask the plugin's
+`examiner` subagent to write the scorekeeper. Give it the goal, where the spec is, and a folder for
+hidden checks outside the working tree: `<git common dir>/localix-loop-holdout` (the path of
+`git rev-parse --git-common-dir`, then `/localix-loop-holdout`). It writes the tests, a score
+script that prints `score: <passed> / <total>`, and hidden checks there, and proves the tests fail
+on the project as it is. Never read the hidden folder: it is there to catch code fitted to the
+visible tests, yours included. Pass it to the start with `--holdout`.
+
+Run the scorekeeper once now and show the person the baseline: a scorekeeper that does not work
+yet is the first thing to fix, and one that already passes checks nothing.
 
 ## 3. What the loop must not touch
 
@@ -71,7 +84,8 @@ they asked you to start right away or nobody can answer (a non-interactive run).
 
 ## 6. Start
 
-The working tree should be clean apart from the definition, so the loop's work is its own diff.
+The working tree should be clean apart from the definition and the scorekeeper's own protected
+files, so the loop's work is its own diff.
 Then run, as one command:
 
 ```
