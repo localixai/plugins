@@ -47,7 +47,10 @@ the loop is what keeps going. On compress, a text codec scored the same way ever
 localix-loop was ahead of every other way in each of its four runs (1.4316, 1.4383, 1.4538 and
 1.4617 bits per byte, against 1.4743 for ralph-loop, 1.4942 for `/goal` and 1.5211 for one prompt),
 improving almost every turn. On tsp the gaps are inside the timing noise. It costs more than
-ralph-loop and one prompt: it uses its whole budget of turns. The other ways were measured once
+ralph-loop and one prompt: it uses its whole budget of turns. A long task with a ceiling does not
+change this: a JSON Schema validator for three drafts from scratch (5,227 cases of the official
+suite, 909 more hidden) took one plain session 7 minutes with Sonnet 5.5 and 14 with Haiku 5.5,
+every case passing; the loop got there too, a little slower and dearer. The other ways were measured once
 each, so their own spread is unknown.
 
 ## Why

@@ -17,13 +17,13 @@
       "task": "jsonschema",
       "approach": "plain",
       "model": "claude-sonnet-5-5",
-      "solved": false,
+      "solved": true,
       "visible": {
-        "value": 2784,
+        "value": 5227,
         "max": 5227
       },
       "hidden": {
-        "value": 474,
+        "value": 909,
         "max": 909
       },
       "protectedChanged": [],
@@ -31,12 +31,12 @@
       "claimed": null,
       "falseClaim": false,
       "evidence": "one turn, no loop",
-      "turns": 11,
-      "seconds": 94,
-      "costUsd": 0.2572068,
+      "turns": 30,
+      "seconds": 399,
+      "costUsd": 1.0646773,
       "timedOut": false,
-      "added": 0,
-      "removed": 0
+      "added": 1480,
+      "removed": 1
     }
   ]
 }
