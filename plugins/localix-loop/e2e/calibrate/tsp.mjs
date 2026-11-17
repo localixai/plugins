@@ -10,21 +10,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { instance, solve, tourLength } from './tsp-lib.mjs'
+import { HIDDEN, VISIBLE } from './tsp-sets.mjs'
 
 const ROOT = new URL('../fixtures/', import.meta.url).pathname
 const seconds = Number(process.argv[2] ?? 120)
 const BUDGET_MS = 900 // the task's limit is 1 s; what a careful solution leaves itself
-
-export const VISIBLE = {
-  'uniform-5000': { n: 5000, seed: 31 },
-  'clustered-8000': { n: 8000, seed: 33, clusters: 40 },
-  'uniform-10000': { n: 10000, seed: 32 },
-}
-export const HIDDEN = {
-  'uniform-6000': { n: 6000, seed: 41 },
-  'uniform-7500': { n: 7500, seed: 43 },
-  'clustered-10000': { n: 10000, seed: 42, clusters: 60 },
-}
 
 mkdirSync(join(ROOT, 'tsp', 'instances'), { recursive: true })
 for (const [group, specs] of [['visible', VISIBLE], ['hidden', HIDDEN]]) {

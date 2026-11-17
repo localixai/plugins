@@ -41,6 +41,9 @@ function lastResult(entry, state, config) {
       if (entry.repeatOf) {
         return `Last iteration #${entry.n}: ROLLED BACK without scoring: it is exactly the change #${entry.repeatOf} already tried (${formatScore(entry.score, entry.max)}). Try something different.`
       }
+      if (entry.withinNoise) {
+        return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} is better than the best ${best}, but by less than the noise threshold (score.minDelta ${config.score.minDelta}), so it does not count. Look for a change that moves the score by more, or combine this one with the next idea. The files are back at the best version.`
+      }
       return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
     case 'tamper':
       return `Last iteration #${entry.n}: REJECTED and rolled back without scoring: it changed protected paths (${entry.paths.join(', ')}). The scorekeeper is not yours to change.`

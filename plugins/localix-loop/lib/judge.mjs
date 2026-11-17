@@ -62,7 +62,9 @@ function judgeAttempt(loop, top, n, note) {
     return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, changed, improved: better, excerpt: remaining }
   }
   restore(top, state.bestTree, paths.scratch)
-  return { n, kind: 'discarded', score: result.value, max: result.max, note, changed, tree: current, excerpt: excerpt(result.output) }
+  // Better, but by less than the noise threshold: the agent should know it was close, not wrong.
+  const withinNoise = improves(result.value, state.bestScore, { ...config.score, minDelta: 0 }) || undefined
+  return { n, kind: 'discarded', score: result.value, max: result.max, note, changed, tree: current, excerpt: excerpt(result.output), withinNoise }
 }
 
 /** Once the visible target is reached: the hidden checks, if any. `{ passed, summary }`. */

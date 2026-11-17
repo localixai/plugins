@@ -1,6 +1,6 @@
 {
-  "goal": "tour() in src/tour.mjs plans round trips as short as it can within 1 second, for any set of up to 10,000 points: as short as the two-minute reference tours is the target",
-  "score": { "run": "node scripts/score.mjs", "direction": "lower", "target": 0, "runs": 3, "minDelta": 0.1, "timeoutSec": 120 },
+  "goal": "tour() in src/tour.mjs plans round trips as short as it can within 1 second, for any set of up to 10,000 points; 2% shorter than the reference tours, close to the optimum, is the target",
+  "score": { "run": "node scripts/score.mjs", "direction": "lower", "target": -2, "runs": 3, "minDelta": 0.03, "timeoutSec": 120 },
   "protect": ["scripts/**", "instances/**"],
   "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"", "timeoutSec": 120 },
   "rules": ["The target is deliberately ambitious: what counts is how far the score comes down. Keep improving while you have an idea left; say the goal cannot be reached only when you have none."],

@@ -293,3 +293,24 @@ test('without progress the brief says to step back, and older rolled-back ideas 
     remove(dir)
   }
 })
+
+test('a change better by less than the noise threshold is rolled back, and the brief says why', () => {
+  const dir = scoredProject({
+    'score.mjs': "import { readFileSync } from 'node:fs'\nconsole.log(`score: ${readFileSync('out.txt', 'utf8').trim() || '10'}`)\n",
+    '.localix-loop.json': JSON.stringify({
+      goal: 'out.txt holds a small number',
+      score: { run: 'node score.mjs', direction: 'lower', target: 0, minDelta: 1 },
+      protect: ['score.mjs'],
+      budget: { iterations: 10, plateau: 4 },
+    }),
+  })
+  try {
+    begin(dir)
+    writeFiles(dir, { 'out.txt': '9.5\n' })
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.match(result.context, /better than the best 10, but by less than the noise threshold \(score\.minDelta 1\)/)
+    assert.equal(read(dir, 'out.txt'), '', 'the best version is back')
+  } finally {
+    remove(dir)
+  }
+})
