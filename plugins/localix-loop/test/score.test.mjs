@@ -5,13 +5,18 @@ import { excerpt, formatScore, improves, parseScore, reaches, runCommand, measur
 const run = (output, code = 0) => ({ output, code, timedOut: false })
 
 test('auto reads the last score line, with or without a maximum', () => {
-  assert.deepEqual(parseScore(run('score: 1 / 3\nmore\nscore: 2 / 3'), 'auto'), { value: 2, max: 3 })
-  assert.deepEqual(parseScore(run('Score = 0.913'), 'auto'), { value: 0.913, max: undefined })
+  assert.deepEqual(parseScore(run('score: 1 / 3\nmore\nscore: 2 / 3'), 'auto'), { value: 2, max: 3, form: 'line' })
+  assert.deepEqual(parseScore(run('Score = 0.913'), 'auto'), { value: 0.913, max: undefined, form: 'line' })
 })
 
 test('auto falls back to the exit code', () => {
-  assert.deepEqual(parseScore(run('ok', 0), 'auto'), { value: 1, max: 1 })
-  assert.deepEqual(parseScore(run('boom', 2), 'auto'), { value: 0, max: 1 })
+  assert.deepEqual(parseScore(run('ok', 0), 'auto'), { value: 1, max: 1, form: 'exit' })
+  assert.deepEqual(parseScore(run('boom', 2), 'auto'), { value: 0, max: 1, form: 'exit' })
+})
+
+test('line mode makes a scorekeeper that fails before its score line an error, never 0', () => {
+  assert.deepEqual(parseScore(run('score: 1.57', 0), 'line'), { value: 1.57, max: undefined, form: 'line' })
+  assert.match(parseScore(run('RULE codec.mjs imports a module', 2), 'line').error, /no score line in the output \(exit code 2\)/)
 })
 
 test('regex mode reads the first group of the last match', () => {

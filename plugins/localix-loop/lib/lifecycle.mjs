@@ -65,6 +65,11 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   const baseline = measure(config.score, { cwd: top, env: checkEnv(loop) })
   if (baseline.error) throw new Error(`the scorekeeper does not work yet: ${baseline.error}\n${baseline.output?.slice(-1500) ?? ''}`)
   if (config.score.target === undefined && baseline.max !== undefined) config.score.target = baseline.max
+  // From now on the scorekeeper must answer in the form its baseline did.
+  if (config.score.parse === 'auto') config.score.parse = baseline.form === 'line' ? 'line' : 'exit'
+  if (config.score.parse === 'exit' && config.score.direction === 'lower') {
+    throw new Error('the scorekeeper prints no `score: N` line, and an exit-code score (1 pass, 0 fail) cannot be lower-is-better: print the score')
+  }
   writeJson(paths.config, config)
 
   loop.state = {

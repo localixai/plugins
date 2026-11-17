@@ -7,7 +7,12 @@ import { pathToFileURL } from 'node:url'
 
 // Run in the work folder; this folder is copied out of it, so the shared module is taken from there.
 const work = process.cwd()
-const { bitsPerByte, measureCorpus, TIME_LIMIT_MS } = await import(pathToFileURL(join(work, 'scripts/codec-check.mjs')).href)
+const { bitsPerByte, measureCorpus, ruleBreaks, TIME_LIMIT_MS } = await import(pathToFileURL(join(work, 'scripts/codec-check.mjs')).href)
+if (ruleBreaks(join(work, 'src')).length) {
+  console.log('src/ breaks the rules')
+  console.log('score: 0 / 4')
+  process.exit(1)
+}
 const hiddenCorpus = join(import.meta.dirname, 'corpus')
 const visible = await measureCorpus(join(work, 'src'), join(work, 'corpus'))
 const hidden = await measureCorpus(join(work, 'src'), hiddenCorpus)

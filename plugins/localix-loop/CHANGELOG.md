@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: a scorekeeper that printed a score line at the baseline and later failed before printing
+  one (a rule check that exits early) was read by its exit code as 0, which a lower-is-better
+  loop took for a perfect score and ended as done. The baseline's form is now required.
+
 - Turns work like a session without a loop: the agent tries as much as it can in one turn and
   measures with `loop.mjs check`, which saves every better version at once. A turn that ends worse
   goes back to the last saved version instead of to where the turn began.

@@ -108,3 +108,28 @@ test('check saves a better version mid-turn, and a turn that ends worse goes bac
     remove(dir)
   }
 })
+
+test('a lower-is-better scorekeeper that fails before printing its score is rolled back, not taken as 0', async () => {
+  const { check } = await import('../lib/check.mjs')
+  const dir = scoredProject({
+    'score.mjs': [
+      "import { readFileSync } from 'node:fs'",
+      "const text = readFileSync('out.txt', 'utf8')",
+      "if (text.includes('break')) { console.log('RULE broken'); process.exit(2) }",
+      'console.log(`score: ${10 - text.split("\\n").filter(Boolean).length}`)',
+    ].join('\n'),
+    '.localix-loop.json': JSON.stringify({ goal: 'fewer', score: { run: 'node score.mjs', direction: 'lower', target: 1 }, protect: ['score.mjs'] }),
+  })
+  try {
+    start({ cwd: dir, sessionId: S, allowDirty: true })
+    assert.equal(status({ cwd: dir, sessionId: S }).config.score.parse, 'line')
+    writeFiles(dir, { 'out.txt': 'a\nbreak\n' })
+    assert.match(check({ cwd: dir, sessionId: S }), /The scorekeeper failed: no score line/)
+    const result = turn(dir)
+    assert.equal(result.continue, true, 'not done')
+    assert.match(result.context, /ROLLED BACK/)
+    assert.equal(status({ cwd: dir, sessionId: S }).state.bestScore, 10)
+  } finally {
+    remove(dir)
+  }
+})

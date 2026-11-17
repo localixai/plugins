@@ -51,7 +51,7 @@ export function normalize(raw) {
   if (typeof score.run !== 'string' || score.run.trim() === '') fail('"score.run" must be the scorekeeper command')
 
   const parse = score.parse ?? DEFAULTS.score.parse
-  if (!['auto', 'exit'].includes(parse) && !String(parse).startsWith('regex:')) {
+  if (!['auto', 'exit', 'line'].includes(parse) && !String(parse).startsWith('regex:')) {
     fail('"score.parse" must be "auto", "exit" or "regex:<pattern with one group>"')
   }
   if (String(parse).startsWith('regex:')) {

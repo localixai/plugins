@@ -117,7 +117,7 @@ When the loop ends, `git diff` and `git status` show its whole change. The repor
 | --- | --- | --- |
 | `goal` | required | What "done" looks like: one thing, not a wish list |
 | `score.run` | required | The scorekeeper, run from the repository root |
-| `score.parse` | `auto` | `auto`: the last `score: N` or `score: N / M` line, else the exit code. `exit`: 1 on exit 0, else 0. `regex:<re>`: the first group of the last match |
+| `score.parse` | `auto` | `auto`: the last `score: N` or `score: N / M` line, else the exit code. Whichever form the baseline used is then required: a scorekeeper that printed a score line at the start and fails before printing one later is an error, never a score of 0. `exit`: 1 on exit 0, else 0 (not with `direction: lower`). `regex:<re>`: the first group of the last match |
 | `score.direction` | `higher` | `lower` for sizes, times, losses |
 | `score.target` | `M` of `N / M` | The score that means done |
 | `score.runs` | `1` | Runs per measurement; the median counts (for noisy scores) |
