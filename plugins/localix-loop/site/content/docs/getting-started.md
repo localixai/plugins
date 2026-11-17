@@ -37,7 +37,7 @@ The loop ends when the score reaches the target and the hidden checks pass, when
 
 ## The next goal
 
-Start the next loop the same way, with what you want next: a feature, a change to the spec, or a bug you found ("export breaks on titles with commas"). The examiner extends the project's scorekeeper rather than writing a new one: it adds cases for the new goal, for a bug first a case that shows it failing, and changes an old case only where the new goal changes that behaviour on purpose, naming each one. The loop starts with the new cases failing and the old ones passing, and keeps them passing: a new feature cannot quietly break an old one.
+Start the next loop the same way, with what you want next: a feature, a change to the spec, or a bug you found ("export breaks on titles with commas"). The examiner extends the project's scorekeeper rather than writing a new one: it adds cases for the new goal, for a bug first a case that shows it failing, and changes an old case only where the new goal changes that behaviour on purpose, naming each one. The loop starts with the new cases failing and the old ones passing, and keeps them passing: a new feature cannot quietly break an old one. The hidden checks carry over the same way: the examiner brings them up to the new goal without the coding agent seeing them, and a loop never starts with a definition that names hidden checks it does not have.
 
 ## A good scorekeeper
 
