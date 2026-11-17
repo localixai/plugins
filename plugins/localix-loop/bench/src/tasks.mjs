@@ -16,10 +16,11 @@ const ABOUT = {
   markdown: 'a Markdown dialect from a spec: 46 cases, 21 more hidden',
   tsp: 'open-ended: round trips through 5,000 to 10,000 points in 1 s, against two-minute reference tours; hidden point sets',
   compress: 'open-ended and deterministic: a text codec in plain JavaScript, bits per byte over four kinds of text; hidden files of the same kinds',
+  jsonschema: 'long: a JSON Schema validator for three drafts from scratch, 5,227 cases of the official suite, 909 more hidden',
   evalkit: 'four TypeScript libraries from a 480-line spec, 238 tests (from the localix-cli benchmark)',
 }
 
-export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress']
+export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress', 'jsonschema']
 
 export function loadTask(name) {
   const dir = join(FIXTURES, name)

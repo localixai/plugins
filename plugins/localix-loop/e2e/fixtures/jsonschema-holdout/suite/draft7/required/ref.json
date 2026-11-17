@@ -1,0 +1,261 @@
+[
+  {
+    "description": "relative pointer ref to object",
+    "schema": {
+      "properties": {
+        "foo": {
+          "type": "integer"
+        },
+        "bar": {
+          "$ref": "#/properties/foo"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "match",
+        "data": {
+          "bar": 3
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "escaped pointer ref",
+    "schema": {
+      "definitions": {
+        "tilde~field": {
+          "type": "integer"
+        },
+        "slash/field": {
+          "type": "integer"
+        },
+        "percent%field": {
+          "type": "integer"
+        }
+      },
+      "properties": {
+        "tilde": {
+          "$ref": "#/definitions/tilde~0field"
+        },
+        "slash": {
+          "$ref": "#/definitions/slash~1field"
+        },
+        "percent": {
+          "$ref": "#/definitions/percent%25field"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "tilde valid",
+        "data": {
+          "tilde": 123
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "nested refs",
+    "schema": {
+      "definitions": {
+        "a": {
+          "type": "integer"
+        },
+        "b": {
+          "$ref": "#/definitions/a"
+        },
+        "c": {
+          "$ref": "#/definitions/b"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/c"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "nested ref invalid",
+        "data": "a",
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "Location-independent identifier with base URI change in subschema",
+    "schema": {
+      "$id": "http://localhost:1234/root",
+      "allOf": [
+        {
+          "$ref": "http://localhost:1234/nested.json#foo"
+        }
+      ],
+      "definitions": {
+        "A": {
+          "$id": "nested.json",
+          "definitions": {
+            "B": {
+              "$id": "#foo",
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "data": "a",
+        "description": "mismatch",
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "naive replacement of $ref with its destination is not correct",
+    "schema": {
+      "definitions": {
+        "a_string": {
+          "type": "string"
+        }
+      },
+      "enum": [
+        {
+          "$ref": "#/definitions/a_string"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "match the enum exactly",
+        "data": {
+          "$ref": "#/definitions/a_string"
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "simple URN base URI with $ref via the URN",
+    "schema": {
+      "$comment": "URIs do not have to have HTTP(s) schemes",
+      "$id": "urn:uuid:deadbeef-1234-ffff-ffff-4321feebdaed",
+      "minimum": 30,
+      "properties": {
+        "foo": {
+          "$ref": "urn:uuid:deadbeef-1234-ffff-ffff-4321feebdaed"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid under the URN IDed schema",
+        "data": {
+          "foo": 37
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "simple URN base URI with JSON pointer",
+    "schema": {
+      "$comment": "URIs do not have to have HTTP(s) schemes",
+      "$id": "urn:uuid:deadbeef-1234-00ff-ff00-4321feebdaed",
+      "properties": {
+        "foo": {
+          "$ref": "#/definitions/bar"
+        }
+      },
+      "definitions": {
+        "bar": {
+          "type": "string"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a non-string is invalid",
+        "data": {
+          "foo": 12
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "URN base URI with r-component",
+    "schema": {
+      "$comment": "RFC 8141 §2.3.1",
+      "$id": "urn:example:foo-bar-baz-qux?+CCResolve:cc=uk",
+      "properties": {
+        "foo": {
+          "$ref": "#/definitions/bar"
+        }
+      },
+      "definitions": {
+        "bar": {
+          "type": "string"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a non-string is invalid",
+        "data": {
+          "foo": 12
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "ref to else",
+    "schema": {
+      "allOf": [
+        {
+          "$ref": "http://example.com/ref/else"
+        },
+        {
+          "else": {
+            "$id": "http://example.com/ref/else",
+            "type": "integer"
+          }
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "an integer is valid",
+        "data": 12,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "$id with file URI still resolves pointers - windows",
+    "schema": {
+      "$id": "file:///c:/folder/file.json",
+      "definitions": {
+        "foo": {
+          "type": "number"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/foo"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "non-number is invalid",
+        "data": "a",
+        "valid": false
+      }
+    ]
+  }
+]

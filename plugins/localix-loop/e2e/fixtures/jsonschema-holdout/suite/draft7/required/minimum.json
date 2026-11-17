@@ -1,0 +1,15 @@
+[
+  {
+    "description": "minimum validation with signed integer",
+    "schema": {
+      "minimum": -2
+    },
+    "tests": [
+      {
+        "description": "int below the minimum is invalid",
+        "data": -3,
+        "valid": false
+      }
+    ]
+  }
+]

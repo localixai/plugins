@@ -1,0 +1,45 @@
+[
+  {
+    "description": "maxContains with contains",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "contains": {
+        "const": 1
+      },
+      "maxContains": 1
+    },
+    "tests": [
+      {
+        "description": "empty data",
+        "data": [],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "minContains < maxContains",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "contains": {
+        "const": 1
+      },
+      "minContains": 1,
+      "maxContains": 3
+    },
+    "tests": [
+      {
+        "description": "actual < minContains < maxContains",
+        "data": [],
+        "valid": false
+      },
+      {
+        "description": "minContains < actual < maxContains",
+        "data": [
+          1,
+          1
+        ],
+        "valid": true
+      }
+    ]
+  }
+]

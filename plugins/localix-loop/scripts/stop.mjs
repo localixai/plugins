@@ -12,7 +12,7 @@ if (!top || !input.session_id) process.exit(0)
 try {
   const result = judge({ cwd: top, sessionId: input.session_id, lastMessage: input.last_assistant_message })
   if (result === null) process.exit(0)
-  if (result.continue) {
+  if (result.continue && !result.fresh) {
     emit({
       systemMessage: result.message,
       hookSpecificOutput: { hookEventName: 'Stop', additionalContext: result.context },

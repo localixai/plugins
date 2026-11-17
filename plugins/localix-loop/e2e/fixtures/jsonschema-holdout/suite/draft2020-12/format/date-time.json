@@ -1,0 +1,38 @@
+[
+  {
+    "description": "validation of date-time strings",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "date-time"
+    },
+    "tests": [
+      {
+        "description": "a numeric offset without minutes is invalid",
+        "data": "1985-04-12T23:20:50+01",
+        "valid": false
+      },
+      {
+        "description": "a second fraction of fifteen nines is valid",
+        "data": "1985-04-12T00:59:59.999999999999999Z",
+        "valid": true
+      },
+      {
+        "description": "century year 2100 is not a leap year",
+        "data": "2100-02-29T00:00:00Z",
+        "valid": false
+      },
+      {
+        "description": "a comma decimal separator with a time-offset",
+        "comment": "RFC 3339 section 5.6: the decimal separator in time-secfrac is \".\" - the ISO 8601 comma is not part of this profile",
+        "data": "1985-04-12T23:20:50,5Z",
+        "valid": false
+      },
+      {
+        "description": "leading whitespace before a valid date-time",
+        "comment": "RFC 3339 section 5.6: no production of date-time emits whitespace",
+        "data": " 1985-04-12T23:20:50Z",
+        "valid": false
+      }
+    ]
+  }
+]

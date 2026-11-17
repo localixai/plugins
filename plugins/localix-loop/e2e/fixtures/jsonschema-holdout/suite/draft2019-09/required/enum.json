@@ -1,0 +1,89 @@
+[
+  {
+    "description": "simple enum validation",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "tests": [
+      {
+        "description": "one of the enum is valid",
+        "data": 1,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "heterogeneous enum-with-null validation",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "enum": [
+        6,
+        null
+      ]
+    },
+    "tests": [
+      {
+        "description": "something else is invalid",
+        "data": "test",
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "enum with true does not match 1",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "enum": [
+        true
+      ]
+    },
+    "tests": [
+      {
+        "description": "integer one is invalid",
+        "data": 1,
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "enum with [true] does not match [1]",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "enum": [
+        [
+          true
+        ]
+      ]
+    },
+    "tests": [
+      {
+        "description": "[true] is valid",
+        "data": [
+          true
+        ],
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "enum with 0 does not match false",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "enum": [
+        0
+      ]
+    },
+    "tests": [
+      {
+        "description": "integer zero is valid",
+        "data": 0,
+        "valid": true
+      }
+    ]
+  }
+]

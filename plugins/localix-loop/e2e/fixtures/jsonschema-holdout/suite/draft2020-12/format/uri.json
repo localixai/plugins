@@ -1,0 +1,31 @@
+[
+  {
+    "description": "validation of URIs",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "uri"
+    },
+    "tests": [
+      {
+        "description": "a valid URL for a simple text file",
+        "data": "http://www.ietf.org/rfc/rfc2396.txt",
+        "valid": true
+      },
+      {
+        "description": "a valid newsgroup URI",
+        "data": "news:comp.infosystems.www.servers.unix",
+        "valid": true
+      },
+      {
+        "description": "a valid tel URI",
+        "data": "tel:+1-816-555-1212",
+        "valid": true
+      },
+      {
+        "description": "an IPv6 address without enclosing brackets is invalid",
+        "data": "http://2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+        "valid": false
+      }
+    ]
+  }
+]

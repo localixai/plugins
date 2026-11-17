@@ -1,0 +1,31 @@
+[
+  {
+    "description": "format: uri-template",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "uri-template"
+    },
+    "tests": [
+      {
+        "description": "a supplementary private-use character in a literal is valid",
+        "data": "a󰀀b",
+        "valid": true
+      },
+      {
+        "description": "form style query expansion operator",
+        "data": "{?var}",
+        "valid": true
+      },
+      {
+        "description": "a four-digit prefix max-length is valid",
+        "data": "{v:1000}",
+        "valid": true
+      },
+      {
+        "description": "an operator in place of the first varspec is invalid",
+        "data": "{,+var}",
+        "valid": false
+      }
+    ]
+  }
+]

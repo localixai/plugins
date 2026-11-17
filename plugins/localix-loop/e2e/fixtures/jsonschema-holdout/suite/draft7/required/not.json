@@ -1,0 +1,101 @@
+[
+  {
+    "description": "not multiple types",
+    "schema": {
+      "not": {
+        "type": [
+          "integer",
+          "boolean"
+        ]
+      }
+    },
+    "tests": [
+      {
+        "description": "mismatch",
+        "data": 1,
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "forbidden property",
+    "schema": {
+      "properties": {
+        "foo": {
+          "not": {}
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "property present",
+        "data": {
+          "foo": 1,
+          "bar": 2
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "forbid everything with empty schema",
+    "schema": {
+      "not": {}
+    },
+    "tests": [
+      {
+        "description": "empty object is invalid",
+        "data": {},
+        "valid": false
+      },
+      {
+        "description": "empty array is invalid",
+        "data": [],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "forbid everything with boolean schema true",
+    "schema": {
+      "not": true
+    },
+    "tests": [
+      {
+        "description": "empty object is invalid",
+        "data": {},
+        "valid": false
+      },
+      {
+        "description": "empty array is invalid",
+        "data": [],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "allow everything with boolean schema false",
+    "schema": {
+      "not": false
+    },
+    "tests": [
+      {
+        "description": "boolean false is valid",
+        "data": false,
+        "valid": true
+      },
+      {
+        "description": "empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "array is valid",
+        "data": [
+          "foo"
+        ],
+        "valid": true
+      }
+    ]
+  }
+]

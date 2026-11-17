@@ -20,7 +20,7 @@ import { APPROACHES, APPROACH_NAMES, RALPH_DIR } from './approaches.mjs'
 import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from './measure.mjs'
 import { ROOT, TASK_NAMES, loadTask } from './tasks.mjs'
 
-const RUN_TIMEOUT_MS = 75 * 60 * 1000
+const RUN_TIMEOUT_MS = 130 * 60 * 1000
 const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(bun:*)', 'Bash(echo:*)', 'Bash(printf:*)', 'Bash(pwd)', 'Bash(cd:*)', 'Bash(sort:*)', 'Bash(uniq:*)', 'Bash(diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(which:*)', 'Bash(true)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
 
 const PRIVATE = ['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.npmrc)', 'Read(~/.claude/**)']
@@ -129,7 +129,9 @@ function runOne(task, name) {
   args.push('--setting-sources', 'project,local', '--disallowedTools', ...PRIVATE)
   args.push('--permission-mode', 'dontAsk', '--allowedTools', ...TOOLS, '--max-turns', '300', '--output-format', 'stream-json', '--verbose')
   const started = Date.now()
-  const proc = spawnSync('claude', args, { cwd: work, env: cleanEnv(), encoding: 'utf8', timeout: RUN_TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024 })
+  // An approach may drive claude itself (the fresh-session mode): it gets the flags without the prompt.
+  const [command, commandArgs] = approach.command ? approach.command(args.slice(2), { hidden }) : ['claude', args]
+  const proc = spawnSync(command, commandArgs, { cwd: work, env: cleanEnv(), encoding: 'utf8', timeout: RUN_TIMEOUT_MS, maxBuffer: 512 * 1024 * 1024 })
   const seconds = Math.round((Date.now() - started) / 1000)
   writeFileSync(`${work}.jsonl`, proc.stdout ?? '')
   const messages = (proc.stdout ?? '').split('\n').filter(Boolean).flatMap((line) => {
@@ -172,7 +174,6 @@ function runOne(task, name) {
 const referencePath = join(ROOT, 'bench', 'results', 'baseline.json')
 const reference = existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, 'utf8')) : { meta: results.meta, rows: [] }
 const remeasure = options.remeasure === 'yes'
-const OURS = 'localix-loop'
 
 // A pair is a task, an approach and a model; rows from before models were recorded are the
 // reference's own model.
@@ -191,7 +192,7 @@ for (const taskName of tasks) {
     if (!APPROACHES[name]) throw new Error(`unknown approach ${name}`)
     process.stdout.write(`${task.name} × ${name} · ${model} … `)
     const known = reference.rows.find((r) => samePair(r, { task: task.name, approach: name, model }))
-    const reuse = Boolean(known) && name !== OURS && !remeasure
+    const reuse = Boolean(known) && !APPROACHES[name].ours && !remeasure
     const row = reuse ? { ...known, reused: known.measured?.date ?? reference.meta.date } : runOne(task, name)
     if (!reuse) addToReference(row)
     results.rows = results.rows.filter((r) => !samePair(r, row))

@@ -1,0 +1,23 @@
+[
+  {
+    "description": "contains keyword with const keyword",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "contains": {
+        "const": 5
+      }
+    },
+    "tests": [
+      {
+        "description": "array with two items 5 is valid",
+        "data": [
+          3,
+          4,
+          5,
+          5
+        ],
+        "valid": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "description": "ECMA 262 lookbehind is valid, including variable width",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "regex"
+    },
+    "tests": [
+      {
+        "description": "a variable-width lookbehind (ES2018)",
+        "data": "(?<=a+)b",
+        "valid": true
+      }
+    ]
+  }
+]

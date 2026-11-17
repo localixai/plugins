@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `scripts/drive.mjs`: the fresh-session mode for long runs, each turn in a new `claude -p`
+  session with the brief and the notes as its only memory.
+
 - The brief says when tuning runs out: when the last two gaining turns each moved the score by
   less than a quarter of the best turn, it asks for a structurally different idea.
 

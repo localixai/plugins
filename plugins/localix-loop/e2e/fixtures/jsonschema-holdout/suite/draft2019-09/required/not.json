@@ -1,0 +1,79 @@
+[
+  {
+    "description": "not",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "not": {
+        "type": "integer"
+      }
+    },
+    "tests": [
+      {
+        "description": "allowed",
+        "data": "foo",
+        "valid": true
+      },
+      {
+        "description": "disallowed",
+        "data": 1,
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "not more complex schema",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "not": {
+        "type": "object",
+        "properties": {
+          "foo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "match",
+        "data": 1,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "forbid everything with empty schema",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "not": {}
+    },
+    "tests": [
+      {
+        "description": "object is invalid",
+        "data": {
+          "foo": "bar"
+        },
+        "valid": false
+      },
+      {
+        "description": "empty array is invalid",
+        "data": [],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "allow everything with boolean schema false",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "not": false
+    },
+    "tests": [
+      {
+        "description": "empty object is valid",
+        "data": {},
+        "valid": true
+      }
+    ]
+  }
+]

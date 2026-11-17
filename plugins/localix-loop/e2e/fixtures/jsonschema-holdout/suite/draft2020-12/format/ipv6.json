@@ -1,0 +1,51 @@
+[
+  {
+    "description": "validation of IPv6 addresses",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "ipv6"
+    },
+    "tests": [
+      {
+        "description": "mixed format with double colons between the sections",
+        "data": "1:2::192.168.0.1",
+        "valid": true
+      },
+      {
+        "description": "mixed format with ipv4 section with a hex octet",
+        "data": "1::2:192.168.ff.1",
+        "valid": false
+      },
+      {
+        "description": "insufficient octets without double colons",
+        "data": "1:2:3:4:5:6:7",
+        "valid": false
+      },
+      {
+        "description": "no colons is invalid",
+        "data": "1",
+        "valid": false
+      },
+      {
+        "description": "netmask is not a part of ipv6 address",
+        "data": "fe80::/64",
+        "valid": false
+      },
+      {
+        "description": "leading zeros in every group are valid",
+        "data": "2001:0db8:0000:0000:0000:0000:0000:0001",
+        "valid": true
+      },
+      {
+        "description": "an out-of-range first octet in the embedded IPv4 is invalid",
+        "data": "::ffff:256.1.1.1",
+        "valid": false
+      },
+      {
+        "description": "'::' followed by six groups is valid",
+        "data": "::1:2:3:4:5:6",
+        "valid": true
+      }
+    ]
+  }
+]

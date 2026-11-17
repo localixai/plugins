@@ -1,0 +1,44 @@
+[
+  {
+    "description": "required validation",
+    "schema": {
+      "properties": {
+        "foo": {},
+        "bar": {}
+      },
+      "required": [
+        "foo"
+      ]
+    },
+    "tests": [
+      {
+        "description": "ignores arrays",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "ignores null",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "required properties whose names are Javascript object property names",
+    "comment": "Ensure JS implementations don't universally consider e.g. __proto__ to always be present in an object.",
+    "schema": {
+      "required": [
+        "__proto__",
+        "toString",
+        "constructor"
+      ]
+    },
+    "tests": [
+      {
+        "description": "none of the properties mentioned",
+        "data": {},
+        "valid": false
+      }
+    ]
+  }
+]

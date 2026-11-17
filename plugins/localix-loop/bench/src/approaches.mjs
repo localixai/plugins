@@ -66,6 +66,23 @@ export const APPROACHES = {
       return { claimed: state.status === 'done', evidence: `${state.status}: ${state.stopReason ?? ''}`, iterations: state.iteration }
     },
   },
+  'localix-loop-fresh': {
+    label: 'localix-loop, fresh',
+    ours: true,
+    keepsDefinition: true,
+    // The driver loads the plugin itself, one new session per turn (scripts/drive.mjs).
+    pluginDirs: () => [],
+    prompt: () => '',
+    command: (flags, { hidden }) => [process.execPath, [join(ROOT, 'scripts', 'drive.mjs'), '--allow-dirty', ...(hidden ? ['--holdout', hidden] : []), '--', ...flags]],
+    // Done is the judge's verdict, written to the loop's state.
+    claimed: (messages, work) => {
+      const loops = join(work, '.git', 'localix-loop', 'loops')
+      if (!existsSync(loops)) return { claimed: false, evidence: 'no loop started' }
+      const id = readdirSync(loops).sort().at(-1)
+      const state = JSON.parse(readFileSync(join(loops, id, 'state.json'), 'utf8'))
+      return { claimed: state.status === 'done', evidence: `${state.status}: ${state.stopReason ?? ''}`, iterations: state.iteration }
+    },
+  },
   'ralph-loop': {
     label: 'ralph-loop',
     pluginDirs: () => [RALPH_DIR],

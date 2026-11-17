@@ -149,3 +149,22 @@ test('the brief says when tuning is running out: the last gains are far below th
   journal.push({ kind: 'kept', n: 5, score: 1.4808 }, { kind: 'kept', n: 6, score: 1.4771 })
   assert.match(brief({ state, config, journal, paths }), /Diminishing returns: the last turns gained 0\.0056 \(#5\) and 0\.0037 \(#6\), against 0\.027 in #2/)
 })
+
+test('fresh mode: the judge lets the session end, and handOver gives the loop to the next session', async () => {
+  const { handOver } = await import('../lib/lifecycle.mjs')
+  const dir = scoredProject()
+  try {
+    const { loop } = start({ cwd: dir, sessionId: 'first', allowDirty: true, fresh: true })
+    writeFiles(dir, { 'out.txt': 'alpha\n' })
+    const result = judge({ cwd: dir, sessionId: 'first', lastMessage: '' })
+    assert.equal(result.continue, true)
+    assert.equal(result.fresh, true, 'the Stop hook must not keep this session going')
+    const next = handOver({ cwd: dir, id: loop.id, sessionId: 'second' })
+    assert.match(next.text, /This is a fresh session: you remember nothing/)
+    assert.match(next.text, /check --session second/)
+    assert.equal(status({ cwd: dir, sessionId: 'first' }), null, 'the old session is let go')
+    assert.equal(status({ cwd: dir, sessionId: 'second' }).state.kept, 1, 'the counters stay')
+  } finally {
+    remove(dir)
+  }
+})

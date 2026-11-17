@@ -113,7 +113,7 @@ function panel(spec, x, y) {
     `<text x="${x}" y="${y + 42}" class="s muted">${esc(spec.note)}</text>`,
   ]
   approaches.forEach((name, i) => {
-    const ours = name === 'localix-loop'
+    const ours = Boolean(APPROACHES[name].ours)
     const v = values[i]
     const rowY = y + 64 + i * ROW_H
     const w = v === null ? 0 : v === 0 ? 2 : Math.max(3, (v / top) * barW)

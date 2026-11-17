@@ -1,0 +1,17 @@
+[
+  {
+    "description": "maxProperties = 0 means the object is empty",
+    "schema": {
+      "maxProperties": 0
+    },
+    "tests": [
+      {
+        "description": "one property is invalid",
+        "data": {
+          "foo": 1
+        },
+        "valid": false
+      }
+    ]
+  }
+]

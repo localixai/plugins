@@ -1,0 +1,236 @@
+[
+  {
+    "description": "unevaluatedItems true",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "unevaluatedItems": true
+    },
+    "tests": [
+      {
+        "description": "with unevaluated items",
+        "data": [
+          "foo"
+        ],
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems as schema",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "unevaluatedItems": {
+        "type": "string"
+      }
+    },
+    "tests": [
+      {
+        "description": "with valid unevaluated items",
+        "data": [
+          "foo"
+        ],
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems with if/then/else",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "prefixItems": [
+        {
+          "const": "foo"
+        }
+      ],
+      "if": {
+        "prefixItems": [
+          true,
+          {
+            "const": "bar"
+          }
+        ]
+      },
+      "then": {
+        "prefixItems": [
+          true,
+          true,
+          {
+            "const": "then"
+          }
+        ]
+      },
+      "else": {
+        "prefixItems": [
+          true,
+          true,
+          true,
+          {
+            "const": "else"
+          }
+        ]
+      },
+      "unevaluatedItems": false
+    },
+    "tests": [
+      {
+        "description": "when if doesn't match and it has no unevaluated items",
+        "data": [
+          "foo",
+          42,
+          42,
+          "else"
+        ],
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems with boolean schemas",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "allOf": [
+        true
+      ],
+      "unevaluatedItems": false
+    },
+    "tests": [
+      {
+        "description": "with unevaluated items",
+        "data": [
+          "foo"
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems with $ref",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$ref": "#/$defs/bar",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "unevaluatedItems": false,
+      "$defs": {
+        "bar": {
+          "prefixItems": [
+            true,
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "with unevaluated items",
+        "data": [
+          "foo",
+          "bar",
+          "baz"
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems before $ref",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "unevaluatedItems": false,
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "$ref": "#/$defs/bar",
+      "$defs": {
+        "bar": {
+          "prefixItems": [
+            true,
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "with unevaluated items",
+        "data": [
+          "foo",
+          "bar",
+          "baz"
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems depends on adjacent contains",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "prefixItems": [
+        true
+      ],
+      "contains": {
+        "type": "string"
+      },
+      "unevaluatedItems": false
+    },
+    "tests": [
+      {
+        "description": "contains fails, second item is not evaluated",
+        "data": [
+          1,
+          2
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems and contains interact to control item dependency relationship",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "if": {
+        "contains": {
+          "const": "a"
+        }
+      },
+      "then": {
+        "if": {
+          "contains": {
+            "const": "b"
+          }
+        },
+        "then": {
+          "if": {
+            "contains": {
+              "const": "c"
+            }
+          }
+        }
+      },
+      "unevaluatedItems": false
+    },
+    "tests": [
+      {
+        "description": "only a's and c's are invalid",
+        "data": [
+          "c",
+          "a",
+          "c",
+          "a",
+          "c"
+        ],
+        "valid": false
+      }
+    ]
+  }
+]

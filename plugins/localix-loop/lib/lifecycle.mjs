@@ -13,6 +13,7 @@ import {
   newId,
   openLoop,
   readJournal,
+  unbindSession,
   writeJson,
 } from './state.mjs'
 import { persist } from './persist.mjs'
@@ -29,7 +30,7 @@ export function checkEnv(loop) {
  * Starts a loop for `sessionId` in the repository holding `cwd`: reads the definition, takes the
  * baseline snapshot and score, and returns the first brief. Throws with a readable reason.
  */
-export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = false, now = new Date() }) {
+export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = false, fresh = false, now = new Date() }) {
   if (!sessionId) throw new Error('no session id: start the loop through /localix-loop:start')
   const top = toplevel(cwd)
   if (!top) throw new Error('not inside a git repository: the loop saves versions with git')
@@ -82,6 +83,7 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
     baseTree,
     bestTree: baseTree,
     baselineScore: baseline.value,
+    fresh: fresh || undefined, // each turn in a new session, driven by scripts/drive.mjs
     bestScore: baseline.value,
     scoreMax: baseline.max,
     holdoutSource: holdoutDir ? resolve(cwd, holdoutDir) : undefined,
@@ -155,6 +157,22 @@ export function resume({ cwd, sessionId, id, addIterations = 0, answer }) {
 }
 
 /** The session's loop with its journal, for status and the report. */
+/**
+ * Hands an active loop to a new session, for the fresh-session mode: the counters stay, only the
+ * session it answers to changes. Returns the brief for that session.
+ */
+export function handOver({ cwd, id, sessionId }) {
+  const top = toplevel(cwd)
+  const loop = openLoop(top, id)
+  if (!loop) throw new Error(`no loop ${id}`)
+  if (loop.state.status !== 'active') throw new Error(`loop ${id} is ${loop.state.status}`)
+  if (loop.state.sessionId) unbindSession(top, loop.state.sessionId)
+  loop.state.sessionId = sessionId
+  bindSession(top, sessionId, loop.id)
+  const journal = persist(loop)
+  return { loop, text: brief({ ...loop, journal }) }
+}
+
 export function status({ cwd, sessionId }) {
   const loop = loopForSession(cwd, sessionId)
   if (!loop) return null

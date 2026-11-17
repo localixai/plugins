@@ -1,0 +1,16 @@
+[
+  {
+    "description": "unknown format",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "unknown"
+    },
+    "tests": [
+      {
+        "description": "unknown formats ignore strings",
+        "data": "string",
+        "valid": true
+      }
+    ]
+  }
+]

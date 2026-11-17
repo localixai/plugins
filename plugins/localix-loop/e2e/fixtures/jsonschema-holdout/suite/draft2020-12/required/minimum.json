@@ -1,0 +1,21 @@
+[
+  {
+    "description": "minimum validation with signed integer",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "minimum": -2
+    },
+    "tests": [
+      {
+        "description": "boundary point with float is valid",
+        "data": -2,
+        "valid": true
+      },
+      {
+        "description": "ignores non-numbers",
+        "data": "x",
+        "valid": true
+      }
+    ]
+  }
+]

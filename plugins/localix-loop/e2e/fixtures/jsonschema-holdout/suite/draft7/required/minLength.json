@@ -1,0 +1,15 @@
+[
+  {
+    "description": "minLength validation",
+    "schema": {
+      "minLength": 2
+    },
+    "tests": [
+      {
+        "description": "ignores non-strings",
+        "data": 1,
+        "valid": true
+      }
+    ]
+  }
+]

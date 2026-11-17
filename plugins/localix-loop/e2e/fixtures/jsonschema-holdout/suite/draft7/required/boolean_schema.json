@@ -1,0 +1,24 @@
+[
+  {
+    "description": "boolean schema 'true'",
+    "schema": true,
+    "tests": [
+      {
+        "description": "boolean false is valid",
+        "data": false,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "boolean schema 'false'",
+    "schema": false,
+    "tests": [
+      {
+        "description": "boolean true is invalid",
+        "data": true,
+        "valid": false
+      }
+    ]
+  }
+]

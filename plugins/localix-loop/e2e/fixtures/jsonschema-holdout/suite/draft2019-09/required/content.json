@@ -1,0 +1,33 @@
+[
+  {
+    "description": "validation of binary-encoded media type documents with schema",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "contentMediaType": "application/json",
+      "contentEncoding": "base64",
+      "contentSchema": {
+        "type": "object",
+        "required": [
+          "foo"
+        ],
+        "properties": {
+          "foo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an empty array as a base64-encoded JSON document",
+        "data": "W10=",
+        "valid": true
+      },
+      {
+        "description": "an invalid base64 string that is valid JSON; validates true",
+        "data": "{}",
+        "valid": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "description": "validation of regular expressions",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "regex"
+    },
+    "tests": [
+      {
+        "description": "a negated range character class is valid",
+        "data": "[^a-z]",
+        "valid": true
+      }
+    ]
+  }
+]

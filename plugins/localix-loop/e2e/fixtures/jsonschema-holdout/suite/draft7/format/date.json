@@ -1,0 +1,81 @@
+[
+  {
+    "description": "validation of date strings",
+    "schema": {
+      "format": "date"
+    },
+    "tests": [
+      {
+        "description": "all string formats ignore booleans",
+        "data": false,
+        "valid": true
+      },
+      {
+        "description": "a invalid date string with 31 days in April",
+        "data": "2020-04-31",
+        "valid": false
+      },
+      {
+        "description": "a valid date string with 30 days in June",
+        "data": "2020-06-30",
+        "valid": true
+      },
+      {
+        "description": "a invalid date string with 31 days in June",
+        "data": "2020-06-31",
+        "valid": false
+      },
+      {
+        "description": "a valid date string with 31 days in August",
+        "data": "2020-08-31",
+        "valid": true
+      },
+      {
+        "description": "a invalid date string with 31 days in September",
+        "data": "2020-09-31",
+        "valid": false
+      },
+      {
+        "description": "a invalid date string with 31 days in November",
+        "data": "2020-11-31",
+        "valid": false
+      },
+      {
+        "description": "ISO8601 / non-RFC3339: YYYYMMDD without dashes (2023-03-28)",
+        "data": "20230328",
+        "valid": false
+      },
+      {
+        "description": "century year 0400 is a leap year",
+        "comment": "https://www.rfc-editor.org/rfc/rfc3339#appendix-C — 400-year cycle boundary",
+        "data": "0400-02-29",
+        "valid": true
+      },
+      {
+        "description": "invalid: empty string",
+        "data": "",
+        "valid": false
+      },
+      {
+        "description": "invalid: five-digit year (N+1 digits)",
+        "data": "12020-01-01",
+        "valid": false
+      },
+      {
+        "description": "invalid: negative sign prefix on year",
+        "data": "-2020-01-01",
+        "valid": false
+      },
+      {
+        "description": "invalid: year field numerically larger than a 32-bit signed integer",
+        "data": "2147483648-01-01",
+        "valid": false
+      },
+      {
+        "description": "invalid: character just above '9' as the second digit of the day",
+        "data": "2020-01-0:",
+        "valid": false
+      }
+    ]
+  }
+]

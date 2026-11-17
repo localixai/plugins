@@ -1,0 +1,71 @@
+[
+  {
+    "description": "validation of date strings",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "format": "date"
+    },
+    "tests": [
+      {
+        "description": "all string formats ignore integers",
+        "data": 12,
+        "valid": true
+      },
+      {
+        "description": "all string formats ignore objects",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "all string formats ignore arrays",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "all string formats ignore nulls",
+        "data": null,
+        "valid": true
+      },
+      {
+        "description": "a valid date string with 30 days in June",
+        "data": "2020-06-30",
+        "valid": true
+      },
+      {
+        "description": "a invalid date string with 31 days in June",
+        "data": "2020-06-31",
+        "valid": false
+      },
+      {
+        "description": "a invalid date string with 32 days in August",
+        "data": "2020-08-32",
+        "valid": false
+      },
+      {
+        "description": "an invalid date string",
+        "data": "06/19/1963",
+        "valid": false
+      },
+      {
+        "description": "invalid month",
+        "data": "1998-13-01",
+        "valid": false
+      },
+      {
+        "description": "ISO8601 / non-RFC3339: YYYYMMDD without dashes (2023-03-28)",
+        "data": "20230328",
+        "valid": false
+      },
+      {
+        "description": "invalid: two-digit year (N-2 digits)",
+        "data": "20-01-01",
+        "valid": false
+      },
+      {
+        "description": "invalid: non-ASCII Bengali digit in year field",
+        "data": "২020-01-01",
+        "valid": false
+      }
+    ]
+  }
+]

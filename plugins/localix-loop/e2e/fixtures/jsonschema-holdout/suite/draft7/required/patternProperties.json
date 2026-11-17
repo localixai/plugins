@@ -1,0 +1,60 @@
+[
+  {
+    "description": "patternProperties validates properties matching a regex",
+    "schema": {
+      "patternProperties": {
+        "f.*o": {
+          "type": "integer"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "ignores strings",
+        "data": "foo",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "multiple simultaneous patternProperties are validated",
+    "schema": {
+      "patternProperties": {
+        "a*": {
+          "type": "integer"
+        },
+        "aaa*": {
+          "maximum": 20
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an invalid due to both is invalid",
+        "data": {
+          "aaa": "foo",
+          "aaaa": 31
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "patternProperties with boolean schemas",
+    "schema": {
+      "patternProperties": {
+        "f.*": true,
+        "b.*": false
+      }
+    },
+    "tests": [
+      {
+        "description": "object with property matching schema false is invalid",
+        "data": {
+          "bar": 2
+        },
+        "valid": false
+      }
+    ]
+  }
+]

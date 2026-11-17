@@ -1,0 +1,46 @@
+[
+  {
+    "description": "validation of e-mail addresses",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "email"
+    },
+    "tests": [
+      {
+        "description": "two separated dots inside local part are valid",
+        "data": "te.s.t@example.com",
+        "valid": true
+      },
+      {
+        "description": "two subsequent dots inside local part are not valid",
+        "data": "te..st@example.com",
+        "valid": false
+      },
+      {
+        "description": "two email addresses is not valid",
+        "data": "user1@oceania.org, user2@oceania.org",
+        "valid": false
+      },
+      {
+        "description": "a leading space is not valid",
+        "data": " a@iana.org",
+        "valid": false
+      },
+      {
+        "description": "a tab in the local part is not valid",
+        "data": "a\tb@iana.org",
+        "valid": false
+      },
+      {
+        "description": "an empty string is not valid",
+        "data": "",
+        "valid": false
+      },
+      {
+        "description": "a colon in an unquoted local part is not valid",
+        "data": "a:b@iana.org",
+        "valid": false
+      }
+    ]
+  }
+]

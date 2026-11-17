@@ -120,6 +120,9 @@ export function brief({ state, config, journal, paths }) {
   const lines = [
     `[localix-loop] iteration ${state.iteration + 1} of ${config.budget.iterations} · ${scoreLine(state, config)}`,
     '',
+    ...(state.fresh && state.iteration > 0
+      ? ['This is a fresh session: you remember nothing of the earlier turns. This brief and the notes it names are what the loop knows; the files hold the best version so far. Read what you need, then work.', '']
+      : []),
     `Goal: ${config.goal}`,
     '',
     lastResult(last, state, config),

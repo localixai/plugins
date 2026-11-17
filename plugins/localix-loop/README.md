@@ -146,6 +146,21 @@ worse goes back to the best saved version. Then the next brief starts a fresh at
 decides nothing the judge would not: it only gives the verdict sooner. In your own sessions,
 allow `node` commands (or this one) so the check runs without asking.
 
+## Long runs: a fresh session every turn
+
+For work that takes hours, one session fills its context and compacts it, and what was learned
+early gets lost. Run the loop from a terminal instead, outside Claude Code:
+
+```
+node <plugin folder>/scripts/drive.mjs [--holdout <folder>] [-- <claude flags>]
+```
+
+Each turn then runs as `claude -p` in a new session with the plugin loaded. The judge works as
+always; in this mode it lets the session end, and the next one starts with nothing in context but
+the brief and the notes, which the loop writes from its journal. Flags after `--` go to every
+session: a model, permissions, a turn cap. It prints each session's stream-json and, last, one
+line with the cost and turns of all sessions.
+
 ## What Claude sees each iteration
 
 A brief comes back after every turn, built so that each attempt starts from what the last ones

@@ -167,7 +167,8 @@ export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
   const journal = persist(loop)
   const line = headline(loop, entry)
   if (state.status === 'active') {
-    return { continue: true, context: brief({ ...loop, journal }), message: line }
+    // In the fresh-session mode the session ends here and scripts/drive.mjs starts the next one.
+    return { continue: true, fresh: Boolean(state.fresh), context: brief({ ...loop, journal }), message: line }
   }
   const ending = {
     done: `localix-loop done: ${state.stopReason}. Score ${formatScore(state.baselineScore, state.scoreMax)} → ${formatScore(state.bestScore, state.scoreMax)}. Review \`git diff\` and commit. Report: ${paths.report}`,

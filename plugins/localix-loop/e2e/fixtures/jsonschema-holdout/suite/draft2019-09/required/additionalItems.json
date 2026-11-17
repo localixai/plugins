@@ -1,0 +1,49 @@
+[
+  {
+    "description": "when items is schema, additionalItems does nothing",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": {
+        "type": "integer"
+      },
+      "additionalItems": {
+        "type": "string"
+      }
+    },
+    "tests": [
+      {
+        "description": "invalid with a array of mixed types",
+        "data": [
+          1,
+          "2",
+          "3"
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "array of items with no additionalItems permitted",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": [
+        {},
+        {},
+        {}
+      ],
+      "additionalItems": false
+    },
+    "tests": [
+      {
+        "description": "additional items are not permitted",
+        "data": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "valid": false
+      }
+    ]
+  }
+]

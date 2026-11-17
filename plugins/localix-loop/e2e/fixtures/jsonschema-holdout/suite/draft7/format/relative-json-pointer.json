@@ -1,0 +1,50 @@
+[
+  {
+    "description": "validation of Relative JSON Pointers (RJP)",
+    "schema": {
+      "format": "relative-json-pointer"
+    },
+    "tests": [
+      {
+        "description": "all string formats ignore arrays",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "a valid upwards RJP",
+        "data": "1",
+        "valid": true
+      },
+      {
+        "description": "negative prefix",
+        "data": "-1/foo/bar",
+        "valid": false
+      },
+      {
+        "description": "zero cannot be followed by other digits, plus octothorpe",
+        "data": "01#",
+        "valid": false
+      },
+      {
+        "description": "empty string",
+        "data": "",
+        "valid": false
+      },
+      {
+        "description": "multi-digit integer prefix",
+        "data": "120/foo/bar",
+        "valid": true
+      },
+      {
+        "description": "unescaped tilde at the end of the json-pointer part",
+        "data": "0/foo/bar~",
+        "valid": false
+      },
+      {
+        "description": "octothorpe followed by a json-pointer",
+        "data": "1#/foo/bar",
+        "valid": false
+      }
+    ]
+  }
+]
