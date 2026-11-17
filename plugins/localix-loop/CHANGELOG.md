@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- "Cannot be reached" ends the loop only when said twice with no progress between. On compress
+  the agent said it, improved the best by 1.2% the next turn and said it again, and the loop
+  stopped five turns early.
+
 - A stall of any kind (a turn with no change, turns without progress, diminishing returns) gets one
   answer in the brief: a new design from first principles beside the current one, kept by check
   only if it is better.

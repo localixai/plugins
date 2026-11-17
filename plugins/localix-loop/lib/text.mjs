@@ -135,7 +135,7 @@ export function brief({ state, config, journal, paths }) {
     lines.push(last.kind === 'kept' ? 'Still failing at the best version (scorekeeper excerpt):' : 'Scorekeeper output for that attempt (excerpt):', indent(last.excerpt))
   }
   if (state.stuckClaim) {
-    lines.push('', `You said the goal cannot be reached (#${state.stuckClaim.n}: ${state.stuckClaim.why}). Before the loop accepts that, take every point you honestly can: make the code pass every check that does not contradict another, then end your turn. If it still cannot reach the target, say <loop-stuck>why</loop-stuck> again and the loop stops with the best version.`)
+    lines.push('', `You said the goal cannot be reached (#${state.stuckClaim.n}: ${state.stuckClaim.why}). Before the loop accepts that, try a new design from first principles if one is left, and take every point you honestly can: make the code pass every check that does not contradict another, then end your turn. If it still cannot reach the target, say <loop-stuck>why</loop-stuck> again and the loop stops with the best version.`)
   }
   if (state.holdoutFailing) {
     lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests.`)

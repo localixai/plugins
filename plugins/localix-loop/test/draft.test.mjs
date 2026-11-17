@@ -168,3 +168,20 @@ test('fresh mode: the judge lets the session end, and handOver gives the loop to
     remove(dir)
   }
 })
+
+test('"cannot be reached" said in a turn that improved the best does not end the loop', () => {
+  const dir = scoredProject()
+  try {
+    start({ cwd: dir, sessionId: S, allowDirty: true })
+    writeFiles(dir, { 'out.txt': 'alpha\n' })
+    turn(dir, '<loop-stuck>gamma is impossible</loop-stuck>')
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\n' })
+    const improved = turn(dir, '<loop-stuck>still impossible</loop-stuck>')
+    assert.equal(improved.continue, true, 'progress this turn: the claim starts over')
+    const again = turn(dir, '<loop-stuck>really impossible</loop-stuck>')
+    assert.equal(again.continue, false)
+    assert.match(again.message, /cannot be reached: really impossible/)
+  } finally {
+    remove(dir)
+  }
+})

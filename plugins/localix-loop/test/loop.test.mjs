@@ -254,7 +254,7 @@ test('the exact change already rolled back is rolled back again without scoring'
   }
 })
 
-test('"cannot be reached" stops the loop only when said twice, after a nudge to take every point', () => {
+test('"cannot be reached" stops the loop only when said twice with no progress between, after a nudge', () => {
   const dir = scoredProject()
   try {
     begin(dir)
@@ -263,6 +263,8 @@ test('"cannot be reached" stops the loop only when said twice, after a nudge to 
     assert.match(result.context, /take every point you honestly can/)
     writeFiles(dir, { 'out.txt': 'alpha\nbeta\n' })
     result = judge({ cwd: dir, sessionId: S, lastMessage: '<loop-stuck>gamma still contradicts beta</loop-stuck>' })
+    assert.equal(result.continue, true, 'that turn took points: the claim starts over')
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '<loop-stuck>gamma contradicts beta, nothing left</loop-stuck>' })
     assert.equal(result.continue, false)
     assert.match(result.message, /stopped: the agent reports the goal cannot be reached/)
     assert.equal(read(dir, 'out.txt'), 'alpha\nbeta\n', 'the honest best of that turn is kept')

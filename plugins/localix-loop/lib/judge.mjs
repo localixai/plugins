@@ -151,10 +151,12 @@ export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
 
   if (state.status === 'active') {
     const minutes = (now.getTime() - Date.parse(state.resumedAt ?? state.startedAt)) / 60000
-    // "It can't be done" ends the loop only when said twice: the first time, the agent is asked to
-    // take every point it honestly can before it gives up.
-    if (signals.stuck && state.stuckClaim) end(state, 'stopped', `the agent reports the goal cannot be reached: ${signals.stuck}`)
+    // "It can't be done" ends the loop only when said twice with no progress between: the first
+    // time, the agent is asked to try a new design and take every point it honestly can. A claim
+    // made in a turn that raised the best counts as a first one: whoever just improved is not stuck.
+    if (signals.stuck && state.stuckClaim && !progressed) end(state, 'stopped', `the agent reports the goal cannot be reached: ${signals.stuck}`)
     else if (signals.stuck) state.stuckClaim = { n, why: signals.stuck }
+    else if (progressed) state.stuckClaim = undefined
     else if (signals.human) {
       state.human.push({ n, question: signals.human })
       end(state, 'paused', 'waiting for a person')
