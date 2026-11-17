@@ -37,7 +37,9 @@ new, visible and hidden.
    case, prints the failing cases grouped by feature, then `score: <passed> / <total>` as its last
    line, and exits 0 only when all pass. It
    starts and stops anything the cases need (a server on a free port, a temporary data folder) by
-   itself, and never hangs: give every case a timeout.
+   itself, and never hangs: give every case a timeout. Count from something that cannot change
+   with the terminal: the runner's machine-readable report (JSON, JUnit) or one run per case and
+   its exit code, never text that a runner prints only to a terminal.
 5. **Set aside hidden checks**: about a quarter of the cases, different inputs of the same rules,
    go into the hidden folder you were given, with a `run.mjs` there that runs them against the
    repository in its working directory and prints `score: <passed> / <total>`. They must not be
@@ -45,7 +47,9 @@ new, visible and hidden.
 6. **Prove the exam fails without the answer**: run the score script on the project as it is now.
    It must score below the total, and every new case must fail for the right reason (the feature is
    missing), not because the tests themselves are broken. A new test that passes now tests
-   nothing: fix it. When you extended an existing exam, the old cases you did not change must still
+   nothing: fix it. Then prove the score can rise: add a throwaway case that always passes, run
+   the score script the way the loop will (its output piped, not on a terminal), see `passed` go
+   up by one, and delete the case. A score that cannot count a pass can never reach its target. When you extended an existing exam, the old cases you did not change must still
    pass; if one fails, the project has a regression to report, not a test to change. Run the hidden
    `run.mjs` too.
 7. **Report** to the agent that asked: the score command, the baseline it printed, the files to

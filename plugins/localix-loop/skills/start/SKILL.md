@@ -56,7 +56,8 @@ will be the one making them pass, and an exam written by the student is easy. As
 `examiner` subagent to write the scorekeeper. Give it the goal, where the spec is, and the folder
 `.localix-loop-holdout` at the repository's root for the hidden checks. It writes the tests, a
 score script that prints `score: <passed> / <total>`, and hidden checks there, and proves the tests
-fail on the project as it is. Never read the hidden folder: it is there to catch code fitted to
+fail on the project as it is and that a passing case is counted. If its report does not show the
+score going up on its throwaway case, send it back: a score stuck at 0 can never be done. Never read the hidden folder: it is there to catch code fitted to
 the visible tests, yours included. Pass it to the start with `--holdout .localix-loop-holdout`:
 the start moves it out of the working tree into the loop's own folder, where you cannot reach it.
 

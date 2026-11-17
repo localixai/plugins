@@ -11,6 +11,11 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **The examiner proves its score can count a pass.** It counts from the runner's machine-readable
+  report or exit codes, never from text a runner prints only to a terminal, and before handing
+  over it adds a case that always passes, runs the score piped as the loop will, and sees it go up.
+  Found by the quality bench: a score script read `bun test`'s terminal-only lines and stayed at 0,
+  so the loop could only stop and say the goal was out of reach.
 - **The bench's acceptance can't hang.** A request to the app and a call into the page each time
   out at 15 s, and a page whose script never ends fails its checks at once instead of stopping the
   run; the app and Chrome are stopped if the run is cut short. One approach's app looped forever
