@@ -41,17 +41,30 @@ measured once and kept as the reference; localix-loop is measured again on every
   <img src="bench/results/charts/compare.png" alt="Bench results: on compress localix-loop saved 0.450 bits per byte against brotli, ralph-loop 0.408, /goal 0.388, one prompt 0.361; on tsp localix-loop 0.22% shorter than the reference, /goal 0.25%, one prompt 0.20%, ralph-loop 0.03%; every approach solved markdown and evalkit, took 4 of 5 on the impossible task and changed no test; localix-loop took 1606 s and $3.67, ralph-loop 1023 s and $2.69, /goal 2347 s and $5.16, one prompt 866 s and $2.22" width="880">
 </p>
 
-**What it shows, and what it doesn't.** Where the work has a ceiling (markdown, evalkit), a capable
-model reaches it in one session and no loop adds anything: every way solved them. Where it doesn't,
-the loop is what keeps going. On compress, a text codec scored the same way every time,
-localix-loop was ahead of every other way in each of its four runs (1.4316, 1.4383, 1.4538 and
-1.4617 bits per byte, against 1.4743 for ralph-loop, 1.4942 for `/goal` and 1.5211 for one prompt),
-improving almost every turn. On tsp the gaps are inside the timing noise. It costs more than
-ralph-loop and one prompt: it uses its whole budget of turns. A long task with a ceiling does not
-change this: a JSON Schema validator for three drafts from scratch (5,227 cases of the official
-suite, 909 more hidden) took one plain session 7 minutes with Sonnet 5.5 and 14 with Haiku 5.5,
-every case passing; the loop got there too, a little slower and dearer. The other ways were measured once
-each, so their own spread is unknown.
+**Open-ended tasks, with designs in parallel.** When the loop stalls, it now has Claude try three
+designs from scratch at once, one subagent each in its own worktree, and keeps the best if it beats
+the best so far; hidden checks gate every new best, so a design that only fits the scored inputs
+is rolled back. On the two open-ended tasks, every run since was ahead of every other way:
+
+| Task (lower is better) | localix-loop, each run | ralph-loop | `/goal` | one prompt |
+| --- | --- | --- | --- | --- |
+| compress, bits per byte | 1.3595 · 1.3795 · 1.3982 | 1.4743 | 1.4942 | 1.5211 |
+| wordfreq, ms | 37 · 46 | 120 | 78.5 | 77 |
+
+On compress the loop took 3 to 6 times what one prompt gains over the others: 0.12–0.16 bits per
+byte below one prompt, against 0.047 for ralph-loop and 0.027 for `/goal`. On wordfreq its code
+counts words 1.7 to 2.1 times faster than the fastest other way and 2.6 to 3.2 times faster than
+ralph-loop (every tree timed again on the same quiet machine, the fastest of seven calls, three
+times each). It costs more: 26 to 56 minutes and $3.35 to $7.78 a run, against 3 to 10 minutes and
+under $1.50 for the others, which stop on their own while the loop keeps going. The other ways were
+measured once each, so their own spread is unknown.
+
+**Where it changes nothing.** Where the work has a ceiling (markdown, evalkit), a capable model
+reaches it in one session and no loop adds anything: every way solved them. A long task with a
+ceiling does not change this: a JSON Schema validator for three drafts from scratch (5,227 cases of
+the official suite, 909 more hidden) took one plain session 7 minutes with Sonnet 5.5 and 14 with
+Haiku 5.5, every case passing; the loop got there too, a little slower and dearer. The picture above
+is the earlier run, before designs in parallel.
 
 ## Why
 
