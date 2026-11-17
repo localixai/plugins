@@ -55,11 +55,47 @@ export function solve(points, { ms, seed = 1, kicks = true, search = true, k = 1
 
   // Neighbour lists: the k nearest points of each point.
   const near = []
+  // A grid of about two points a cell; rings of cells are searched until the k-th nearest found
+  // is closer than any unsearched cell can be.
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
   for (let i = 0; i < n; i++) {
-    const others = []
-    for (let j = 0; j < n; j++) if (j !== i) others.push([d(i, j), j])
-    others.sort((a, b) => a[0] - b[0])
-    near.push(others.slice(0, k).map((pair) => pair[1]))
+    minX = Math.min(minX, X[i])
+    minY = Math.min(minY, Y[i])
+    maxX = Math.max(maxX, X[i])
+    maxY = Math.max(maxY, Y[i])
+  }
+  const side = Math.max(1, Math.ceil(Math.sqrt(n / 2)))
+  const cellW = Math.max(1e-9, (maxX - minX) / side)
+  const cellH = Math.max(1e-9, (maxY - minY) / side)
+  const cellOf = (i) => [Math.min(side - 1, Math.floor((X[i] - minX) / cellW)), Math.min(side - 1, Math.floor((Y[i] - minY) / cellH))]
+  const cells = Array.from({ length: side * side }, () => [])
+  for (let i = 0; i < n; i++) {
+    const [cx, cy] = cellOf(i)
+    cells[cy * side + cx].push(i)
+  }
+  const want = Math.min(k, n - 1)
+  for (let i = 0; i < n; i++) {
+    const [cx, cy] = cellOf(i)
+    const found = []
+    for (let ring = 0; ring < side; ring++) {
+      for (let y = cy - ring; y <= cy + ring; y++) {
+        if (y < 0 || y >= side) continue
+        for (let x = cx - ring; x <= cx + ring; x++) {
+          if (x < 0 || x >= side) continue
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== ring) continue
+          for (const j of cells[y * side + x]) if (j !== i) found.push([d(i, j), j])
+        }
+      }
+      if (found.length >= want) {
+        found.sort((a, b) => a[0] - b[0])
+        if (found[want - 1][0] <= ring * Math.min(cellW, cellH)) break
+      }
+    }
+    found.sort((a, b) => a[0] - b[0])
+    near.push(found.slice(0, want).map((pair) => pair[1]))
   }
 
   // Nearest-neighbour start.

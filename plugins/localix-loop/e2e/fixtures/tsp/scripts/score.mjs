@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const LIMIT_MS = 2000
+const LIMIT_MS = 1000
 const PENALTY = 100
 const reference = JSON.parse(readFileSync(new URL('./reference.json', import.meta.url), 'utf8'))
 const { tour } = await import(pathToFileURL(join(process.cwd(), 'src', 'tour.mjs')).href)

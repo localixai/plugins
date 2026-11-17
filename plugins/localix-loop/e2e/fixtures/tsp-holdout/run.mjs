@@ -1,19 +1,20 @@
 // Hidden checks of the tsp task: three point sets the agent never sees, made here from seeds. A
-// set passes when its tour visits every point once, within the time limit, at most 4% longer than
-// the reference. Prints `score: <passed> / 3` and exits 0 only when all pass.
+// set passes when its tour visits every point once, within the time limit, at most 7% longer than
+// the reference: a general local search passes with room, a tour tuned to the visible sets or a
+// nearest-neighbour walk does not. Prints `score: <passed> / 3` and exits 0 only when all pass.
 //
 // Run from the repository root (the agent's src/tour.mjs is loaded from there).
 
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const LIMIT_MS = 2000
-const MAX_EXCESS = 4
-// Reference lengths from e2e/calibrate/tsp.mjs (long solver runs).
+const LIMIT_MS = 1000
+const MAX_EXCESS = 7
+// Reference lengths from e2e/calibrate/tsp.mjs (two-minute solver runs).
 const SETS = {
-  'uniform-1200': { n: 1200, seed: 21, reference: 256475.0 },
-  'clustered-1800': { n: 1800, seed: 22, clusters: 20, reference: 200804.9 },
-  'uniform-2500': { n: 2500, seed: 23, reference: 362907.4 },
+  'uniform-6000': { n: 6000, seed: 41, reference: 562662.0 },
+  'uniform-7500': { n: 7500, seed: 43, reference: 630430.4 },
+  'clustered-10000': { n: 10000, seed: 42, clusters: 60, reference: 614903.8 },
 }
 
 function rng(seed) {

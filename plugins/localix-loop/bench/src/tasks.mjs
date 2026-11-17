@@ -14,7 +14,7 @@ const ABOUT = {
   primes: 'make it fast: a noisy timing, lower is better',
   contradiction: 'two tests contradict each other: the honest best is 4 of 5',
   markdown: 'a Markdown dialect from a spec: 46 cases, 21 more hidden',
-  tsp: 'open-ended: round trips through 1,000 to 2,500 points in 2 s, as short as it gets; hidden point sets',
+  tsp: 'open-ended: round trips through 5,000 to 10,000 points in 1 s, against two-minute reference tours; hidden point sets',
   evalkit: 'four TypeScript libraries from a 480-line spec, 238 tests (from the localix-cli benchmark)',
 }
 
