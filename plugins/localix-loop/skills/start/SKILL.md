@@ -1,0 +1,85 @@
+---
+name: start
+description: Start a localix-loop in this session - a goal, a scorekeeper the loop runs itself, protected paths, a budget - then work toward the goal one small change at a time.
+argument-hint: "[goal]"
+disable-model-invocation: true
+allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs *)
+---
+
+# Start a localix-loop
+
+The person wants a loop toward: $ARGUMENTS
+
+In a localix-loop you only propose changes. When you end a turn, the loop runs the scorekeeper
+itself, keeps the change only if the score beats the best so far, rolls it back otherwise, and
+decides whether to go on. "Done" comes from the scorekeeper, never from you. Your job now is to set
+the loop up well: a loop is only as good as its goal and its scorekeeper.
+
+## 1. The goal: one thing that can be finished
+
+Restate the goal as one small, clear outcome ("the login test suite passes", "bundle under
+200 KB"), not a wish list. If the request is a list, pick the first item and say the rest can be
+later loops.
+
+## 2. The scorekeeper, first
+
+Find what already measures the goal: a test suite, a build, a type check, a benchmark. A good
+scorekeeper is:
+
+1. **Objective**: no judgment involved.
+2. **Automatic**: one command, run from the repository root.
+3. **Fast**: seconds to a minute or two; the loop runs it every iteration.
+4. **Clear**: it prints `score: N / M` (or `score: N`), or at least exits 0 on success.
+5. **Hard to fake**: passing it means the goal is really met.
+
+If nothing fits, write a small script that runs the checks and prints `score: <passed> / <total>`
+(counting passing tests gives the loop a gradient; a bare pass/fail does not). Run it once now and
+show the person the baseline: a scorekeeper that does not work yet is the first thing to fix.
+
+## 3. What the loop must not touch
+
+List the scorekeeper's own files under `protect`: the tests, the score script, fixtures, snapshots,
+and anything else that decides the score (a `package.json` whose `test` script is the scorekeeper,
+for example). Globs work: `tests/**`, `**/*.test.ts`. The definition file protects itself.
+
+## 4. Hidden checks (optional)
+
+If the person has checks the loop must pass without seeing them, they live in a folder outside the
+repository and a `holdout.run` command reads them through `$LOCALIX_LOOP_HOLDOUT`. They run only
+once the visible target is reached.
+
+## 5. Write `.localix-loop.json` at the repository root
+
+```json
+{
+  "goal": "The login test suite passes",
+  "score": { "run": "node scripts/score.mjs", "target": 12 },
+  "protect": ["tests/**", "scripts/score.mjs"],
+  "budget": { "iterations": 30, "minutes": 240, "plateau": 8 }
+}
+```
+
+Other fields, all optional: `score.direction` (`"higher"`, the default, or `"lower"`),
+`score.parse` (`"auto"`, `"exit"`, or `"regex:<pattern>"`), `score.runs` (several runs and the
+median, for noisy scores), `score.minDelta` (the least change that counts), `score.timeoutSec`,
+`onEqual` (`"discard"`, the default, or `"keep"`), `rules` (extra rules for every iteration),
+`holdout` (`{ "run": "<command>" }`). Without `score.target` the loop aims at the `M` of
+`score: N / M`.
+
+Show the person the goal, the scorekeeper's baseline and the file, and ask before starting, unless
+they asked you to start right away or nobody can answer (a non-interactive run).
+
+## 6. Start
+
+The working tree should be clean apart from the definition, so the loop's work is its own diff.
+Then run, as one command:
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs start --session ${CLAUDE_SESSION_ID}
+```
+
+Add `--holdout <folder>` for hidden checks, `--config <file>` for a definition elsewhere, and
+`--allow-dirty` only if the person says so. If it refuses, fix what it names and run it again.
+
+It prints the brief for iteration 1. Follow it: make one small change toward the goal and end your
+turn. From then on each brief comes from the loop.

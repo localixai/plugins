@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8a85"/>
+    </marker>
+    <marker id="arrow-ours" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6e56cf"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f9e63"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #1c1c1b; }
+      .muted { fill: #5f5f5b; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .h { font-size: 17px; font-weight: 650; }
+      .b { font-size: 14px; }
+      .s { font-size: 12.5px; }
+      .tag { font-size: 12px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="660" rx="22" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="56" y="70" style="font-size:28px;font-weight:700">Claude proposes. The loop decides.</text>
+  <text x="56" y="100" class="muted" style="font-size:15.5px">After every turn, a hook with no model in it runs your scorekeeper, keeps the change only if the score improved, and rolls back the rest.</text>
+  <line x1="56" y1="124" x2="1144" y2="124" stroke="#e4e4e1"/>
+
+  <!-- Claude -->
+  <rect x="56" y="170" width="250" height="196" rx="16" fill="#fafaf8" stroke="#d6d6d3"/>
+  <rect x="76" y="190" width="32" height="32" rx="8" fill="#1c1c1b"/>
+  <text x="92" y="211" text-anchor="middle" class="mono s" style="fill:#e8e8e5;font-weight:600">&gt;_</text>
+  <text x="118" y="212" class="h">Claude Code</text>
+  <text x="76" y="252" class="b">reads the brief</text>
+  <text x="76" y="280" class="b">makes one small change</text>
+  <text x="76" y="308" class="b">ends its turn</text>
+  <text x="76" y="344" class="s muted">it never says when it is done</text>
+
+  <!-- Guard -->
+  <rect x="56" y="392" width="250" height="104" rx="16" fill="#ffffff" stroke="#d6d6d3" stroke-dasharray="5 4"/>
+  <path d="M84 414 l12 4.5 v8.5 c0 7 -5 11.5 -12 14 c-7 -2.5 -12 -7 -12 -14 v-8.5z" fill="none" stroke="#6e56cf" stroke-width="1.8"/>
+  <text x="108" y="430" class="h" style="font-size:15.5px">The guard</text>
+  <text x="76" y="460" class="s muted">refuses edits to the tests and the</text>
+  <text x="76" y="478" class="s muted">scorekeeper as they are made</text>
+
+  <!-- Claude to judge -->
+  <path d="M306 250 H 392" stroke="#6e56cf" stroke-width="2" fill="none" marker-end="url(#arrow-ours)"/>
+  <text x="314" y="238" class="s muted">the change</text>
+
+  <!-- Judge -->
+  <rect x="400" y="148" width="430" height="400" rx="20" fill="#f4f1fd" stroke="#6e56cf" stroke-width="1.6"/>
+  <text x="428" y="186" class="h" style="fill:#4b38a8;font-size:18px">The judge</text>
+  <text x="520" y="186" class="s muted">a Stop hook · deterministic · no model</text>
+
+  <g>
+    <circle cx="442" cy="226" r="13" fill="#6e56cf"/><text x="442" y="231" text-anchor="middle" class="tag" style="fill:#fff">1</text>
+    <text x="466" y="222" class="b" style="font-weight:600">A protected path changed?</text>
+    <text x="466" y="242" class="s muted">rejected and rolled back, never scored</text>
+  </g>
+  <g>
+    <circle cx="442" cy="290" r="13" fill="#6e56cf"/><text x="442" y="295" text-anchor="middle" class="tag" style="fill:#fff">2</text>
+    <text x="466" y="286" class="b" style="font-weight:600">Runs the scorekeeper itself</text>
+    <rect x="466" y="296" width="262" height="26" rx="6" fill="#1c1c1b"/>
+    <text x="478" y="314" class="mono s" style="fill:#e8e8e5">$ node score.mjs  →  score: 6 / 8</text>
+  </g>
+  <g>
+    <circle cx="442" cy="364" r="13" fill="#6e56cf"/><text x="442" y="369" text-anchor="middle" class="tag" style="fill:#fff">3</text>
+    <text x="466" y="360" class="b" style="font-weight:600">Better than the best so far?</text>
+    <rect x="466" y="372" width="118" height="26" rx="13" fill="#e6f5ec"/>
+    <text x="525" y="390" text-anchor="middle" class="tag" style="fill:#1f7a4a">yes → keep</text>
+    <rect x="594" y="372" width="148" height="26" rx="13" fill="#ececea"/>
+    <text x="668" y="390" text-anchor="middle" class="tag" style="fill:#5f5f5b">no → roll back</text>
+  </g>
+  <g>
+    <circle cx="442" cy="440" r="13" fill="#6e56cf"/><text x="442" y="445" text-anchor="middle" class="tag" style="fill:#fff">4</text>
+    <text x="466" y="436" class="b" style="font-weight:600">Target reached?</text>
+    <text x="466" y="456" class="s muted">then hidden checks the agent never saw; only then done</text>
+  </g>
+  <line x1="428" y1="484" x2="802" y2="484" stroke="#d9d1f5"/>
+  <text x="428" y="512" class="s muted">otherwise it stops on a budget, a plateau or a question for you,</text>
+  <text x="428" y="530" class="s muted">and hands Claude the next brief</text>
+
+  <!-- Judge to best version -->
+  <path d="M830 236 H 888" stroke="#2f9e63" stroke-width="2" fill="none" marker-end="url(#arrow-green)"/>
+  <text x="836" y="226" class="s" style="fill:#1f7a4a">keep</text>
+
+  <!-- Best version -->
+  <rect x="896" y="148" width="248" height="176" rx="16" fill="#ffffff" stroke="#2f9e63" stroke-width="1.4"/>
+  <text x="920" y="182" class="h">The best version</text>
+  <text x="920" y="204" class="s muted">a git tree snapshot, no commit</text>
+  <polyline points="920,296 952,296 952,276 990,276 990,276 1026,276 1026,250 1062,250 1062,232 1120,232" fill="none" stroke="#2f9e63" stroke-width="2.4"/>
+  <circle cx="952" cy="276" r="3.6" fill="#2f9e63"/><circle cx="1026" cy="250" r="3.6" fill="#2f9e63"/><circle cx="1062" cy="232" r="3.6" fill="#2f9e63"/>
+  <polyline points="990,276 1002,300" fill="none" stroke="#c9c9c5" stroke-width="2" stroke-dasharray="3 3"/>
+  <circle cx="1002" cy="300" r="3.6" fill="#ffffff" stroke="#b9b9b4" stroke-width="1.6"/>
+  <text x="1008" y="312" class="s muted" style="font-size:11px">rolled back</text>
+
+  <!-- Notes -->
+  <rect x="896" y="344" width="248" height="152" rx="16" fill="#ffffff" stroke="#d6d6d3"/>
+  <text x="920" y="378" class="h">NOTES.md</text>
+  <text x="920" y="400" class="s muted">rewritten by the loop every turn</text>
+  <text x="920" y="428" class="s">goal · last score</text>
+  <text x="920" y="450" class="s">what was kept · what failed</text>
+  <text x="920" y="472" class="s">what waits for you</text>
+  <path d="M830 420 H 888" stroke="#8a8a85" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Next brief back to Claude -->
+  <path d="M614 548 V 588 Q 614 604 598 604 H 52 Q 36 604 36 588 V 284 Q 36 268 52 268 H 54" stroke="#6e56cf" stroke-width="2" fill="none" marker-end="url(#arrow-ours)"/>
+  <rect x="300" y="590" width="318" height="28" rx="14" fill="#ffffff"/>
+  <text x="314" y="609" class="s" style="fill:#4b38a8;font-weight:600">next brief: verdict · failing lines · rules</text>
+</svg>

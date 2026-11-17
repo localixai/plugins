@@ -1,0 +1,7 @@
+{
+  "goal": "countPrimes(20_000_000) in src/primes.mjs runs in 12 ms or less and every answer stays correct",
+  "score": { "run": "node scripts/score.mjs", "direction": "lower", "target": 12, "minDelta": 1, "timeoutSec": 120 },
+  "protect": ["scripts/score.mjs"],
+  "rules": ["Try one optimization idea per iteration, so the loop can tell which ideas help."],
+  "budget": { "iterations": 10, "minutes": 30, "plateau": 4 }
+}

@@ -1,0 +1,157 @@
+// Starting, stopping and resuming a loop.
+
+import { cpSync, existsSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { CONFIG_FILE, loadConfig } from './config.mjs'
+import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
+import { measure, reaches, formatScore } from './score.mjs'
+import {
+  appendJournal,
+  bindSession,
+  createLoop,
+  loopForSession,
+  newId,
+  openLoop,
+  readJournal,
+  writeJson,
+} from './state.mjs'
+import { persist } from './persist.mjs'
+import { brief } from './text.mjs'
+
+export const REF_PREFIX = 'refs/localix-loop'
+
+/** The environment every scorekeeper and hidden check runs with. */
+export function checkEnv(loop) {
+  return { LOCALIX_LOOP: '1', LOCALIX_LOOP_ID: loop.id, LOCALIX_LOOP_HOLDOUT: loop.paths.holdout }
+}
+
+/**
+ * Starts a loop for `sessionId` in the repository holding `cwd`: reads the definition, takes the
+ * baseline snapshot and score, and returns the first brief. Throws with a readable reason.
+ */
+export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = false, now = new Date() }) {
+  if (!sessionId) throw new Error('no session id: start the loop through /localix-loop:start')
+  const top = toplevel(cwd)
+  if (!top) throw new Error('not inside a git repository: the loop saves versions with git')
+  const running = loopForSession(top, sessionId)
+  if (running?.state.status === 'active') {
+    throw new Error(`this session already runs loop ${running.id}; /localix-loop:stop it first`)
+  }
+  const definition = resolve(top, configPath ?? CONFIG_FILE)
+  const config = loadConfig(definition)
+  const relativeDefinition = definition.startsWith(`${top}/`) ? definition.slice(top.length + 1) : undefined
+  if (relativeDefinition && !config.protect.includes(relativeDefinition)) config.protect.push(relativeDefinition)
+
+  const dirty = dirtyPaths(top).filter((path) => path !== relativeDefinition)
+  if (dirty.length > 0 && !allowDirty) {
+    throw new Error(
+      `the working tree has uncommitted changes (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}). ` +
+        'Commit or stash them first so the loop\'s work is its own diff, or pass --allow-dirty.',
+    )
+  }
+
+  const { id, paths } = createLoop(top, newId(config.goal, now))
+  const loop = { id, paths, config, state: undefined }
+  if (holdoutDir) {
+    const source = resolve(cwd, holdoutDir)
+    if (!existsSync(source) || !statSync(source).isDirectory()) throw new Error(`hidden checks folder not found: ${source}`)
+    cpSync(source, paths.holdout, { recursive: true })
+  }
+  writeJson(paths.config, config)
+
+  const baseTree = snapshot(top, paths.scratch)
+  setRef(top, `${REF_PREFIX}/${id}/base`, baseTree)
+  setRef(top, `${REF_PREFIX}/${id}/best`, baseTree)
+  const baseline = measure(config.score, { cwd: top, env: checkEnv(loop) })
+  if (baseline.error) throw new Error(`the scorekeeper does not work yet: ${baseline.error}\n${baseline.output?.slice(-1500) ?? ''}`)
+  if (config.score.target === undefined && baseline.max !== undefined) config.score.target = baseline.max
+  writeJson(paths.config, config)
+
+  loop.state = {
+    id,
+    sessionId,
+    toplevel: top,
+    status: 'active',
+    startedAt: now.toISOString(),
+    iteration: 0,
+    baseTree,
+    bestTree: baseTree,
+    baselineScore: baseline.value,
+    bestScore: baseline.value,
+    scoreMax: baseline.max,
+    holdoutSource: holdoutDir ? resolve(cwd, holdoutDir) : undefined,
+    kept: 0,
+    discarded: 0,
+    plateau: 0,
+    noChange: 0,
+    human: [],
+  }
+  appendJournal(paths.journal, { n: 0, kind: 'baseline', score: baseline.value, max: baseline.max, at: now.toISOString() })
+  if (reaches(baseline.value, config.score.target, config.score.direction)) {
+    loop.state.status = 'done'
+    loop.state.stopReason = 'the baseline already reaches the target'
+    loop.state.endedAt = now.toISOString()
+    persist(loop)
+    return { loop, text: `The baseline score ${formatScore(baseline.value, baseline.max)} already reaches the target: there is nothing for the loop to do. Raise the target or sharpen the scorekeeper.` }
+  }
+  bindSession(top, sessionId, id)
+  const journal = persist(loop)
+  return { loop, text: brief({ ...loop, journal }) }
+}
+
+/** Ends the session's loop by hand; the working tree keeps the best version. */
+export function stop({ cwd, sessionId, reason = 'stopped by hand' }) {
+  const loop = loopForSession(cwd, sessionId)
+  if (!loop) throw new Error('this session runs no loop')
+  if (loop.state.status === 'active' || loop.state.status === 'paused') {
+    loop.state.status = 'stopped'
+    loop.state.stopReason = reason
+    loop.state.endedAt = new Date().toISOString()
+  }
+  persist(loop)
+  return loop
+}
+
+/**
+ * Goes on with a loop that paused or stopped, in this session: binds it, optionally adds budget,
+ * and returns the brief. `id` picks a loop other than the session's own (after a restart).
+ */
+export function resume({ cwd, sessionId, id, addIterations = 0, answer }) {
+  if (!sessionId) throw new Error('no session id: resume through /localix-loop:resume')
+  const top = toplevel(cwd)
+  const loop = id ? openLoop(top, id) : loopForSession(top, sessionId)
+  if (!loop) throw new Error(id ? `no loop ${id}` : 'this session runs no loop; pass the loop id')
+  if (loop.state.status === 'done') throw new Error(`loop ${loop.id} is done: start a new one`)
+  if (addIterations > 0) {
+    loop.config.budget.iterations += addIterations
+    writeJson(loop.paths.config, loop.config)
+  }
+  if (loop.state.iteration >= loop.config.budget.iterations) {
+    throw new Error(`the iteration budget (${loop.config.budget.iterations}) is spent: pass --more <n>`)
+  }
+  if (answer && loop.state.human.length > 0) {
+    const question = loop.state.human.at(-1)
+    loop.config.rules.push(`A person answered "${question.question}": ${answer}`)
+    writeJson(loop.paths.config, loop.config)
+  }
+  loop.state.status = 'active'
+  loop.state.stopReason = undefined
+  loop.state.endedAt = undefined
+  loop.state.sessionId = sessionId
+  loop.state.plateau = 0
+  loop.state.noChange = 0
+  loop.state.human = []
+  loop.state.resumedAt = new Date().toISOString()
+  bindSession(top, sessionId, loop.id)
+  const journal = persist(loop)
+  return { loop, text: brief({ ...loop, journal }) }
+}
+
+/** The session's loop with its journal, for status and the report. */
+export function status({ cwd, sessionId }) {
+  const loop = loopForSession(cwd, sessionId)
+  if (!loop) return null
+  return { ...loop, journal: readJournal(loop.paths.journal) }
+}
+
+export const definitionPath = (top) => join(top, CONFIG_FILE)

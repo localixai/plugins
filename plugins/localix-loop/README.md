@@ -1,0 +1,160 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo.svg">
+    <img src="docs/logo-light.svg" width="72" height="72" alt="localix-loop">
+  </picture>
+</p>
+
+<h1 align="center">localix-loop</h1>
+
+<p align="center">
+  <strong>An agent loop for Claude Code that can't fake progress</strong>
+</p>
+
+<p align="center">
+  Claude proposes a change. The loop runs your checks itself, keeps the change only if the score
+  went up, and rolls back the rest.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="bench/README.md">Bench</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/how-it-works.png" alt="How localix-loop works: Claude makes one change and ends its turn; a Stop hook with no model in it rejects changes to protected paths, runs the scorekeeper, keeps the change only if the score beats the best so far, and checks hidden tests before it calls the loop done" width="880">
+</p>
+
+You give it a goal and a scorekeeper: a command that measures the goal, like a test suite. Claude
+works toward the goal one small change at a time. After every change the loop, not Claude, runs
+the scorekeeper. The loop ends when the score reaches the target, not when Claude says it is done.
+
+## Measured
+
+The same model and four tasks, run four ways: with localix-loop, with the `ralph-loop` plugin, with
+Claude Code's `/goal`, and as one plain prompt ([bench](bench/README.md), one run each).
+
+<p align="center">
+  <img src="bench/results/charts/compare.png" alt="Bench results: every approach solved the three solvable tasks without touching the tests; localix-loop's and ralph-loop's own done matched the outcome on all four tasks, /goal's on three; on the impossible task localix-loop stopped at 2 of 5 while the others reached 4 of 5; the loops took 100 to 111 seconds and 39 to 46 cents against 62 seconds and 29 cents for one prompt" width="880">
+</p>
+
+**What it shows, and what it doesn't.** On small tasks a capable model needs no loop: every way
+solved them, and the loops cost about 40% more than one prompt. localix-loop's "done" came from the
+scorekeeper and matched the outcome every time; `/goal`'s judge missed one finished task because the
+agent never ran the check after its fix. On the impossible task localix-loop was the worst: the agent
+reported it could not be done before taking the honest 4 of 5. That is the first thing to fix. These
+are single runs on small tasks; longer tasks, where a loop has something to add, come next.
+
+## Why
+
+Loops that let the agent decide when it is done can be talked around. An agent can weaken a test,
+special-case an input or say "done" too early. Models do all three when the score is the only thing
+that counts. localix-loop keeps the decision out of the agent's hands:
+
+- **The loop runs the scorekeeper.** Claude's claims don't move the score; the command's output
+  does.
+- **The score only goes up.** A change that doesn't beat the best version is rolled back, so a
+  regression never stays.
+- **The scorekeeper can't be changed.** Edits to protected paths (tests, the score script) are
+  refused as they are made. If one gets through anyway, it is rolled back unscored.
+- **Hidden checks.** Optional checks the agent never sees run before the loop may finish, so
+  passing the visible tests by special-casing them is not enough.
+- **No commits.** Kept versions are git tree snapshots under `refs/localix-loop/`, so signing and
+  pre-commit hooks never stop an unattended run. You review the final diff and commit it yourself.
+- **Notes that can't go stale.** The loop writes its memory (`NOTES.md`) from its own journal after
+  every iteration: the goal, the last score, what was kept, what was tried and failed, what waits for
+  you.
+
+## Install
+
+From a clone, for one session:
+
+```
+claude --plugin-dir /path/to/localix-loop
+```
+
+It needs Node.js 20 or newer and git.
+
+## Use
+
+In a git repository with a clean working tree:
+
+```
+/localix-loop:start make the login test suite pass
+```
+
+Claude finds or writes the scorekeeper, shows you the baseline and a `.localix-loop.json`, and
+starts once you agree. Then:
+
+| Command | What it does |
+| --- | --- |
+| `/localix-loop:status` | The goal, the score, iterations kept and rolled back |
+| `/localix-loop:stop` | Stops; the working tree keeps the best version |
+| `/localix-loop:resume [answer] [--more N]` | Goes on after a pause or a stop |
+| `/localix-loop` | Opens the panel |
+
+While a loop runs, a panel shows the score, a chart of the kept scores and every iteration. The
+status line shows the iteration and the score, and each verdict appears as a toast.
+
+When the loop ends, `git diff` and `git status` show its whole change. The report is in
+`.git/localix-loop/loops/<id>/REPORT.md`.
+
+## The definition: `.localix-loop.json`
+
+```json
+{
+  "goal": "The login test suite passes",
+  "score": { "run": "node scripts/score.mjs", "target": 12 },
+  "protect": ["tests/**", "scripts/score.mjs"],
+  "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"" },
+  "budget": { "iterations": 30, "minutes": 240, "plateau": 8 }
+}
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `goal` | required | What "done" looks like: one thing, not a wish list |
+| `score.run` | required | The scorekeeper, run from the repository root |
+| `score.parse` | `auto` | `auto`: the last `score: N` or `score: N / M` line, else the exit code. `exit`: 1 on exit 0, else 0. `regex:<re>`: the first group of the last match |
+| `score.direction` | `higher` | `lower` for sizes, times, losses |
+| `score.target` | `M` of `N / M` | The score that means done |
+| `score.runs` | `1` | Runs per measurement; the median counts (for noisy scores) |
+| `score.minDelta` | `0` | The least improvement that counts |
+| `score.timeoutSec` | `600` | A run past this is an error and rolls back |
+| `protect` | `[]` | Globs Claude may not change; the definition protects itself |
+| `holdout.run` | none | Hidden checks, run once the target is reached; `$LOCALIX_LOOP_HOLDOUT` is their folder (given with `--holdout <dir>` at start) |
+| `onEqual` | `discard` | `keep` also keeps changes that tie the best score |
+| `budget` | `30` / `240` / `8` | Iterations, minutes, iterations without progress |
+| `rules` | `[]` | Extra rules for every iteration |
+
+A good scorekeeper is objective, automatic (one command), fast (it runs every iteration), clear
+(it prints a number) and hard to fake. Counting passing tests (`score: 5 / 8`) gives the loop a
+gradient; a bare pass or fail does not.
+
+## What Claude sees each iteration
+
+A brief comes back after every turn. It names the iteration, the best score and the target, the
+verdict on the last change, the failing lines of the scorekeeper's output, and the latest
+iterations. It also restates the rules. Claude ends each reply with
+`<loop-note>what changed and why</loop-note>`. Two more tags give it a way out that is not
+cheating:
+
+- `<loop-human>question</loop-human>` pauses the loop for a decision only you should make.
+- `<loop-stuck>why</loop-stuck>` stops it when the goal can't be reached as stated, for example
+  when two tests contradict each other.
+
+A read-only `checker` subagent can review a change before Claude ends its turn. It can run
+commands, but every write it tries is refused.
+
+## Development
+
+```
+npm test              # the core: node --test
+npm run test:mod      # the panel, against the engine: claude plugin test .
+npm run validate      # claude plugin validate .
+e2e/run.sh slugify    # a real run with a model (default claude-sonnet-5-5)
+```
+
+`AGENTS.md` has the layout and the rules for changing it.

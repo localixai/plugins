@@ -1,0 +1,90 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { dirtyPaths, restore, snapshot, treeChanges, setRef, gitOk } from '../lib/git.mjs'
+import { makeRepo, writeFiles, read, exists, remove } from './helpers.mjs'
+
+function scratch(dir) {
+  const path = join(dir, '.git', 'scratch-test')
+  mkdirSync(path, { recursive: true })
+  return path
+}
+
+test('a snapshot is stable and sees untracked files, but not ignored ones', () => {
+  const dir = makeRepo({ 'a.txt': 'a', '.gitignore': 'build/\n' })
+  try {
+    const first = snapshot(dir, scratch(dir))
+    assert.equal(snapshot(dir, scratch(dir)), first)
+    writeFiles(dir, { 'new.txt': 'n', 'build/out.js': 'x' })
+    const second = snapshot(dir, scratch(dir))
+    assert.deepEqual(treeChanges(dir, first, second), [{ status: 'A', path: 'new.txt' }])
+  } finally {
+    remove(dir)
+  }
+})
+
+test('a snapshot leaves the real index alone', () => {
+  const dir = makeRepo({ 'a.txt': 'a' })
+  try {
+    const before = gitOk(dir, ['ls-files', '--stage'])
+    writeFiles(dir, { 'a.txt': 'changed', 'b.txt': 'b' })
+    snapshot(dir, scratch(dir))
+    assert.equal(gitOk(dir, ['ls-files', '--stage']), before)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('restore brings back changed and deleted files and removes added ones', () => {
+  const dir = makeRepo({ 'keep.txt': 'one', 'gone.txt': 'two', 'src/deep/x.txt': 'x' })
+  try {
+    const best = snapshot(dir, scratch(dir))
+    writeFiles(dir, { 'keep.txt': 'broken', 'added/new/file.txt': 'junk' })
+    remove(join(dir, 'gone.txt'))
+    remove(join(dir, 'src'))
+    restore(dir, best, scratch(dir))
+    assert.equal(read(dir, 'keep.txt'), 'one')
+    assert.equal(read(dir, 'gone.txt'), 'two')
+    assert.equal(read(dir, 'src/deep/x.txt'), 'x')
+    assert.equal(exists(dir, 'added'), false, 'the empty folders an attempt made go too')
+    assert.equal(snapshot(dir, scratch(dir)), best)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('restore keeps ignored files the attempt wrote (build output, dependencies)', () => {
+  const dir = makeRepo({ 'a.txt': 'a', '.gitignore': 'node_modules/\n' })
+  try {
+    const best = snapshot(dir, scratch(dir))
+    writeFiles(dir, { 'node_modules/pkg/index.js': 'x', 'a.txt': 'b' })
+    restore(dir, best, scratch(dir))
+    assert.equal(exists(dir, 'node_modules/pkg/index.js'), true)
+    assert.equal(read(dir, 'a.txt'), 'a')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('a ref can hold a tree, so snapshots survive garbage collection', () => {
+  const dir = makeRepo({ 'a.txt': 'a' })
+  try {
+    const tree = snapshot(dir, scratch(dir))
+    setRef(dir, 'refs/localix-loop/test/best', tree)
+    assert.equal(gitOk(dir, ['rev-parse', 'refs/localix-loop/test/best']).trim(), tree)
+    assert.equal(gitOk(dir, ['cat-file', '-t', 'refs/localix-loop/test/best']).trim(), 'tree')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('dirtyPaths lists staged, changed and untracked paths', () => {
+  const dir = makeRepo({ 'a.txt': 'a' })
+  try {
+    writeFiles(dir, { 'u.txt': 'u' })
+    assert.deepEqual(dirtyPaths(dir).sort(), ['a.txt', 'u.txt'])
+  } finally {
+    remove(dir)
+  }
+})

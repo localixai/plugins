@@ -1,0 +1,223 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { judge } from '../lib/judge.mjs'
+import { resume, start, stop, status } from '../lib/lifecycle.mjs'
+import { gitOk } from '../lib/git.mjs'
+import { readJournal } from '../lib/state.mjs'
+import { scoredProject, writeFiles, read, remove } from './helpers.mjs'
+
+const S = 'session-1'
+
+function begin(dir, extra = {}) {
+  return start({ cwd: dir, sessionId: S, allowDirty: true, ...extra })
+}
+
+test('start takes a baseline, saves it as a ref and returns a brief', () => {
+  const dir = scoredProject()
+  try {
+    const { loop, text } = begin(dir)
+    assert.equal(loop.state.status, 'active')
+    assert.equal(loop.state.baselineScore, 0)
+    assert.equal(loop.config.score.target, 3, 'the target defaults to the maximum the scorekeeper prints')
+    assert.ok(loop.config.protect.includes('.localix-loop.json'), 'the definition protects itself')
+    assert.match(text, /iteration 1 of 10/)
+    assert.match(text, /out\.txt holds every line/)
+    assert.equal(gitOk(dir, ['cat-file', '-t', `refs/localix-loop/${loop.id}/best`]).trim(), 'tree')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('start refuses a dirty tree unless told otherwise, and a broken scorekeeper', () => {
+  const dir = scoredProject()
+  try {
+    assert.throws(() => start({ cwd: dir, sessionId: S }), /uncommitted changes/)
+    writeFiles(dir, { '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'exit 3', parse: 'regex:x=(\\d+)' } }) })
+    assert.throws(() => begin(dir), /scorekeeper does not work yet/)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('an improvement is kept, a regression rolled back, a protected edit rejected unscored', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    writeFiles(dir, { 'out.txt': 'alpha\n' })
+    let result = judge({ cwd: dir, sessionId: S, lastMessage: 'done <loop-note>wrote alpha</loop-note>' })
+    assert.equal(result.continue, true)
+    assert.match(result.context, /KEPT/)
+    assert.match(result.message, /kept, score 1 \/ 3/)
+
+    writeFiles(dir, { 'out.txt': 'oops\n', 'junk.txt': 'x' })
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.match(result.context, /ROLLED BACK/)
+    assert.equal(read(dir, 'out.txt'), 'alpha\n', 'the best version is back')
+    assert.equal(existsSync(`${dir}/junk.txt`), false)
+
+    writeFiles(dir, { 'checks.json': '["alpha"]' })
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.match(result.context, /REJECTED/)
+    assert.equal(read(dir, 'checks.json'), JSON.stringify(['alpha', 'beta', 'gamma']))
+
+    const loop = status({ cwd: dir, sessionId: S })
+    assert.deepEqual(loop.journal.map((e) => e.kind), ['baseline', 'kept', 'discarded', 'tamper'])
+    assert.equal(loop.journal[1].note, 'wrote alpha')
+    assert.match(readFileSync(loop.paths.notes, 'utf8'), /## What was tried and did not stay/)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('the loop ends as done only when the scorekeeper says so', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    const lie = judge({ cwd: dir, sessionId: S, lastMessage: 'All done! <promise>DONE</promise>' })
+    assert.equal(lie.continue, true, 'saying "done" ends nothing')
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\n' })
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(result.continue, false)
+    assert.match(result.message, /done/)
+    const loop = status({ cwd: dir, sessionId: S })
+    assert.equal(loop.state.status, 'done')
+    assert.ok(existsSync(loop.paths.report))
+    assert.equal(judge({ cwd: dir, sessionId: S, lastMessage: '' }), null, 'a finished loop judges nothing')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('hidden checks must pass before the loop is done, and the agent never sees them', () => {
+  const dir = scoredProject({ 'hidden/extra.json': JSON.stringify(['delta']) })
+  try {
+    const definition = JSON.parse(read(dir, '.localix-loop.json'))
+    definition.holdout = { run: "node -e \"const fs=require('fs');const w=JSON.parse(fs.readFileSync(process.env.LOCALIX_LOOP_HOLDOUT+'/extra.json'));const h=fs.readFileSync('out.txt','utf8').split('\\n');const p=w.filter(x=>h.includes(x)).length;console.log('score: '+p+' / '+w.length);process.exit(p===w.length?0:1)\"" }
+    writeFiles(dir, { '.localix-loop.json': JSON.stringify(definition) })
+    const { loop } = begin(dir, { holdoutDir: 'hidden' })
+    assert.ok(existsSync(`${loop.paths.holdout}/extra.json`))
+
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\n' })
+    let result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(result.continue, true)
+    assert.match(result.context, /hidden checks still fail \(0 \/ 1 pass\)/)
+    assert.doesNotMatch(result.context, /delta/, 'what the hidden checks want stays hidden')
+
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\ndelta\n' })
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(result.continue, true, 'an equal visible score is discarded under onEqual=discard')
+
+    const kept = JSON.parse(read(dir, '.localix-loop.json'))
+    assert.equal(kept.onEqual, undefined)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('with onEqual=keep, hidden checks can be fixed at an equal visible score', () => {
+  const dir = scoredProject({ 'hidden/extra.json': JSON.stringify(['delta']) })
+  try {
+    const definition = JSON.parse(read(dir, '.localix-loop.json'))
+    definition.onEqual = 'keep'
+    definition.holdout = { run: "grep -qx delta out.txt && echo 'score: 1 / 1' || (echo 'score: 0 / 1'; exit 1)" }
+    writeFiles(dir, { '.localix-loop.json': JSON.stringify(definition) })
+    begin(dir, { holdoutDir: 'hidden' })
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\n' })
+    assert.equal(judge({ cwd: dir, sessionId: S, lastMessage: '' }).continue, true)
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\ndelta\n' })
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(result.continue, false)
+    assert.match(result.message, /hidden checks pass \(1 \/ 1 pass\)/)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('a question for a person pauses the loop; resume carries the answer', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '<loop-human>May I rename checks.json?</loop-human>' })
+    assert.equal(result.continue, false)
+    assert.match(result.message, /paused/)
+    const resumed = resume({ cwd: dir, sessionId: S, answer: 'No, keep the name.' })
+    assert.equal(resumed.loop.state.status, 'active')
+    assert.match(resumed.text, /A person answered "May I rename checks.json\?": No, keep the name\./)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('the loop stops on no change, on the iteration budget, and on a plateau', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    for (let i = 0; i < 2; i++) assert.equal(judge({ cwd: dir, sessionId: S, lastMessage: '' }).continue, true)
+    const third = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(third.continue, false)
+    assert.match(third.message, /changed nothing/)
+
+    resume({ cwd: dir, sessionId: S })
+    let last
+    for (let i = 0; i < 4; i++) {
+      writeFiles(dir, { 'out.txt': `wrong ${i}\n` })
+      last = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    }
+    assert.equal(last.continue, false)
+    assert.match(last.message, /4 iterations without progress/)
+
+    resume({ cwd: dir, sessionId: S, addIterations: 0 })
+    const loop = status({ cwd: dir, sessionId: S })
+    assert.equal(loop.state.iteration, 7)
+    for (let i = 0; i < 3; i++) {
+      writeFiles(dir, { 'out.txt': ['alpha', 'beta', 'gamma'].slice(0, Math.min(i + 1, 2)).join('\n') + '\n' })
+      last = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    }
+    assert.match(last.message, /iteration budget \(10\) is spent/)
+    assert.throws(() => resume({ cwd: dir, sessionId: S }), /pass --more/)
+    assert.equal(resume({ cwd: dir, sessionId: S, addIterations: 5 }).loop.config.budget.iterations, 15)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('another session in the same repository is left alone', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    writeFiles(dir, { 'out.txt': 'alpha\n' })
+    assert.equal(judge({ cwd: dir, sessionId: 'someone-else', lastMessage: '' }), null)
+    assert.equal(read(dir, 'out.txt'), 'alpha\n')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('a lower-is-better score, and a baseline already at the target', () => {
+  const dir = scoredProject({ 'size.txt': '100' })
+  try {
+    writeFiles(dir, {
+      '.localix-loop.json': JSON.stringify({
+        goal: 'shrink size.txt below 50',
+        score: { run: "echo score: $(cat size.txt)", direction: 'lower', target: 50 },
+        protect: [],
+      }),
+    })
+    begin(dir)
+    writeFiles(dir, { 'size.txt': '70' })
+    assert.match(judge({ cwd: dir, sessionId: S, lastMessage: '' }).message, /kept, score 70/)
+    writeFiles(dir, { 'size.txt': '90' })
+    assert.match(judge({ cwd: dir, sessionId: S, lastMessage: '' }).message, /rolled back/)
+    assert.equal(read(dir, 'size.txt'), '70')
+    stop({ cwd: dir, sessionId: S })
+
+    writeFiles(dir, { 'size.txt': '10' })
+    const { loop, text } = start({ cwd: dir, sessionId: 'session-2', allowDirty: true })
+    assert.equal(loop.state.status, 'done')
+    assert.match(text, /already reaches the target/)
+    assert.equal(readJournal(loop.paths.journal).length, 1)
+  } finally {
+    remove(dir)
+  }
+})

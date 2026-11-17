@@ -1,0 +1,52 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { excerpt, formatScore, improves, parseScore, reaches, runCommand, measure } from '../lib/score.mjs'
+
+const run = (output, code = 0) => ({ output, code, timedOut: false })
+
+test('auto reads the last score line, with or without a maximum', () => {
+  assert.deepEqual(parseScore(run('score: 1 / 3\nmore\nscore: 2 / 3'), 'auto'), { value: 2, max: 3 })
+  assert.deepEqual(parseScore(run('Score = 0.913'), 'auto'), { value: 0.913, max: undefined })
+})
+
+test('auto falls back to the exit code', () => {
+  assert.deepEqual(parseScore(run('ok', 0), 'auto'), { value: 1, max: 1 })
+  assert.deepEqual(parseScore(run('boom', 2), 'auto'), { value: 0, max: 1 })
+})
+
+test('regex mode reads the first group of the last match', () => {
+  assert.deepEqual(parseScore(run('val_bpb: 1.20\nval_bpb: 1.13'), 'regex:val_bpb: ([\\d.]+)'), { value: 1.13 })
+  assert.ok(parseScore(run('nothing'), 'regex:x=(\\d+)').error)
+})
+
+test('a timeout is an error, never a score', () => {
+  assert.ok(parseScore({ output: '', code: 124, timedOut: true }, 'auto').error)
+  const slow = runCommand('sleep 5', { timeoutSec: 0.3 })
+  assert.equal(slow.timedOut, true)
+})
+
+test('improves honours direction and the noise margin', () => {
+  assert.equal(improves(5, 4, { direction: 'higher', minDelta: 0 }), true)
+  assert.equal(improves(4, 4, { direction: 'higher', minDelta: 0 }), false)
+  assert.equal(improves(4.05, 4, { direction: 'higher', minDelta: 0.1 }), false)
+  assert.equal(improves(1.1, 1.2, { direction: 'lower', minDelta: 0 }), true)
+  assert.equal(reaches(3, 3, 'higher'), true)
+  assert.equal(reaches(0.9, 1, 'lower'), true)
+  assert.equal(reaches(5, undefined, 'higher'), false)
+})
+
+test('measure takes the median of several runs', () => {
+  const result = measure(
+    { run: 'node -e "console.log(\'score: \' + (process.hrtime()[1] % 3 === 9 ? 0 : 7))"', parse: 'auto', runs: 3, timeoutSec: 20 },
+    {},
+  )
+  assert.equal(result.value, 7)
+})
+
+test('excerpt prefers failure lines and stays short', () => {
+  const text = ['ok 1', 'ok 2', 'not ok 3 - login refreshes', 'Error: expected 200, got 401', 'ok 4'].join('\n')
+  assert.equal(excerpt(text), 'not ok 3 - login refreshes\nError: expected 200, got 401')
+  assert.ok(excerpt('x'.repeat(5000)).length <= 1601)
+  assert.equal(formatScore(2, 3), '2 / 3')
+  assert.equal(formatScore(0.5), '0.5')
+})

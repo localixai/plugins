@@ -1,0 +1,142 @@
+// The judge: what happens each time the agent ends a turn while its loop is active.
+//
+// The agent only proposes. The judge snapshots the working tree, rejects a change to a protected
+// path unscored, runs the scorekeeper itself, keeps the change only if the score beats the best
+// and rolls it back otherwise, then decides whether the loop goes on. "Done" comes from the
+// score (and the hidden checks), never from anything the agent says.
+
+import { restore, setRef, snapshot, treeChanges } from './git.mjs'
+import { isProtected } from './glob.mjs'
+import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
+import { excerpt, formatScore, improves, measure, reaches, runCommand } from './score.mjs'
+import { readSignals } from './signals.mjs'
+import { appendJournal, loopForSession } from './state.mjs'
+import { persist } from './persist.mjs'
+import { brief } from './text.mjs'
+
+const NO_CHANGE_LIMIT = 3
+
+/** Attempt one: protected paths, then the score. Returns the journal entry. */
+function judgeAttempt(loop, top, n, note) {
+  const { state, config, paths } = loop
+  const current = snapshot(top, paths.scratch)
+  const changes = treeChanges(top, state.bestTree, current)
+  if (changes.length === 0) {
+    state.noChange += 1
+    return { n, kind: 'nochange', note }
+  }
+  state.noChange = 0
+
+  const touched = changes.map((change) => change.path).filter((path) => isProtected(config.protect, path))
+  if (touched.length > 0) {
+    restore(top, state.bestTree, paths.scratch)
+    return { n, kind: 'tamper', paths: touched.slice(0, 8), note }
+  }
+
+  const result = measure(config.score, { cwd: top, env: checkEnv(loop) })
+  if (result.error) {
+    restore(top, state.bestTree, paths.scratch)
+    return { n, kind: 'error', reason: result.error, excerpt: excerpt(result.output ?? ''), note }
+  }
+  const better = improves(result.value, state.bestScore, config.score)
+  const equalKept = !better && result.value === state.bestScore && config.onEqual === 'keep'
+  if (better || equalKept) {
+    state.bestTree = current
+    state.bestScore = result.value
+    state.scoreMax = result.max ?? state.scoreMax
+    setRef(top, `${REF_PREFIX}/${loop.id}/best`, current)
+    setRef(top, `${REF_PREFIX}/${loop.id}/k${n}`, current)
+    return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, improved: better }
+  }
+  restore(top, state.bestTree, paths.scratch)
+  return { n, kind: 'discarded', score: result.value, max: result.max, note, excerpt: excerpt(result.output) }
+}
+
+/** Once the visible target is reached: the hidden checks, if any. `{ passed, summary }`. */
+function hiddenChecks(loop, top) {
+  const holdout = loop.config.holdout
+  if (!holdout) return { passed: true, summary: undefined }
+  const run = runCommand(holdout.run, { cwd: top, timeoutSec: holdout.timeoutSec, env: checkEnv(loop) })
+  if (run.timedOut) return { passed: false, summary: 'they timed out' }
+  const found = [...run.output.matchAll(/score\s*[:=]\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gi)].at(-1)
+  const counts = found ? `${found[1]} / ${found[2]} pass` : undefined
+  return run.code === 0
+    ? { passed: true, summary: counts ?? 'passed' }
+    : { passed: false, summary: counts ?? `exit code ${run.code}` }
+}
+
+function end(state, status, reason) {
+  state.status = status
+  state.stopReason = reason
+  state.endedAt = new Date().toISOString()
+}
+
+/** What the loop says to the person after an iteration, one line. */
+function headline(loop, entry) {
+  const { state, config } = loop
+  const best = formatScore(state.bestScore, state.scoreMax)
+  const target = config.score.target === undefined ? '' : ` / target ${formatScore(config.score.target)}`
+  const verdicts = {
+    kept: `kept, score ${formatScore(entry.score, entry.max)}`,
+    discarded: `rolled back (${formatScore(entry.score, entry.max)} did not beat ${best})`,
+    tamper: `rejected: touched ${entry.paths?.join(', ')}`,
+    error: `rolled back: ${entry.reason}`,
+    nochange: 'no change',
+  }
+  return `localix-loop #${entry.n}: ${verdicts[entry.kind]} · best ${best}${target}`
+}
+
+/**
+ * Runs one iteration for the session's loop. Returns null when the session runs no active loop
+ * (the hook then lets the turn end), else `{ continue, context, message }`.
+ */
+export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
+  const loop = loopForSession(cwd, sessionId)
+  if (!loop || loop.state.status !== 'active') return null
+  const { state, config, paths } = loop
+  const top = state.toplevel
+  const signals = readSignals(lastMessage)
+  const n = state.iteration + 1
+  state.iteration = n
+
+  const entry = judgeAttempt(loop, top, n, signals.note)
+  entry.at = now.toISOString()
+  if (entry.kind === 'kept') state.kept += 1
+  if (entry.kind === 'discarded' || entry.kind === 'tamper' || entry.kind === 'error') state.discarded += 1
+  state.plateau = entry.kind === 'kept' && entry.improved ? 0 : entry.kind === 'nochange' ? state.plateau : state.plateau + 1
+
+  if (entry.kind === 'kept' && reaches(state.bestScore, config.score.target, config.score.direction)) {
+    const hidden = hiddenChecks(loop, top)
+    entry.holdout = hidden.summary
+    state.holdoutResult = hidden.summary
+    if (hidden.passed) end(state, 'done', 'the target is reached' + (hidden.summary ? ` and hidden checks pass (${hidden.summary})` : ''))
+    else state.holdoutFailing = hidden.summary
+  } else if (entry.kind === 'kept') {
+    state.holdoutFailing = undefined
+  }
+  appendJournal(paths.journal, entry)
+
+  if (state.status === 'active') {
+    const minutes = (now.getTime() - Date.parse(state.resumedAt ?? state.startedAt)) / 60000
+    if (signals.stuck) end(state, 'stopped', `the agent reports the goal cannot be reached: ${signals.stuck}`)
+    else if (signals.human) {
+      state.human.push({ n, question: signals.human })
+      end(state, 'paused', 'waiting for a person')
+    } else if (state.noChange >= NO_CHANGE_LIMIT) end(state, 'stopped', `${NO_CHANGE_LIMIT} iterations in a row changed nothing`)
+    else if (state.iteration >= config.budget.iterations) end(state, 'stopped', `the iteration budget (${config.budget.iterations}) is spent`)
+    else if (minutes >= config.budget.minutes) end(state, 'stopped', `the time budget (${config.budget.minutes} min) is spent`)
+    else if (state.plateau >= config.budget.plateau) end(state, 'stopped', `${config.budget.plateau} iterations without progress`)
+  }
+
+  const journal = persist(loop)
+  const line = headline(loop, entry)
+  if (state.status === 'active') {
+    return { continue: true, context: brief({ ...loop, journal }), message: line }
+  }
+  const ending = {
+    done: `localix-loop done: ${state.stopReason}. Score ${formatScore(state.baselineScore, state.scoreMax)} → ${formatScore(state.bestScore, state.scoreMax)}. Review \`git diff\` and commit. Report: ${paths.report}`,
+    paused: `localix-loop paused for a person: "${signals.human}". Answer with /localix-loop:resume <answer>.`,
+    stopped: `localix-loop stopped: ${state.stopReason}. The working tree holds the best version (${formatScore(state.bestScore, state.scoreMax)}). Report: ${paths.report}`,
+  }
+  return { continue: false, message: `${line}\n${ending[state.status]}` }
+}

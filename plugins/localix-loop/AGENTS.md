@@ -1,0 +1,78 @@
+# AGENTS.md: localix-loop
+
+A Claude Code plugin: an agent loop in which a deterministic judge, not the agent, runs the
+scorekeeper and keeps or rolls back each change. Read `README.md` for what it does; this file is
+how it is built and the rules for changing it.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `lib/` | The core, plain Node ES modules with no dependencies. Everything that decides lives here |
+| `lib/judge.mjs` | One iteration: protected paths, the scorekeeper, keep or roll back, stop conditions |
+| `lib/lifecycle.mjs` | Start (baseline), stop, resume, status |
+| `lib/git.mjs` | Tree snapshots through a temporary index, restore, refs. Never commits |
+| `lib/guard.mjs` | The PreToolUse decision: protected paths, git takeovers, hidden checks, the read-only checker |
+| `lib/score.mjs` | Running the scorekeeper, parsing, comparing, excerpts |
+| `lib/state.mjs`, `lib/persist.mjs` | The loop's files under `<git common dir>/localix-loop/` |
+| `lib/text.mjs` | The brief, `NOTES.md`, `REPORT.md` |
+| `scripts/` | Entry points: `stop.mjs`, `guard.mjs`, `session.mjs` (hooks), `loop.mjs` (the skills' command) |
+| `hooks/hooks.json` | The three command hooks and the mod module |
+| `hooks/ui.tsx`, `types/index.d.ts` | The mod: panel, status line, toasts. Draws only |
+| `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the `checker` subagent |
+| `test/` | The core's tests (`node --test`), on throwaway repositories |
+| `hooks/ui.test.tsx` | The mod's tests (`claude plugin test .`) |
+| `e2e/` | Fixtures and `run.sh`: real runs with a model |
+
+## Rules
+
+- **L1 The judge decides; the agent proposes.** Nothing the agent writes or says may end a loop as
+  done, change the score, or change what is protected. A new feature that lets the agent's output
+  steer a verdict is redesigned, never added.
+- **L2 Fail closed in the judge, open in the guard.** A judge that can't judge stops the loop. A
+  guard that fails lets the call through, because the judge rolls back anything protected anyway,
+  and a guard that blocked on its own failure would freeze every session.
+- **L3 Silent without a loop.** Every hook exits with no output in a session that runs no active
+  loop. The guard runs on every tool call, so it stays cheap: no git call before it knows a loop is
+  active.
+- **L4 Never commit, never touch the person's index.** Snapshots go through a temporary index;
+  refs live under `refs/localix-loop/`. Signing and pre-commit hooks stay the person's.
+- **L5 The mod only draws.** It reads `ui.json` when the judge has run or the loop's script ran,
+  never on a timer. No decision lives in it; the core works without it. `classic.Stop` alone is
+  not enough: a built-in plugin seated above mods (`cc-plugin-sec-default`) passes that event on
+  past them, so the next `tool.call` and `turn.complete` also look, by one `stat` of `ui.json`.
+  A mod test (`claude plugin test`) has no plugin above it and cannot show this; check in a live
+  session.
+- **L6 State outside the working tree.** Everything under `<git common dir>/localix-loop/`, so no
+  snapshot contains it.
+- **L7 Text the agent reads stays short.** The brief is well under the 10,000-character cap on
+  hook context. The scorekeeper's output reaches the agent only as an excerpt.
+
+Shared conventions of the workspace hold too: no source file over 300 lines of working code,
+English in code and docs, comments that say what and why.
+
+## Checks
+
+```
+npm test && npm run test:mod && npm run validate
+```
+
+`npm run typecheck` type-checks the mod against the running Claude Code's API (it needs `tsc` and
+the plugin-authoring types; see `scripts/typecheck.sh`). Run `e2e/run.sh <fixture>` after a change
+to the judge, the guard or the brief: one fixture at a time, never several at once.
+
+## The bench
+
+`node bench/src/run.mjs [--tasks a,b] [--approaches a,b] [--label name]` runs each task with each
+approach once, one at a time, and writes `bench/results/<date>-<label>.json`;
+`node bench/src/charts.mjs <file>` draws the README's picture from it. `bench/results/baseline.json`
+is the reference: it is measured once, and a change is judged against it, never re-measured to
+look better. `bench/README.md` has the method.
+
+- **Work folders never go inside this repository.** Claude Code refuses an agent's edits under a
+  loaded plugin's folder, and the plugin is this repository: a run there fails only for
+  localix-loop and looks like the approach losing. They go to `$TMPDIR/localix-loop-bench/`.
+- **Child sessions are isolated**: `--setting-sources project,local` keeps the person's settings,
+  plugins and hooks out; a managed policy's plugins still load in every approach alike, and the
+  results' `meta.managedPlugins` names them. `BENCH_DEBUG=1` keeps each run's debug log, which says
+  why a tool call was refused.

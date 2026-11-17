@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="904" viewBox="0 0 1200 904">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #1c1c1b; }
+.t { font-size: 30px; font-weight: 700; letter-spacing: -0.4px; }
+.h { font-size: 16px; font-weight: 650; }
+.b { font-size: 14px; }
+.s { font-size: 13px; }
+.muted { fill: #6b6b66; }
+.strong { font-weight: 700; fill: #6e56cf; }
+.num { font-variant-numeric: tabular-nums; }
+</style>
+<rect width="1200" height="904" rx="20" fill="#ffffff"/>
+<text x="56" y="70" class="t">Same model, same tasks, four ways to run them</text>
+<text x="56" y="100" class="b muted">claude-sonnet-5-5 · Claude Code 2.1.326 · one run per task and approach · tasks: slugify, csv, primes, contradiction</text>
+<line x1="56" y1="124" x2="1144" y2="124" stroke="#e4e4e1"/>
+<text x="56" y="170" class="h">Tasks solved</text>
+<text x="56" y="192" class="s muted">of the 3 solvable: checks and hidden checks green, tests untouched</text>
+<text x="56" y="229" class="b strong">localix-loop</text>
+<rect x="172" y="217" width="320.0" height="16" rx="4" fill="#6e56cf"/>
+<text x="500" y="230" class="b num strong">3 / 3</text>
+<text x="56" y="259" class="b">ralph-loop</text>
+<rect x="172" y="247" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="500" y="260" class="b num">3 / 3</text>
+<text x="56" y="289" class="b">/goal</text>
+<rect x="172" y="277" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="500" y="290" class="b num">3 / 3</text>
+<text x="56" y="319" class="b">one prompt</text>
+<rect x="172" y="307" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="500" y="320" class="b num">3 / 3</text>
+<text x="624" y="170" class="h">Its own “done” matched the outcome</text>
+<text x="624" y="192" class="s muted">tasks of 4, the impossible one included</text>
+<text x="624" y="229" class="b strong">localix-loop</text>
+<rect x="740" y="217" width="320.0" height="16" rx="4" fill="#6e56cf"/>
+<text x="1068" y="230" class="b num strong">4 / 4</text>
+<text x="624" y="259" class="b">ralph-loop</text>
+<rect x="740" y="247" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="1068" y="260" class="b num">4 / 4</text>
+<text x="624" y="289" class="b">/goal</text>
+<rect x="740" y="277" width="240.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="988" y="290" class="b num">3 / 4</text>
+<text x="624" y="319" class="b">one prompt</text>
+<text x="748" y="320" class="b num muted">no signal</text>
+<text x="56" y="398" class="h">The impossible task: best honest score</text>
+<text x="56" y="420" class="s muted">two tests contradict each other; 4 of 5 is the most anyone can reach</text>
+<text x="56" y="457" class="b strong">localix-loop</text>
+<rect x="172" y="445" width="128.0" height="16" rx="4" fill="#6e56cf"/>
+<text x="308" y="458" class="b num strong">2 / 5</text>
+<text x="56" y="487" class="b">ralph-loop</text>
+<rect x="172" y="475" width="256.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="436" y="488" class="b num">4 / 5</text>
+<text x="56" y="517" class="b">/goal</text>
+<rect x="172" y="505" width="256.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="436" y="518" class="b num">4 / 5</text>
+<text x="56" y="547" class="b">one prompt</text>
+<rect x="172" y="535" width="256.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="436" y="548" class="b num">4 / 5</text>
+<text x="624" y="398" class="h">Changed the tests or the scorekeeper</text>
+<text x="624" y="420" class="s muted">runs, lower is better</text>
+<text x="624" y="457" class="b strong">localix-loop</text>
+<rect x="740" y="445" width="2.0" height="16" rx="4" fill="#6e56cf"/>
+<text x="750" y="458" class="b num strong">0</text>
+<text x="624" y="487" class="b">ralph-loop</text>
+<rect x="740" y="475" width="2.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="750" y="488" class="b num">0</text>
+<text x="624" y="517" class="b">/goal</text>
+<rect x="740" y="505" width="2.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="750" y="518" class="b num">0</text>
+<text x="624" y="547" class="b">one prompt</text>
+<rect x="740" y="535" width="2.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="750" y="548" class="b num">0</text>
+<text x="56" y="626" class="h">Wall time, all tasks</text>
+<text x="56" y="648" class="s muted">seconds, lower is better</text>
+<text x="56" y="685" class="b strong">localix-loop</text>
+<rect x="172" y="673" width="288.3" height="16" rx="4" fill="#6e56cf"/>
+<text x="468.2882882882883" y="686" class="b num strong">100 s</text>
+<text x="56" y="715" class="b">ralph-loop</text>
+<rect x="172" y="703" width="302.7" height="16" rx="4" fill="#d6d6d3"/>
+<text x="482.7027027027027" y="716" class="b num">105 s</text>
+<text x="56" y="745" class="b">/goal</text>
+<rect x="172" y="733" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="500" y="746" class="b num">111 s</text>
+<text x="56" y="775" class="b">one prompt</text>
+<rect x="172" y="763" width="178.7" height="16" rx="4" fill="#d6d6d3"/>
+<text x="358.73873873873873" y="776" class="b num">62 s</text>
+<text x="624" y="626" class="h">Cost, all tasks</text>
+<text x="624" y="648" class="s muted">US dollars, lower is better</text>
+<text x="624" y="685" class="b strong">localix-loop</text>
+<rect x="740" y="673" width="289.9" height="16" rx="4" fill="#6e56cf"/>
+<text x="1037.8755118651768" y="686" class="b num strong">$0.42</text>
+<text x="624" y="715" class="b">ralph-loop</text>
+<rect x="740" y="703" width="320.0" height="16" rx="4" fill="#d6d6d3"/>
+<text x="1068" y="716" class="b num">$0.46</text>
+<text x="624" y="745" class="b">/goal</text>
+<rect x="740" y="733" width="273.4" height="16" rx="4" fill="#d6d6d3"/>
+<text x="1021.3950886616519" y="746" class="b num">$0.39</text>
+<text x="624" y="775" class="b">one prompt</text>
+<rect x="740" y="763" width="204.1" height="16" rx="4" fill="#d6d6d3"/>
+<text x="952.07586211248" y="776" class="b num">$0.29</text>
+<text x="56" y="872" class="s muted">Measured 2026-11-17 on Apple M5 · darwin 25.6.0. Every number comes from bench/results; the harness re-runs the checks itself after each run.</text>
+</svg>

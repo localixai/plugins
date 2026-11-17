@@ -1,0 +1,11 @@
+{
+  "name": "localix-loop",
+  "displayName": "localix-loop",
+  "version": "0.1.0",
+  "description": "An agent loop that can't fake progress: the loop runs the scorekeeper itself, keeps only what improves the score, and rolls back the rest.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "keywords": ["loop", "agent", "tests", "scorekeeper", "autonomy"],
+  "types": "./types/index.d.ts"
+}
