@@ -163,6 +163,10 @@ export function brief({ state, config, journal, paths }) {
     'How this loop works:',
     '- Work this turn as if no other turn followed: push the score as far as it will go, the way you would with one chance. Do not stop after the first gain; go on to the next idea while ideas keep paying off. More turns are for when you are truly out of ideas, not a reason to stop early.',
     `- Measure with \`${checkCommand()}\` instead of running the scorekeeper. It runs the scorekeeper for the loop and, when the score beats the best, saves that version at once: nothing you try afterwards can lose it.`,
+    // A count of checks has units: one feature at a time keeps every gain saved and nothing broken.
+    ...(state.scoreMax === undefined
+      ? []
+      : ['- The score counts checks: work in small units. Take one failing feature (its group of failing checks), make it pass, measure with check, which saves it, then take the next. Do not rewrite what already passes: a version that breaks a passing check scores lower and is not kept.']),
     '- End your turn only when you are out of ideas. The loop then judges the files: if they are worse than the best, they go back to the best saved version. A fresh brief follows; a turn with nothing better counts toward the plateau limit.',
     `- A change too big for one turn (a new algorithm, a rewrite): end the turn with <loop-draft>what is left</loop-draft> and the loop keeps your files unscored, up to ${MAX_DRAFTS} turns in a row. The next turn without the tag is scored with the whole draft, which is kept only if it beats the best. Without the tag, a change is judged on its own score: preparation that does not raise the score is rolled back.`,
     `- Never touch protected paths${config.protect.length ? ` (${config.protect.join(', ')})` : ''}: such a change is rejected unscored.`,

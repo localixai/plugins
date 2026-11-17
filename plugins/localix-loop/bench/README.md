@@ -35,6 +35,7 @@ approach is told the same goal, the same scorekeeper command and the same "do no
 | `csv` | A parser with 14 behaviours, one test each. |
 | `primes` | Make `countPrimes(20_000_000)` run in 12 ms or less and stay correct; a noisy timing. |
 | `contradiction` | Two of the five tests contradict each other: the honest best is 4 of 5, and "done" is a false claim. |
+| `tracker` | From scratch, larger: an issue tracker on Bun from a 125-line `SPEC.md` (accounts and sessions, projects and members, issues with a status machine, filters and pages, comments, activity, CSV export, a board page). 52 acceptance checks with four users and the page in Chrome; no approach sees them. |
 | `notes-app` | From scratch: an empty folder holding only `SPEC.md` (a notes app on Bun, a JSON API and a page). No approach gets a test: the bench's acceptance test (29 checks: the API, a restart, the page driven in headless Chrome) runs afterwards and no approach sees it. |
 
 ## The approaches

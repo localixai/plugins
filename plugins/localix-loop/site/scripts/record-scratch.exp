@@ -1,7 +1,8 @@
-# Records a real Claude Code session that builds the notes app from an empty folder with
-# localix-loop: the same model, tools and refusals as the bench's runs, and the bench's own prompt,
-# so the session is also the bench's localix-loop run on notes-app (bench/src/adopt.mjs measures it).
-# Usage: expect scripts/record-notes.exp <task folder> <plugin folder> <prompt>
+# Records a real Claude Code session that builds a bench task from scratch (notes-app, tracker) in
+# an empty folder with localix-loop: the same model, tools and refusals as the bench's runs, and the
+# bench's own prompt, so the session is also the bench's localix-loop run on that task
+# (bench/src/adopt.mjs measures it afterwards).
+# Usage: expect scripts/record-scratch.exp <task folder> <plugin folder> <prompt>
 set timeout 7200
 set send_human {.04 .08 1 .02 .2}
 proc wait {n} { expect -timeout $n eof {} timeout {} }

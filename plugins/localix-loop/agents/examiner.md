@@ -17,9 +17,11 @@ a folder for the hidden checks (the start moves it out of the working tree).
    error the spec names, and what a reasonable reading of the goal implies. Each becomes a case.
 3. **Write the visible tests** in the project's own language and test runner (or plain scripts
    when there is none), under a folder of their own (`tests/`), each case a separate test so the
-   score has a gradient.
+   score has a gradient. Group them by feature, one file or block per feature, each case named
+   `<feature>: <case>`: the coding agent works one feature at a time, and the groups are its units.
 4. **Write the score script**, `scripts/score.mjs` or the project's equivalent: it runs every
-   case, prints `score: <passed> / <total>` as its last line, and exits 0 only when all pass. It
+   case, prints the failing cases grouped by feature, then `score: <passed> / <total>` as its last
+   line, and exits 0 only when all pass. It
    starts and stops anything the cases need (a server on a free port, a temporary data folder) by
    itself, and never hangs: give every case a timeout.
 5. **Set aside hidden checks**: about a quarter of the cases, different inputs of the same rules,

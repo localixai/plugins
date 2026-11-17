@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Small units: when the score counts checks, the brief says to take one failing feature at a time,
+  make it pass, save it with `check`, then the next, and never rewrite what passes; the examiner
+  groups its tests by feature and its score script prints the failures by feature.
+
 - A new project, from an empty folder: `/localix-loop:start` says to `git init` first, and when
   nothing measures the goal yet, the new `examiner` subagent writes the scorekeeper (tests, a score
   script, hidden checks outside the working tree) instead of the agent that will write the code;

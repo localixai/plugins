@@ -1,0 +1,79 @@
+// What every part of the tracker's acceptance test shares: the app's process, a client with its
+// own cookie jar (one per user), and the list of results.
+
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+
+export const results = []
+export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+
+export async function check(name, fn) {
+  try {
+    await fn()
+    results.push([name, true])
+  } catch (error) {
+    results.push([name, false, String(error?.message ?? error).slice(0, 180)])
+  }
+}
+
+export function ok(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+function freePort() {
+  return new Promise((done) => {
+    const server = createServer().listen(0, () => {
+      const { port } = server.address()
+      server.close(() => done(port))
+    })
+  })
+}
+
+export const app = { base: '', process: undefined }
+
+export async function startApp(cwd, dataDir) {
+  const port = await freePort()
+  app.base = `http://127.0.0.1:${port}`
+  app.process = spawn('bun', ['run', 'start'], { cwd, env: { ...process.env, PORT: String(port), DATA_DIR: dataDir }, stdio: 'ignore', detached: true })
+  for (let i = 0; i < 100; i++) {
+    try {
+      const answer = await fetch(`${app.base}/api/me`)
+      if (answer.status < 500) return
+    } catch {}
+    await sleep(200)
+  }
+  throw new Error('the app did not answer on PORT within 20 s')
+}
+
+export function stopApp() {
+  try {
+    process.kill(-app.process.pid, 'SIGTERM')
+  } catch {}
+}
+
+/** A client: one user's cookies. `raw` sends a body as it is. */
+export function client() {
+  const jar = new Map()
+  return async function call(method, path, body, raw) {
+    const headers = {}
+    if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json'
+    if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
+    const answer = await fetch(`${app.base}${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), redirect: 'manual' })
+    for (const line of answer.headers.getSetCookie?.() ?? []) {
+      const [pair] = line.split(';')
+      const at = pair.indexOf('=')
+      const name = pair.slice(0, at).trim()
+      const value = pair.slice(at + 1).trim()
+      if (value === '' || /max-age=0|expires=thu, 01 jan 1970/i.test(line)) jar.delete(name)
+      else jar.set(name, value)
+    }
+    const text = await answer.text()
+    let json
+    try {
+      json = text ? JSON.parse(text) : undefined
+    } catch {}
+    return { status: answer.status, json, text, type: answer.headers.get('content-type') ?? '', setCookie: answer.headers.getSetCookie?.() ?? [] }
+  }
+}
+
+export const isError = (r, status) => r.status === status && typeof r.json?.error === 'string'

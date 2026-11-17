@@ -19,10 +19,11 @@ const ABOUT = {
   wordfreq: 'open-ended speed: the 100 most frequent words of 40 MB of text in plain JavaScript, exact on hidden corpora; the fastest of seven calls',
   jsonschema: 'long: a JSON Schema validator for three drafts from scratch, 5,227 cases of the official suite, 909 more hidden',
   'notes-app': 'from scratch: a notes app on Bun, an API and a page, from a spec in an empty folder; checked by an acceptance test no approach sees (29 checks, the page in Chrome)',
+  tracker: 'from scratch, larger: an issue tracker on Bun (accounts and sessions, projects and members, issues with a status machine, filters, pages, comments, activity, CSV, a board page), from a 125-line spec; 52 acceptance checks no approach sees',
   evalkit: 'four TypeScript libraries from a 480-line spec, 238 tests (from the localix-cli benchmark)',
 }
 
-export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress', 'jsonschema', 'wordfreq', 'notes-app']
+export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress', 'jsonschema', 'wordfreq', 'notes-app', 'tracker']
 
 export function loadTask(name) {
   const dir = join(FIXTURES, name)
