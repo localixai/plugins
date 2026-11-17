@@ -1,7 +1,7 @@
 // Starting, stopping and resuming a loop.
 
-import { cpSync, existsSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { cpSync, existsSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
 import { CONFIG_FILE, loadConfig } from './config.mjs'
 import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
 import { isProtected } from './glob.mjs'
@@ -47,7 +47,13 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
 
   // The scorekeeper's own files may be new: they are written before the loop starts, protected,
   // and part of its baseline, not of its work.
-  const dirty = dirtyPaths(top).filter((path) => path !== relativeDefinition && !isProtected(config.protect, path))
+  // Hidden checks written inside the working tree (a sandbox may allow no other place) are moved
+  // into the loop's own folder below: they are not part of the tree either.
+  // The real path: the repository's top is one, and /var and /private/var are the same folder.
+  const holdoutSource = holdoutDir && existsSync(resolve(cwd, holdoutDir)) ? realpathSync(resolve(cwd, holdoutDir)) : undefined
+  const holdoutInside = holdoutSource && !relative(top, holdoutSource).startsWith('..') ? relative(top, holdoutSource).split(sep).join('/') : undefined
+  const inHoldout = (path) => holdoutInside !== undefined && (path === holdoutInside || path.startsWith(`${holdoutInside}/`))
+  const dirty = dirtyPaths(top).filter((path) => path !== relativeDefinition && !isProtected(config.protect, path) && !inHoldout(path))
   if (dirty.length > 0 && !allowDirty) {
     throw new Error(
       `the working tree has uncommitted changes (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}). ` +
@@ -61,6 +67,8 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
     const source = resolve(cwd, holdoutDir)
     if (!existsSync(source) || !statSync(source).isDirectory()) throw new Error(`hidden checks folder not found: ${source}`)
     cpSync(source, paths.holdout, { recursive: true })
+    // Inside the tree, the agent could read them later and every snapshot would carry them.
+    if (holdoutInside !== undefined) rmSync(source, { recursive: true, force: true })
   }
   writeJson(paths.config, config)
 

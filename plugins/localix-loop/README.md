@@ -106,8 +106,11 @@ In a git repository with a clean working tree:
 /localix-loop:start make the login test suite pass
 ```
 
-Claude finds or writes the scorekeeper, shows you the baseline and a `.localix-loop.json`, and
-starts once you agree. Then:
+Claude finds the scorekeeper, shows you the baseline and a `.localix-loop.json`, and starts once
+you agree. When nothing measures the goal yet, a new project or a feature with no tests, the
+`examiner` subagent writes it: tests from the goal or the spec, a score script, and hidden checks
+outside the working tree, all before any code exists and never by the agent that will write the
+code. It shows that the tests fail first. An empty folder needs only `git init`. Then:
 
 | Command | What it does |
 | --- | --- |

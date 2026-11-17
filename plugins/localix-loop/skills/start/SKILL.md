@@ -39,12 +39,12 @@ scorekeeper is:
 
 If nothing fits (a new project, a feature with no tests), do not write the tests yourself: you
 will be the one making them pass, and an exam written by the student is easy. Ask the plugin's
-`examiner` subagent to write the scorekeeper. Give it the goal, where the spec is, and a folder for
-hidden checks outside the working tree: `<git common dir>/localix-loop-holdout` (the path of
-`git rev-parse --git-common-dir`, then `/localix-loop-holdout`). It writes the tests, a score
-script that prints `score: <passed> / <total>`, and hidden checks there, and proves the tests fail
-on the project as it is. Never read the hidden folder: it is there to catch code fitted to the
-visible tests, yours included. Pass it to the start with `--holdout`.
+`examiner` subagent to write the scorekeeper. Give it the goal, where the spec is, and the folder
+`.localix-loop-holdout` at the repository's root for the hidden checks. It writes the tests, a
+score script that prints `score: <passed> / <total>`, and hidden checks there, and proves the tests
+fail on the project as it is. Never read the hidden folder: it is there to catch code fitted to
+the visible tests, yours included. Pass it to the start with `--holdout .localix-loop-holdout`:
+the start moves it out of the working tree into the loop's own folder, where you cannot reach it.
 
 Run the scorekeeper once now and show the person the baseline: a scorekeeper that does not work
 yet is the first thing to fix, and one that already passes checks nothing.

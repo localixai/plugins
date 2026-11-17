@@ -6,8 +6,8 @@
 //   node bench/src/adopt.mjs --task notes-app --approach localix-loop --work <folder>
 //                            --seconds <wall time> [--model claude-sonnet-5-5] [--label demo]
 //
-// The cost is the sum of `costUSD` over every transcript Claude Code kept for the folder, the
-// subagents' included; give it a folder no other session used.
+// The cost is Claude Code's own total of each session it kept for the folder, the subagents'
+// included; give it a folder no other session used.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -52,7 +52,11 @@ function transcriptLines(folder) {
 }
 
 const messages = transcriptLines(work)
-const costUsd = messages.reduce((sum, m) => sum + (typeof m.costUSD === 'number' ? m.costUSD : 0), 0)
+// Each session writes its running total as a `cost-state` record, its subagents included: the
+// last one per session is the session's cost.
+const totals = new Map()
+for (const m of messages) if (m.type === 'cost-state' && typeof m.totalCostUSD === 'number') totals.set(m.sessionId, m.totalCostUSD)
+const costUsd = [...totals.values()].reduce((sum, value) => sum + value, 0)
 const verdict = APPROACHES[name].claimed([], work)
 const visible = visibleScore(task, work)
 const hidden = hiddenScore(task, work)

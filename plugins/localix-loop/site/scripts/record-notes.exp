@@ -1,0 +1,23 @@
+# Records a real Claude Code session that builds the notes app from an empty folder with
+# localix-loop: the same model, tools and refusals as the bench's runs, and the bench's own prompt,
+# so the session is also the bench's localix-loop run on notes-app (bench/src/adopt.mjs measures it).
+# Usage: expect scripts/record-notes.exp <task folder> <plugin folder> <prompt>
+set timeout 7200
+set send_human {.04 .08 1 .02 .2}
+proc wait {n} { expect -timeout $n eof {} timeout {} }
+cd [lindex $argv 0]
+set plugin [lindex $argv 1]
+set prompt [lindex $argv 2]
+spawn claude --plugin-dir $plugin --model claude-sonnet-5-5 --setting-sources project,local --disallowedTools "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(~/.config/gh/**)" "Read(~/.npmrc)" "Read(~/.claude/**)" --permission-mode dontAsk --allowedTools Read Edit Write Glob Grep Agent "Bash(node:*)" "Bash(bun:*)" "Bash(echo:*)" "Bash(printf:*)" "Bash(pwd)" "Bash(cd:*)" "Bash(sort:*)" "Bash(uniq:*)" "Bash(diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(which:*)" "Bash(true)" "Bash(git diff:*)" "Bash(git status:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)"
+expect -timeout 20 "trust" { wait 1; send "\033\[B"; wait 1; send "\r" } timeout {}
+wait 6
+send -h $prompt
+wait 1
+send "\r"
+expect -timeout 7200 -re "localix-loop (done|stopped|paused)" {} timeout {}
+wait 25
+send -h "/localix-loop:status"
+wait 1
+send "\r"
+expect -timeout 120 -re "Iterations|iteration" {} timeout {}
+wait 12

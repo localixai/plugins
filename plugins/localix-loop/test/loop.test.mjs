@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { judge } from '../lib/judge.mjs'
 import { resume, start, stop, status } from '../lib/lifecycle.mjs'
 import { gitOk } from '../lib/git.mjs'
@@ -344,5 +345,23 @@ test('the scorekeeper written just before the start may be new; other new files 
     assert.throws(() => start({ cwd: other, sessionId: 's2' }), /uncommitted changes \(src\/half-done\.js\)/)
   } finally {
     remove(other)
+  }
+})
+
+test('hidden checks written inside the tree move into the loop and leave the tree', () => {
+  // In a sandbox the examiner may write only inside the working tree.
+  const dir = makeRepo({})
+  try {
+    writeFiles(dir, {
+      'score.mjs': "console.log('score: 0 / 1')\n",
+      '.localix-loop-holdout/run.mjs': "console.log('score: 0 / 1')\n",
+      '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'node score.mjs' }, protect: ['score.mjs'] }),
+    })
+    const { loop } = start({ cwd: dir, sessionId: 's1', holdoutDir: '.localix-loop-holdout' })
+    assert.equal(loop.state.status, 'active')
+    assert.equal(existsSync(join(dir, '.localix-loop-holdout')), false)
+    assert.equal(existsSync(join(loop.paths.holdout, 'run.mjs')), true)
+  } finally {
+    remove(dir)
   }
 })

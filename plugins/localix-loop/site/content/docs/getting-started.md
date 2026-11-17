@@ -21,7 +21,11 @@ In a git repository with a clean working tree, tell it the goal:
 /localix-loop:start make the login test suite pass
 ```
 
-Claude finds or writes the scorekeeper, the command that measures the goal, shows you the baseline score and a `.localix-loop.json`, and starts once you agree. From then on it works toward the goal, and after every turn the loop runs the scorekeeper itself. See [the definition](definition.md) for every field.
+Claude finds the scorekeeper, the command that measures the goal, shows you the baseline score and a `.localix-loop.json`, and starts once you agree. From then on it works toward the goal, and after every turn the loop runs the scorekeeper itself. See [the definition](definition.md) for every field.
+
+### A new project
+
+In an empty folder, run `git init` and give the goal, or point it at a spec. Nothing measures the goal yet, so the plugin's `examiner` subagent writes the scorekeeper before any code exists: tests from the goal, a score script, and hidden checks kept outside the working tree. It is a different agent from the one that writes the code, and it shows the tests fail first, so an exam that passes on nothing is caught before the loop starts.
 
 ## Watch it
 
