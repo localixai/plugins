@@ -1,7 +1,10 @@
 // Issues: numbering, validation, the status machine, the list's filters, sorting and pages,
 // permissions, comments, activity, stats and the CSV export.
 
-import { check, isError, ok, sleep } from './lib.mjs'
+import { STEP, check, isError, ok, sleep } from './lib.mjs'
+
+// The status path the tests walk, there and back: from step 1 on, review sits between doing and done.
+const PATH = STEP >= 1 ? ['todo', 'doing', 'review', 'done'] : ['todo', 'doing', 'done']
 
 export async function issues({ ann, bob, cat, users }, { web }) {
   const at = (path) => `/api/projects/${web.id}${path}`
@@ -37,14 +40,19 @@ export async function issues({ ann, bob, cat, users }, { web }) {
     ok(isError(await ann('GET', '/api/issues/WEB-999'), 404), 'unknown key')
     ok(isError(await cat('GET', `/api/issues/${bug.key}`), 404), 'a stranger')
   })
-  await check('issues: status moves todo, doing, done and back', async () => {
-    ok((await bob('PATCH', `/api/issues/${bug.key}`, { status: 'doing' })).json?.status === 'doing', 'to doing')
-    ok((await bob('PATCH', `/api/issues/${bug.key}`, { status: 'done' })).json?.status === 'done', 'to done')
-    ok((await bob('PATCH', `/api/issues/${bug.key}`, { status: 'doing' })).json?.status === 'doing', 'back to doing')
-    ok((await bob('PATCH', `/api/issues/${bug.key}`, { status: 'todo' })).json?.status === 'todo', 'back to todo')
+  await check(`issues: status moves ${PATH.join(', ')} and back`, async () => {
+    for (const status of [...PATH.slice(1), ...PATH.slice(0, -1).reverse()]) {
+      ok((await bob('PATCH', `/api/issues/${bug.key}`, { status })).json?.status === status, `to ${status}`)
+    }
   })
   await check('issues: a move that skips a step is 409', async () => {
     ok(isError(await ann('PATCH', `/api/issues/${first.key}`, { status: 'done' }), 409), 'todo to done')
+    if (STEP >= 1) {
+      ok(isError(await ann('PATCH', `/api/issues/${first.key}`, { status: 'review' }), 409), 'todo to review')
+      await ann('PATCH', `/api/issues/${first.key}`, { status: 'doing' })
+      ok(isError(await ann('PATCH', `/api/issues/${first.key}`, { status: 'done' }), 409), 'doing to done')
+      await ann('PATCH', `/api/issues/${first.key}`, { status: 'todo' })
+    }
     ok(isError(await ann('PATCH', `/api/issues/${first.key}`, { status: 'closed' }), 400), 'an unknown status is 400')
   })
   await check('issues: PATCH changes fields and updatedAt', async () => {
@@ -131,7 +139,9 @@ export async function comments({ ann, bob, cat, users }, { bug, at }) {
     const types = list.map((e) => e.type)
     ok(types[0] === 'created', `first is ${types[0]}`)
     const moves = list.filter((e) => e.type === 'status').map((e) => `${e.from}>${e.to}`)
-    ok(moves.join() === 'todo>doing,doing>done,done>doing,doing>todo', moves.join())
+    const walk = [...PATH.slice(1), ...PATH.slice(0, -1).reverse()]
+    const expected = walk.map((to, i) => `${i === 0 ? 'todo' : walk[i - 1]}>${to}`).join()
+    ok(moves.join() === expected, `${moves.join()} instead of ${expected}`)
     ok(list.some((e) => e.type === 'assigned' && e.to === null) && types.filter((t) => t === 'commented').length === 2, types.join())
     ok(list.every((e) => typeof e.userId === 'string' && !Number.isNaN(Date.parse(e.at))), 'userId or at missing')
   })
@@ -139,7 +149,7 @@ export async function comments({ ann, bob, cat, users }, { bug, at }) {
     const issues = ((await ann('GET', at('/issues?limit=100'))).json?.items) ?? []
     const r = (await ann('GET', at('/stats'))).json
     const count = (f) => issues.filter(f).length
-    ok(r?.todo === count((i) => i.status === 'todo') && r.doing === count((i) => i.status === 'doing') && r.done === count((i) => i.status === 'done'), JSON.stringify(r))
+    ok(PATH.every((status) => r?.[status] === count((i) => i.status === status)), JSON.stringify(r))
     ok(r.byPriority?.high === count((i) => i.priority === 'high') && r.byPriority.low === count((i) => i.priority === 'low'), JSON.stringify(r?.byPriority))
   })
   await check('export: CSV with a header, in number order, quoted where needed', async () => {
@@ -147,8 +157,8 @@ export async function comments({ ann, bob, cat, users }, { bug, at }) {
     const r = await ann('GET', at('/export.csv'))
     ok(r.status === 200 && r.type.includes('text/csv'), `status ${r.status} ${r.type}`)
     const lines = r.text.trim().split(/\r?\n/)
-    ok(lines[0] === 'key,title,status,priority,assignee,labels', lines[0])
+    ok(lines[0] === `key,title,status,priority,assignee,labels${STEP >= 2 ? ',due' : ''}`, lines[0])
     ok(lines[1].startsWith('WEB-1,Fix the site header,todo,low,,ui'), lines[1])
-    ok(lines.at(-1).includes('"Quote ""this"", please"') && lines.at(-1).includes('bob@example.com') && lines.at(-1).endsWith('a;b'), lines.at(-1))
+    ok(lines.at(-1).includes('"Quote ""this"", please"') && lines.at(-1).includes('bob@example.com') && lines.at(-1).endsWith(STEP >= 2 ? 'a;b,' : 'a;b'), lines.at(-1))
   })
 }

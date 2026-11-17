@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Repackaged around quality.** "Done" means proven; the README and the site say what that
+  guarantees and why a run that checks every step is worth more than one that is cheaper. The
+  speed and cost bench (its tasks, results and charts) is gone, with its tasks; the history keeps
+  them.
+- **The quality bench** (`bench/src/chain.mjs`): one project built from an empty folder and changed
+  five times, each approach in one session, with the bench's own acceptance test after every round
+  and what failed told back as a person would. It counts first-time right, rounds of corrections,
+  defects left, regressions and every "done" that was not. The acceptance was calibrated against a
+  reference implementation of each step first (`e2e/calibrate/tracker-reference-chain/`); a racy
+  logout check and a line of spec 5 were fixed on the way.
+- **Next goals in the same project.** `/localix-loop:start` in a project that ran a loop has the
+  examiner extend its scorekeeper: new cases for the new goal, a failing case first for a reported
+  bug, old cases kept and changed only where the goal changes them, each named.
+
 - Small units: when the score counts checks, the brief says to take one failing feature at a time,
   make it pass, save it with `check`, then the next, and never rewrite what passes; the examiner
   groups its tests by feature and its score script prints the failures by feature.

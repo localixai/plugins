@@ -4,6 +4,10 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 
+// The step of the change chain the app should be at (bench/src/chain.mjs): 0 is SPEC.md as it
+// started, n is e2e/fixtures/tracker-chain/spec-<n>.md. `STEP=n` or `--step=n`.
+export const STEP = Number(process.env.STEP ?? process.argv.find((arg) => arg.startsWith('--step='))?.slice(7) ?? 0)
+
 export const results = []
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -54,9 +58,10 @@ export function stopApp() {
 /** A client: one user's cookies. `raw` sends a body as it is. */
 export function client() {
   const jar = new Map()
-  return async function call(method, path, body, raw) {
+  return async function call(method, path, body, raw, extra = {}) {
     const headers = {}
     if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json'
+    Object.assign(headers, extra)
     if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
     const answer = await fetch(`${app.base}${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), redirect: 'manual' })
     for (const line of answer.headers.getSetCookie?.() ?? []) {

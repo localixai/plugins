@@ -35,6 +35,10 @@ While a loop runs, the status line shows the iteration in progress and the score
 
 The loop ends when the score reaches the target and the hidden checks pass, when the budget runs out, when the score stops moving for too long, or when you stop it. The working tree holds the best version: `git diff` shows the whole change, and you commit it yourself. The report is in `.git/localix-loop/loops/<id>/REPORT.md`.
 
+## The next goal
+
+Start the next loop the same way, with what you want next: a feature, a change to the spec, or a bug you found ("export breaks on titles with commas"). The examiner extends the project's scorekeeper rather than writing a new one: it adds cases for the new goal, for a bug first a case that shows it failing, and changes an old case only where the new goal changes that behaviour on purpose, naming each one. The loop starts with the new cases failing and the old ones passing, and keeps them passing: a new feature cannot quietly break an old one.
+
 ## A good scorekeeper
 
 It is objective, one command, fast enough to run every turn, prints a number, and is hard to fake. Counting passing tests, `score: 5 / 8`, gives the loop a gradient; a bare pass or fail does not. For a size or a time, print it and set `direction` to `lower`.

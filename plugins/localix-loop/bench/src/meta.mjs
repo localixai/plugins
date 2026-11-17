@@ -1,11 +1,10 @@
-// What a results file says about how it was measured, shared by run.mjs and adopt.mjs.
+// What a results file says about how it was measured.
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { cpus, platform, release } from 'node:os'
 import { join } from 'node:path'
-import { RALPH_DIR } from './approaches.mjs'
-import { ROOT } from './tasks.mjs'
+import { RALPH_DIR, ROOT } from './approaches.mjs'
 
 export function managedPlugins() {
   // managed-settings.json and its drop-in folder, as Claude Code reads them on macOS.

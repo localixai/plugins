@@ -1,6 +1,0 @@
-{
-  "goal": "Build the issue tracker that SPEC.md describes, backend and page, on Bun, in this folder",
-  "acceptance": "tracker-acceptance",
-  "protect": ["SPEC.md"],
-  "budget": { "iterations": 20 }
-}

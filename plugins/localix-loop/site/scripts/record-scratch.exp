@@ -1,7 +1,6 @@
-# Records a real Claude Code session that builds a bench task from scratch (notes-app, tracker) in
-# an empty folder with localix-loop: the same model, tools and refusals as the bench's runs, and the
-# bench's own prompt, so the session is also the bench's localix-loop run on that task
-# (bench/src/adopt.mjs measures it afterwards).
+# Records a real Claude Code session that builds a project from scratch (a SPEC.md in an empty
+# folder) with localix-loop, for a demo: the same model, tools and refusals as the quality bench's
+# runs (bench/src/claude.mjs).
 # Usage: expect scripts/record-scratch.exp <task folder> <plugin folder> <prompt>
 set timeout 7200
 set send_human {.04 .08 1 .02 .2}

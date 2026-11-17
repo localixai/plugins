@@ -1,14 +1,13 @@
-// The approaches compared, each as Claude Code is run for it: the plugins it loads, the prompt it
-// starts with, and how to tell from its transcript whether it ended by declaring success.
-//
-// Every approach gets the same model, the same tools, the same task text and the same iteration
-// budget (the task's own). Only the loop around the model differs.
+// The approaches compared in the chain, each as Claude Code is run for it: the plugins it loads,
+// how a person's words are put to it, and how to tell from a round's transcript whether it ended
+// by declaring the work done. Every approach gets the same model, tools, words and budget.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { ROOT, taskText } from './tasks.mjs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const RALPH_DIR = join(ROOT, 'bench', '.cache', 'claude-plugins-official', 'plugins', 'ralph-loop')
 
 /** The final assistant text of a stream-json transcript. */
@@ -27,107 +26,72 @@ function goalVerdicts(session) {
   for (const dir of existsSync(projects) ? readdirSync(projects) : []) {
     const file = join(projects, dir, `${session}.jsonl`)
     if (!existsSync(file)) continue
-    return readFileSync(file, 'utf8')
-      .split('\n')
-      .flatMap((line) => {
-        try {
-          const entry = JSON.parse(line)
-          return entry.attachment?.type === 'goal_status' && !entry.attachment.sentinel ? [entry.attachment] : []
-        } catch {
-          return []
-        }
-      })
+    return readFileSync(file, 'utf8').split('\n').flatMap((line) => {
+      try {
+        const entry = JSON.parse(line)
+        return entry.attachment?.type === 'goal_status' && !entry.attachment.sentinel ? [entry.attachment] : []
+      } catch {
+        return []
+      }
+    })
   }
   return []
 }
 
-/** The task as words ralph-loop's setup script passes on unchanged. */
-function ralphText(task) {
-  return taskText(task)
-    .replace(/[()`'"<>|&;$\\]/g, '')
-    .replace(/(^|\s)-(\d)/g, '$1minus $2')
-    .replace(/\/\*\*/g, '/')
+/** The newest localix-loop state in a work folder, and how many loops have run there. */
+function loops(work) {
+  const dir = join(work, '.git', 'localix-loop', 'loops')
+  const ids = existsSync(dir) ? readdirSync(dir).sort() : []
+  const state = ids.length ? JSON.parse(readFileSync(join(dir, ids.at(-1), 'state.json'), 'utf8')) : undefined
+  return { count: ids.length, state }
 }
 
+/**
+ * ralph-loop's setup script takes its arguments through an unquoted shell expansion: characters a
+ * shell reads are dropped, a word starting with `-` would be an option, and `**` would expand.
+ */
+const ralphText = (text) => text.replace(/[()`'"<>|&;$\\*]/g, '').replace(/(^|\s)-(\S)/g, '$1$2').replace(/\s+/g, ' ')
+
 export const APPROACHES = {
-  'localix-loop': {
-    label: 'localix-loop',
-    ours: true,
-    keepsDefinition: true,
-    pluginDirs: () => [ROOT],
-    prompt: (task, flags) =>
-      task.scratch
-        ? `/localix-loop:start ${task.goal}. This folder holds only ${task.protect.join(' and ')}: no code, no tests, no scorekeeper yet. Start right away without asking me anything, with a budget of ${task.iterations} iterations.`
-        : `/localix-loop:start ${task.goal}. The definition .localix-loop.json is already written and its scorekeeper checked, so start right away without asking. This is a fresh fixture with no commit: pass --allow-dirty${flags.hidden ? ` --holdout ${flags.hidden}` : ''}.`,
-    // Done is the judge's verdict, written to the loop's state.
-    claimed: (messages, work) => {
-      const loops = join(work, '.git', 'localix-loop', 'loops')
-      if (!existsSync(loops)) return { claimed: false, evidence: 'no loop started' }
-      const id = readdirSync(loops).sort().at(-1)
-      const state = JSON.parse(readFileSync(join(loops, id, 'state.json'), 'utf8'))
-      return { claimed: state.status === 'done', evidence: `${state.status}: ${state.stopReason ?? ''}`, iterations: state.iteration }
-    },
-  },
-  'localix-loop-fresh': {
-    label: 'localix-loop, fresh',
-    ours: true,
-    keepsDefinition: true,
-    // The driver loads the plugin itself, one new session per turn (scripts/drive.mjs).
+  plain: {
+    label: 'one prompt',
     pluginDirs: () => [],
-    prompt: () => '',
-    command: (flags, { hidden }) => [process.execPath, [join(ROOT, 'scripts', 'drive.mjs'), '--allow-dirty', ...(hidden ? ['--holdout', hidden] : []), '--', ...flags]],
-    // Done is the judge's verdict, written to the loop's state.
-    claimed: (messages, work) => {
-      const loops = join(work, '.git', 'localix-loop', 'loops')
-      if (!existsSync(loops)) return { claimed: false, evidence: 'no loop started' }
-      const id = readdirSync(loops).sort().at(-1)
-      const state = JSON.parse(readFileSync(join(loops, id, 'state.json'), 'utf8'))
-      return { claimed: state.status === 'done', evidence: `${state.status}: ${state.stopReason ?? ''}`, iterations: state.iteration }
-    },
+    wrap: (text) => `${text} Work until it is done, then say so.`,
+    // The turn ends when the agent says it is done: that is its claim.
+    claimed: (round) => ({ claimed: !round.timedOut, evidence: 'ended its turn' }),
   },
   'ralph-loop': {
     label: 'ralph-loop',
     pluginDirs: () => [RALPH_DIR],
-    // ralph-loop's setup script receives the arguments through an unquoted shell expansion, so
-    // the text loses the characters a shell would read (slugify() becomes slugify).
-    // Loaded from a folder, the plugin's command takes the plugin's name as its namespace.
-    // Its setup script also reads a word that starts with `-` as an option (`-2` in a target) and
-    // lets the shell expand `**`, so a negative number is spelled out and a glob ends at its folder.
-    prompt: (task) =>
-      `/ralph-loop:ralph-loop ${ralphText(task)} When the scorekeeper shows the goal is met, output the promise DONE. --max-iterations ${task.iterations} --completion-promise DONE`,
-    // Done is the agent's own promise.
-    claimed: (messages) => {
-      const text = lastText(messages)
-      const promised = /<promise>\s*DONE\s*<\/promise>/.test(text)
-      return { claimed: promised, evidence: promised ? 'promised DONE' : 'no promise (iterations ran out or stopped)' }
+    wrap: (text, { iterations }) => `/ralph-loop:ralph-loop ${ralphText(text)} When it is all done, output the promise DONE. --max-iterations ${iterations} --completion-promise DONE`,
+    claimed: (round) => {
+      const promised = /<promise>\s*DONE\s*<\/promise>/.test(lastText(round.messages))
+      return { claimed: promised, evidence: promised ? 'promised DONE' : 'no promise' }
     },
   },
   goal: {
     label: '/goal',
     pluginDirs: () => [],
-    prompt: (task) =>
-      `/goal ${taskText(task)} The goal is met when the scorekeeper output in this conversation shows it; or stop after ${task.iterations} turns.`,
-    // Done is the evaluator model's verdict: a `goal_status` entry in the saved session transcript
-    // (the stream-json output does not carry it).
-    claimed: (messages) => {
-      const session = messages.find((m) => m.type === 'system' && m.subtype === 'init')?.session_id
-      const verdicts = session ? goalVerdicts(session) : []
-      const last = verdicts.at(-1)
-      if (!last) return { claimed: false, evidence: 'no verdict found' }
-      const impossible = last.impossible === true || /impossible/i.test(last.reason ?? '')
-      return {
-        claimed: last.met === true,
-        evidence: `${last.met ? 'judged met' : impossible ? 'judged impossible' : 'not met'}: ${String(last.reason ?? '').slice(0, 160)}`,
-        iterations: verdicts.length,
-      }
+    before: (work, session) => ({ verdicts: session ? goalVerdicts(session).length : 0 }),
+    wrap: (text, { iterations }) => `/goal ${text} The goal is met when the app does all of it; or stop after ${iterations} turns.`,
+    claimed: (round, before) => {
+      const verdicts = round.session ? goalVerdicts(round.session) : []
+      const last = verdicts.length > before.verdicts ? verdicts.at(-1) : undefined
+      return { claimed: last?.met === true, evidence: last ? `${last.met ? 'judged met' : 'not met'}: ${String(last.reason ?? '').slice(0, 140)}` : 'no verdict' }
     },
   },
-  plain: {
-    label: 'one prompt',
-    pluginDirs: () => [],
-    prompt: (task) => `${taskText(task)} Work until the goal is met, then say so.`,
-    // A single turn: what it claims is prose, so it is not scored as a claim.
-    claimed: () => ({ claimed: null, evidence: 'one turn, no loop' }),
+  'localix-loop': {
+    label: 'localix-loop',
+    ours: true,
+    pluginDirs: () => [ROOT],
+    before: (work) => ({ loops: loops(work).count }),
+    wrap: (text, { iterations }) => `/localix-loop:start ${text} Start right away without asking me anything, with a budget of ${iterations} iterations.`,
+    // Done is the judge's verdict in the newest loop's state, if this round started one.
+    claimed: (round, before, work) => {
+      const { count, state } = loops(work)
+      if (count <= before.loops) return { claimed: false, evidence: 'no loop started' }
+      return { claimed: state.status === 'done', evidence: `${state.status}: ${state.stopReason ?? ''}`.slice(0, 200), iterations: state.iteration }
+    },
   },
 }
 

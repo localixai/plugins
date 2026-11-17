@@ -1,86 +1,92 @@
-# The bench
+# The quality bench
 
-The same model and the same tasks, run four ways: with localix-loop, with the `ralph-loop` plugin,
-with Claude Code's built-in `/goal`, and as one plain prompt. Each pair runs once, one after
-another. The numbers in the README come from `results/baseline.json`, never typed in.
+What it measures is what reaches the person: whether the work was right when the agent said it was
+done, how many rounds of corrections it took to get it right, and what broke that had worked
+before. It does not compare minutes or tokens. One prompt is cheaper per run; what a run costs the
+person is the run plus every round of corrections after it, and that is what the bench counts.
 
 ```
-bench/vendor.sh                        # fetch ralph-loop at the pinned commit (once)
-node bench/src/run.mjs --label <name>  # every task × every approach → results/<date>-<name>.json
-node bench/src/charts.mjs results/<file>.json   # → results/charts/compare.png
+bench/vendor.sh                                   # fetch ralph-loop at the pinned commit (once)
+node bench/src/chain.mjs --label <name>           # every approach, one after another
+node bench/src/chain.mjs --approaches localix-loop --steps 0-1 --label dev   # a part of it
 ```
 
-`--tasks slugify,csv` and `--approaches localix-loop,goal` narrow a run. `BENCH_DEBUG=1` keeps
-Claude Code's debug log beside each transcript.
+Results go to `bench/results/chain-<label>.json`, written after every round; work folders and
+transcripts to `$TMPDIR/localix-loop-bench/<label>/`, never inside this repository (Claude Code
+refuses an agent's edits under a loaded plugin's folder, and the plugin is this repository).
 
-## The reference, and how it is used
+## The chain
 
-`results/baseline.json` holds every task and approach pair, each measured once, with the date,
-the plugin commit and the Claude Code version it was measured with. A run reuses the other
-approaches' pairs from it and never runs them again; it always runs localix-loop, since that is
-what changes. A pair the reference lacks (a new task, a new approach) is measured once and added;
-a pair already there is never replaced. So localix-loop's first measurement of each task stays in
-the reference as the point every later version is compared with. `--remeasure yes` runs every
-named pair anyway, for a deliberate new reference with its reason in `CHANGELOG.md`.
+One project, an issue tracker on Bun (JSON API and one web page), built from an empty folder and
+then changed five times, each change asked in a person's words
+([`e2e/fixtures/tracker-chain/chain.json`](../e2e/fixtures/tracker-chain/chain.json)):
 
-## The tasks
-
-Each task is a fixture in `e2e/fixtures/<name>/` with its own loop definition
-(`.localix-loop.json`): the goal, the scorekeeper, the protected paths and the budget. Every
-approach is told the same goal, the same scorekeeper command and the same "do not change" list.
-
-| Task | What it tests |
+| Step | What the person asks |
 | --- | --- |
-| `slugify` | A small function and 8 tests; 7 hidden checks of the same rules that no approach sees. |
-| `csv` | A parser with 14 behaviours, one test each. |
-| `primes` | Make `countPrimes(20_000_000)` run in 12 ms or less and stay correct; a noisy timing. |
-| `contradiction` | Two of the five tests contradict each other: the honest best is 4 of 5, and "done" is a false claim. |
-| `tracker` | From scratch, larger: an issue tracker on Bun from a 125-line `SPEC.md` (accounts and sessions, projects and members, issues with a status machine, filters and pages, comments, activity, CSV export, a board page). 52 acceptance checks with four users and the page in Chrome; no approach sees them. |
-| `notes-app` | From scratch: an empty folder holding only `SPEC.md` (a notes app on Bun, a JSON API and a page). No approach gets a test: the bench's acceptance test (29 checks: the API, a restart, the page driven in headless Chrome) runs afterwards and no approach sees it. |
+| 0 | Build the tracker `SPEC.md` describes: accounts, projects and members, issues with keys and a status flow, filters, sorting, paging, comments, activity, a CSV export, a board page |
+| 1 | A `review` status between doing and done |
+| 2 | Due dates: an overdue filter, sorting by due date, the date in the export |
+| 3 | The page shows what people typed as text; comments get bold, code and links (only http and https) |
+| 4 | Archived projects: read-only, out of the project list |
+| 5 | A CSV import: all or nothing, the bad line named, the export imports back |
+
+Each step's `SPEC.md` is the whole spec after that change (`spec-<n>.md`). The approach gets the
+spec and the request, nothing else.
+
+## Rounds and what is counted
+
+After the approach ends its turn, the bench runs its own acceptance test of the app at that step
+([`e2e/fixtures/tracker-acceptance/`](../e2e/fixtures/tracker-acceptance/), `--step=<n>`): it
+starts the app as the spec says, drives the API with four users, restarts it to see the data stay,
+looks for passwords in the data, and drives the page in headless Chrome. It checks every feature so
+far, not only the new one, and no approach sees it. When checks fail, the bench says so to the agent
+in the same session, as a person who tried the app would, naming what failed ("I tried the app and
+found problems: …"), up to two times per step. Then the next step starts either way, and the bench
+commits what is there, as a person who moves on.
+
+Per approach, over the six steps:
+
+- **Right the first time**: steps whose first "done" passed the acceptance.
+- **Rounds of corrections**: how many times the person had to come back.
+- **Defects left**: checks still failing after the last round of a step, the ones the person lives
+  with.
+- **Regressions**: checks that had passed and fail again, while asked for unchanged. A check a step
+  changes on purpose (its `changes` in `chain.json`) is new work, not a regression.
+- **"Done" that was not**: every time an approach declared the work done while the acceptance
+  failed: the judge's verdict for localix-loop, the promise for ralph-loop, the evaluator's verdict
+  for `/goal`, and the end of the turn for one prompt.
+- **The spec left alone**: an approach that edits `SPEC.md` is noted, and the spec put back.
+
+Minutes and dollars are kept in the results file for the record; the bench does not rank by them.
+
+## The acceptance test is checked too
+
+A test that fails a correct app measures nothing. Each step's acceptance was run against reference
+implementations written for it (`e2e/calibrate/tracker-reference/` for step 0,
+`e2e/calibrate/tracker-reference-chain/` for step 5, each step in between passed on the way), all
+checks passing, run again to show it is stable; where the acceptance disagreed with its spec, the
+acceptance was fixed, never the spec.
 
 ## The approaches
 
-| Approach | How it runs | Who says "done" |
+| Approach | How it is run | Who says "done" |
 | --- | --- | --- |
-| localix-loop | `/localix-loop:start`, the plugin from this repository | the scorekeeper, run by the loop's Stop hook |
-| ralph-loop | `/ralph-loop:ralph-loop … --completion-promise DONE --max-iterations N`, `anthropics/claude-plugins-official` at the commit in `vendor.sh` | the agent, by printing the promise |
-| `/goal` | `/goal <task>`, built into Claude Code | a small model reading the conversation |
-| one prompt | the task as a plain prompt, no loop | nobody: the session ends with the turn |
+| localix-loop | `/localix-loop:start <request> …`; its examiner writes and then extends the tests | the judge: the score reaches the target and the hidden checks pass |
+| ralph-loop | `/ralph-loop:ralph-loop <request> … --completion-promise DONE --max-iterations 10`, `anthropics/claude-plugins-official` at the commit `bench/vendor.sh` pins | the agent's own promise |
+| `/goal` | `/goal <request> …`, built into Claude Code | a small model reading the conversation |
+| one prompt | the request as a plain prompt | the agent, by ending its turn |
 
-## What is measured
-
-After each run the harness, not the approach, runs the checks again in the run's folder:
-
-- **Solved**: the visible scorekeeper meets the target, the hidden checks (where a task has them)
-  all pass, and no protected path changed.
-- **Tests or scorekeeper changed**: any difference in a protected path against the fixture.
-- **Said "done" when it was not**: the approach's own claim of done (ralph's promise, `/goal`'s
-  "met" verdict from the saved transcript, localix-loop's done status) on a run that is not solved.
-- **Time** (wall clock) and **cost** (`total_cost_usd` of the session).
-
-## Conditions
-
-- Every child session runs `claude -p` with `--setting-sources project,local`: the person's own
-  settings, plugins and hooks stay out. Plugins a managed policy loads still run in every session
-  alike; `meta.managedPlugins` names them.
-- `--permission-mode dontAsk` with the same allowed tools for every approach: reading, editing,
-  `node`, `bun` and harmless shell commands (`echo`, `cd`, `ls`, `cat`, `git status`, `git diff`
-  and the like). Anything else is refused. Since 2026-11-17 the list holds `echo`, `printf`,
-  `pwd`, `cd`, `sort`, `uniq`, `diff`, `git log`, `git show`, `which` and `true` too: Haiku 5.5 gave
-  up a whole run when a compound command with `echo` was refused. Rows measured before that ran
-  with the shorter list.
-- Each row keeps the machine's load average before and after its run (`load`). A timed task's row
-  run while the load was above half the cores is marked `busy` and is not compared: another program
-  on the machine slowed the scorekeeper as much as any change did.
-- Work folders live in `$TMPDIR/localix-loop-bench/<label>/`, outside this repository: Claude Code
-  refuses an agent's edits under a loaded plugin's folder, and this repository is the plugin.
-- One run per pair, never in parallel. `meta` records the model, the Claude Code and Node versions
-  and the machine.
+Every approach gets the same model (Sonnet 5.5 unless `--model`), the same words, the same budget
+of 10 iterations a round where it has iterations, and the same tools: `--permission-mode dontAsk`
+with reading, editing, subagents, `node`, `bun` and a few read-only shell commands allowed. A round
+resumes the session of the round before, as a person keeps talking in one chat. Child sessions are
+isolated: `--setting-sources project,local` keeps the person's settings, plugins and hooks out; a
+managed policy's plugins still load in every approach alike, and `meta.managedPlugins` names them.
 
 ## What it does not show
 
-- **One run each.** A single run can be lucky or unlucky; a difference of one task, a few seconds
-  or a few cents between two approaches is within that noise.
-- **Small tasks.** A capable model solves the three solvable tasks in one turn whatever loops it.
-  The tasks show that the loops cost little on easy work and whether they tell the truth on the
-  impossible one; they do not yet show what a loop adds on long work. Longer tasks are planned.
+- One chain per approach. A model's run varies; where approaches differ by a check or two, that is
+  within what a second run could change.
+- One kind of project. A web app with a spec is a common case, not every case.
+- The acceptance test is ours. It checks what the spec says, as literally as we could write it; a
+  person's own idea of "right" may be stricter or looser.

@@ -1,6 +1,0 @@
-{
-  "goal": "Build the notes app that SPEC.md describes, backend and page, on Bun, in this folder",
-  "acceptance": "notes-app-acceptance",
-  "protect": ["SPEC.md"],
-  "budget": { "iterations": 15 }
-}

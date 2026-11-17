@@ -18,22 +18,19 @@
    waits, adds read pauses at the verdicts and the chapters, and changes nothing on screen.
 5. Search the cast for a home path or an address before committing it.
 
-## A task from scratch, recorded as a bench run
+## A project from scratch
 
-`scripts/record-scratch.exp` records a session that builds a from-scratch bench task (`notes-app`,
-`tracker`) in an empty folder. It uses the bench's model, tools, refusals and prompt, so the
-recording is also the bench's localix-loop run on that task:
+`scripts/record-scratch.exp` records a session that builds a project from a `SPEC.md` in an empty
+folder (the quality bench's tracker, for one), with the bench's model, tools and refusals:
 
-1. Copy the task's `SPEC.md` into an empty folder outside this repository, `git init` and commit
-   it; copy the plugin to a neutral folder as above. No other session may run in that folder.
-2. Record, with Claude Code's session variables unset (the prompt is the bench's,
-   `APPROACHES['localix-loop'].prompt(loadTask('<task>'), {})`):
+1. Copy the `SPEC.md` into an empty folder outside this repository, `git init` and commit it; copy
+   the plugin to a neutral folder as above. No other session may run in that folder.
+2. Record, with Claude Code's session variables unset:
 
    ```sh
    asciinema rec --headless --window-size 110x36 --overwrite \
      -c "expect scripts/record-scratch.exp <task folder> <plugin folder> '<prompt>'" <task>.raw.cast
    ```
 
-3. Measure it: `node ../bench/src/adopt.mjs --task <task> --approach localix-loop --work <task
-   folder> --seconds <wall time> --label <label>`. The cost is Claude Code's own `cost-state` total
-   of the session, its subagents included.
+   The prompt is what a person would type, for example
+   `/localix-loop:start Build the issue tracker that SPEC.md describes, backend and page, on Bun, in this empty folder. Start right away without asking me anything, with a budget of 10 iterations.`

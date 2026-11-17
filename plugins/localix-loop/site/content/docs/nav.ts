@@ -7,7 +7,7 @@ const docs: DocsConfig = {
   index: {
     title: 'localix-loop docs',
     description:
-      'Install localix-loop, define a goal and a scorekeeper, and let the loop keep only what improves the score.',
+      'Install localix-loop, give it a goal, and get a done that is proven: checked by the loop with tests the agent cannot edit.',
   },
   groups: [
     {
@@ -17,13 +17,13 @@ const docs: DocsConfig = {
     },
     {
       title: 'Inside',
-      blurb: 'The judge, the guard, the hidden checks, the designs in parallel.',
+      blurb: 'The judge, the guard, the examiner, the hidden checks.',
       pages: ['how-it-works', 'commands'],
     },
     {
       title: 'Measured',
-      blurb: 'Four ways on the same tasks, and what it does not do.',
-      pages: ['bench', 'limits'],
+      blurb: 'Quality, not minutes: what reaches you, and what it does not do.',
+      pages: ['quality', 'limits'],
     },
   ],
   unlisted: {},

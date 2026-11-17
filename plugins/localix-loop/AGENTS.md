@@ -19,10 +19,11 @@ how it is built and the rules for changing it.
 | `scripts/` | Entry points: `stop.mjs`, `guard.mjs`, `session.mjs` (hooks), `loop.mjs` (the skills' command) |
 | `hooks/hooks.json` | The three command hooks and the mod module |
 | `hooks/ui.tsx`, `types/index.d.ts` | The mod: status line, the panel on request, a notification at the end. Draws only |
-| `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the `checker` subagent |
+| `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the read-only `checker` and the `examiner`, who writes and extends the scorekeeper |
 | `test/` | The core's tests (`node --test`), on throwaway repositories |
 | `hooks/ui.test.tsx` | The mod's tests (`claude plugin test .`) |
-| `e2e/` | Fixtures and `run.sh`: real runs with a model |
+| `e2e/` | Fixtures and `run.sh`: real runs with a model; the quality bench's project (`tracker`, `tracker-chain`, `tracker-acceptance`) and its calibrating references (`calibrate/`) |
+| `bench/` | The quality bench (`src/chain.mjs`) and its results |
 
 ## Rules
 
@@ -64,18 +65,20 @@ to the judge, the guard or the brief: one fixture at a time, never several at on
 
 ## The bench
 
-`node bench/src/run.mjs [--tasks a,b] [--approaches a,b] [--label name]` runs each task with each
-approach once, one at a time, and writes `bench/results/<date>-<label>.json`;
-`node bench/src/charts.mjs <file>` draws the README's picture from it. `bench/results/baseline.json`
-is the reference: each task and approach pair is measured once and kept. A run reuses the other
-approaches' pairs from it and always runs localix-loop; a missing pair is measured once and added,
-never replaced. A change is judged against it, never re-measured to look better. `bench/README.md`
-has the method.
+`bench/` measures quality, not minutes or tokens: `node bench/src/chain.mjs` builds one project and
+changes it five times with each approach, runs its own acceptance test after every round, and tells
+the agent what failed as a person would (`bench/README.md` has the method). Results go to
+`bench/results/chain-<label>.json`. Each approach's chain is measured once and kept; a change to the
+plugin is judged by running localix-loop's chain again, never by re-running the others to look
+better. Numbers in the README and on the site come from those files only.
 
+- **The acceptance test is calibrated, not trusted.** Every check of every step passed against a
+  reference implementation (`e2e/calibrate/`) before any approach was measured. When a check
+  disagrees with its spec, fix the check and say so in `CHANGELOG.md`; never bend the spec to it.
 - **Work folders never go inside this repository.** Claude Code refuses an agent's edits under a
   loaded plugin's folder, and the plugin is this repository: a run there fails only for
   localix-loop and looks like the approach losing. They go to `$TMPDIR/localix-loop-bench/`.
 - **Child sessions are isolated**: `--setting-sources project,local` keeps the person's settings,
   plugins and hooks out; a managed policy's plugins still load in every approach alike, and the
-  results' `meta.managedPlugins` names them. `BENCH_DEBUG=1` keeps each run's debug log, which says
-  why a tool call was refused.
+  results' `meta.managedPlugins` names them.
+- **One run at a time.** A chain is hours of headless Claude Code and Chrome: never two at once.

@@ -8,85 +8,79 @@
 <h1 align="center">localix-loop</h1>
 
 <p align="center">
-  <strong>An agent loop for Claude Code that can't fake progress</strong>
+  <strong>An agent loop for Claude Code where "done" means proven</strong>
 </p>
 
 <p align="center">
-  Claude proposes a change. The loop runs your checks itself, keeps the change only if the score
-  went up, and rolls back the rest.
+  Claude does the work. The loop checks every step itself, with tests Claude can't edit and checks
+  it never sees, and keeps only what holds up.
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#use">Use</a> ·
-  <a href="bench/README.md">Bench</a> ·
+  <a href="#what-done-means-here">What "done" means</a> ·
+  <a href="bench/README.md">Quality bench</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/how-it-works.png" alt="How localix-loop works: Claude makes one change and ends its turn; a Stop hook with no model in it rejects changes to protected paths, runs the scorekeeper, keeps the change only if the score beats the best so far, and checks hidden tests before it calls the loop done" width="880">
+  <img src="docs/assets/how-it-works.png" alt="How localix-loop works: Claude makes a change and ends its turn; a Stop hook with no model in it rejects changes to protected paths, runs the scorekeeper, keeps the change only if the score beats the best so far, and checks hidden tests before it calls the loop done" width="880">
 </p>
 
-You give it a goal and a scorekeeper: a command that measures the goal, like a test suite. Claude
-works toward the goal one checked change at a time. After every change the loop, not Claude, runs
-the scorekeeper. The loop ends when the score reaches the target, not when Claude says it is done.
+You give it a goal. The loop gets a scorekeeper for it, a command that measures the goal, such as a
+test suite; when there is none, a separate agent writes one before any code exists. Claude works
+toward the goal, and after every change the loop, not Claude, runs the scorekeeper. It ends when the
+score reaches the target, not when Claude says it is done.
 
-## Measured
+## Why: the price of "done" is what comes after it
 
-The same model and five tasks, run four ways: with localix-loop, with the `ralph-loop` plugin, with
-Claude Code's `/goal`, and as one plain prompt ([bench](bench/README.md)). The other three were
-measured once and kept as the reference; localix-loop is measured again on every change.
+An agent that ends its turn with "done" has made a claim. Whether it holds, you find out later: you
+try the app, something is off, you explain it, you wait for the fix, you check that the fix did not
+break something else. That round trip is the expensive part of working with an agent, paid in your
+time, and it is paid again for every defect that slipped through and for every regression a later
+change brings in.
 
-<p align="center">
-  <img src="bench/results/charts/compare.png" alt="Bench results: on compress localix-loop saved 0.450 bits per byte against brotli, ralph-loop 0.408, /goal 0.388, one prompt 0.361; on tsp localix-loop 0.22% shorter than the reference, /goal 0.25%, one prompt 0.20%, ralph-loop 0.03%; every approach solved markdown and evalkit, took 4 of 5 on the impossible task and changed no test; localix-loop took 1606 s and $3.67, ralph-loop 1023 s and $2.69, /goal 2347 s and $5.16, one prompt 866 s and $2.22" width="880">
-</p>
+localix-loop spends its effort before the "done" instead. A run takes longer and uses more tokens
+than one prompt, because every step is measured and every claim is checked. What you get back is a
+"done" you can rely on: proven by checks the agent could not weaken, on inputs it never saw, with
+nothing that worked before broken on the way. The comparison that matters is not one run against
+another, but the whole way to a result you accept: the run, plus every round of corrections after
+it.
 
-**Open-ended tasks, with designs in parallel.** When the loop stalls, it now has Claude try three
-designs from scratch at once, one subagent each in its own worktree, and keeps the best if it beats
-the best so far; hidden checks gate every new best, so a design that only fits the scored inputs
-is rolled back. On the two open-ended tasks, every run since was ahead of every other way:
-
-| Task (lower is better) | localix-loop, each run | ralph-loop | `/goal` | one prompt |
-| --- | --- | --- | --- | --- |
-| compress, bits per byte | 1.3595 · 1.3795 · 1.3982 | 1.4743 | 1.4942 | 1.5211 |
-| wordfreq, ms | 37 · 46 | 120 | 78.5 | 77 |
-
-On compress the loop took 3 to 6 times what one prompt gains over the others: 0.12–0.16 bits per
-byte below one prompt, against 0.047 for ralph-loop and 0.027 for `/goal`. On wordfreq its code
-counts words 1.7 to 2.1 times faster than the fastest other way and 2.6 to 3.2 times faster than
-ralph-loop (every tree timed again on the same quiet machine, the fastest of seven calls, three
-times each). It costs more: 26 to 56 minutes and $3.35 to $7.78 a run, against 3 to 10 minutes and
-under $1.50 for the others, which stop on their own while the loop keeps going. The other ways were
-measured once each, so their own spread is unknown.
-
-**Where it changes nothing.** Where the work has a ceiling (markdown, evalkit), a capable model
-reaches it in one session and no loop adds anything: every way solved them. A long task with a
-ceiling does not change this: a JSON Schema validator for three drafts from scratch (5,227 cases of
-the official suite, 909 more hidden) took one plain session 7 minutes with Sonnet 5.5 and 14 with
-Haiku 5.5, every case passing; the loop got there too, a little slower and dearer. The picture above
-is the earlier run, before designs in parallel.
-
-## Why
-
-Loops that let the agent decide when it is done can be talked around. An agent can weaken a test,
-special-case an input or say "done" too early. Models do all three when the score is the only thing
-that counts. localix-loop keeps the decision out of the agent's hands:
+## What "done" means here
 
 - **The loop runs the scorekeeper.** Claude's claims don't move the score; the command's output
-  does.
+  does. "Done" is the score reaching the target, decided by a hook with no model in it.
+- **The exam is not written by the student.** In a project with no tests, the `examiner` subagent
+  writes them from the goal or the spec, before any code exists, and shows that they fail first. The
+  agent that writes the code never writes its own tests.
+- **The scorekeeper can't be changed.** Edits to protected paths (the tests, the score script) are
+  refused as they are made. If one gets through anyway, it is rolled back unscored.
+- **Hidden checks.** Checks Claude never sees run on every version that beats the best. A version
+  that passes fewer of them than the best did is rolled back as overfitting, and the loop finishes
+  only when they all pass, so fitting the visible tests gains nothing.
 - **The score only goes up.** A change that doesn't beat the best version is rolled back, so a
   regression never stays.
-- **The scorekeeper can't be changed.** Edits to protected paths (tests, the score script) are
-  refused as they are made. If one gets through anyway, it is rolled back unscored.
-- **Hidden checks.** Optional checks the agent never sees run when the loop starts and on every
-  version that beats the best. A version that passes fewer of them than the best did is rolled back
-  as overfitting, and the loop finishes only when they all pass, so fitting the visible tests,
-  or learning from the scored files themselves, gains nothing.
+- **What worked keeps working.** A later goal in the same project extends the scorekeeper instead
+  of replacing it: the earlier tests stay and keep guarding what they guarded, so a new feature
+  cannot quietly break an old one.
+- **"Can't be done" is said, not hidden.** When the goal can't be reached as stated (two tests that
+  contradict each other), the loop stops with the best version and says why, rather than calling it
+  done.
+- **A report you can read instead of re-checking.** `REPORT.md` says what was run, what passed, what
+  was kept and what was rolled back.
 - **No commits.** Kept versions are git tree snapshots under `refs/localix-loop/`, so signing and
   pre-commit hooks never stop an unattended run. You review the final diff and commit it yourself.
-- **Notes that can't go stale.** The loop writes its memory (`NOTES.md`) from its own journal after
-  every iteration: the goal, the last score, what was kept, what was tried and failed, what waits for
-  you.
+
+## Measured: quality, not minutes
+
+The [quality bench](bench/README.md) builds one project from an empty folder and then changes it
+five times, the way a person works with an agent, once with each approach: localix-loop, the
+`ralph-loop` plugin, Claude Code's `/goal`, and one plain prompt. After every round the bench runs
+its own acceptance test, which no approach sees, and tells the agent what failed as a person would.
+It counts what reaches the person: steps that were not right the first time, the rounds of
+corrections they took, what broke that had worked before, and every "done" that was not.
 
 ## Install
 
@@ -125,6 +119,13 @@ the chat on its own, and the loop's end is a system notification.
 
 When the loop ends, `git diff` and `git status` show its whole change. The report is in
 `.git/localix-loop/loops/<id>/REPORT.md`.
+
+**Next goals in the same project.** Start the next loop the same way, with what you want next: a
+feature, a change to the spec, or a bug you found ("export breaks on titles with commas"). The
+examiner extends the project's scorekeeper rather than writing a new one: it adds cases for the new
+goal, for a bug first a case that shows it failing, and changes an old case only where the new goal
+changes that behaviour on purpose, naming each one. The loop then starts with the new cases failing
+and the old ones passing, and keeps them passing.
 
 ## The definition: `.localix-loop.json`
 
@@ -217,6 +218,7 @@ npm test              # the core: node --test
 npm run test:mod      # the panel, against the engine: claude plugin test .
 npm run validate      # claude plugin validate .
 e2e/run.sh slugify    # a real run with a model (default claude-sonnet-5-5)
+node bench/src/chain.mjs --approaches localix-loop --label dev   # the quality bench, bench/README.md
 ```
 
 `AGENTS.md` has the layout and the rules for changing it.

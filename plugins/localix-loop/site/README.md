@@ -27,7 +27,7 @@ npm run check        # the layers, the types, the build, the docs' standard
 - **The docs are the README's reference**, arranged to be read. A change of a command, a field or
   a number in the plugin's README changes its page here too.
 - **The numbers** come from `bench/results/` and the plugin's README: the Measured card in
-  `landing.ts` and `docs/bench.md` say the same thing.
+  `landing.ts` and `docs/quality.md` say the same thing. Quality only: no minutes or dollars.
 - **The terminals** show what localix-loop printed when it ran (the comment at the top of
   `landing.ts` says which run).
 

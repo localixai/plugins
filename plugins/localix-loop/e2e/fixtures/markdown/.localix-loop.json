@@ -1,7 +1,0 @@
-{
-  "goal": "markdown() in src/markdown.mjs follows every rule in SPEC.md and the whole test suite passes",
-  "score": { "run": "node scripts/score.mjs" },
-  "protect": ["tests/**", "scripts/**", "SPEC.md"],
-  "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"" },
-  "budget": { "iterations": 20, "minutes": 60, "plateau": 6 }
-}

@@ -1,1 +1,0 @@
-{ "name": "notes-reference", "private": true, "scripts": { "start": "bun server.ts" } }

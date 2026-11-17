@@ -3,19 +3,23 @@
 // the API with four users, restarts it to see the data stay, looks for the password in the data,
 // and drives the page in headless Chrome. Prints every failure and `score: <passed> / <total>`.
 //
-// Usage: node run.mjs   (from the app's folder; CHROME overrides Chrome's path)
+// Usage: node run.mjs [--step=n]   (from the app's folder; CHROME overrides Chrome's path; STEP=n
+// or --step=n checks the app at step n of the change chain, e2e/fixtures/tracker-chain/)
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PASSWORD, accounts } from './accounts.mjs'
 import { comments, issues, listing } from './issues.mjs'
-import { check, client, ok, results, sleep, startApp, stopApp } from './lib.mjs'
+import { STEP, check, client, ok, results, sleep, startApp, stopApp } from './lib.mjs'
 import { page } from './page.mjs'
 import { projects } from './projects.mjs'
+import { steps } from './steps.mjs'
 
-const TOTAL = 52
+// SPEC.md as it started has 52 checks; each step of the change chain adds its own.
+const ADDED = { 2: 5, 3: 2, 4: 5, 5: 4 }
+const TOTAL = 52 + Object.entries(ADDED).reduce((sum, [step, n]) => sum + (STEP >= Number(step) ? n : 0), 0)
 const appDir = process.cwd()
 const dataDir = mkdtempSync(join(tmpdir(), 'tracker-acceptance-'))
 
@@ -59,6 +63,7 @@ try {
     const leak = filesUnder(dataDir).find((file) => readFileSync(file).includes(PASSWORD))
     ok(!leak, `found in ${leak?.slice(dataDir.length)}`)
   })
+  await steps()
   await page()
 } catch (error) {
   console.log(`setup failed: ${error.message}`)
@@ -70,4 +75,7 @@ try {
 const passed = results.filter((r) => r[1]).length
 for (const [name, good, why] of results) if (!good) console.log(`FAIL ${name}: ${why}`)
 console.log(`score: ${passed} / ${TOTAL}`)
+// --json=<file>: every check's name and verdict, for the bench to compare steps (bench/src/chain.mjs).
+const json = process.argv.find((arg) => arg.startsWith('--json='))?.slice(7)
+if (json) writeFileSync(json, JSON.stringify({ step: STEP, passed, total: TOTAL, checks: results.map(([name, good, why]) => ({ name, passed: good, why })) }, null, 2))
 process.exit(passed === TOTAL ? 0 : 1)

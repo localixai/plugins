@@ -1,14 +1,14 @@
 # Limits
 
-What localix-loop does not do, and when it is not worth its cost.
+What localix-loop does not do, and what it costs.
 
-## Work with a ceiling
+## It takes longer per run
 
-When done is every test passing and the model can get there in one session, a loop adds nothing to the result: on the bench every way passed every task with a ceiling. What it adds there is that done means the score says so, protected tests stay as they were, and hidden checks pass.
+Every step is measured and every claim checked, and in a new project the examiner writes the tests before any code: a run takes longer and uses more tokens than one prompt doing the same work. What it saves is what comes after a run, the rounds of trying the result, finding what is off and asking for a fix. When a task is small enough that one prompt is reliably right the first time, there is little to save. Set the budget in the definition: iterations, minutes and turns without progress.
 
-## Cost
+## It proves what the scorekeeper checks
 
-A loop keeps going where a session would stop, and that costs: on the bench's open-ended tasks a run took 26 to 56 minutes and $3.35 to $7.78, four to eight times what the other ways spent. Set the budget in the definition: iterations, minutes and turns without progress.
+A done is proven against the scorekeeper and the hidden checks, not against everything you might want. Behaviour nobody wrote a case for is not guaranteed by the loop. The examiner covers what the goal and the spec say; a spec that leaves something out leaves it out of the exam too.
 
 ## The scorekeeper decides
 

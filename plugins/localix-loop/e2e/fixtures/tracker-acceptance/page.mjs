@@ -2,7 +2,8 @@
 // the filter, sign out. Only the selectors SPEC.md names are used.
 
 import { openPage } from './chrome.mjs'
-import { app, check, ok, sleep } from './lib.mjs'
+import { STEP, app, check, ok, sleep } from './lib.mjs'
+import { safeText } from './page-safe.mjs'
 
 export async function page() {
   const p = await openPage()
@@ -42,8 +43,9 @@ export async function page() {
       ok(await submit('#new-project'), 'no #new-project form')
       await until('the project selected', async () => (await js(`(() => { const s = document.querySelector('#project'); return s ? s.options[s.selectedIndex]?.textContent ?? '' : '' })()`)).includes('Garden'))
     })
-    await check('page: the board has its three columns', async () => {
-      for (const status of ['todo', 'doing', 'done']) ok(await js(`!!document.querySelector('[data-status="${status}"]')`), `no ${status} column`)
+    const columns = STEP >= 1 ? ['todo', 'doing', 'review', 'done'] : ['todo', 'doing', 'done']
+    await check(`page: the board has its ${columns.length} columns`, async () => {
+      for (const status of columns) ok(await js(`!!document.querySelector('[data-status="${status}"]')`), `no ${status} column`)
     })
     await check('page: a new issue lands in todo', async () => {
       ok(await type('#issue-title', 'Plant tomatoes'), 'no #issue-title')
@@ -51,15 +53,16 @@ export async function page() {
       await until('GRD-1 in todo', async () => (await column('GRD-1')) === 'todo')
       ok((await js(`document.querySelector('[data-issue-key="GRD-1"] .issue-title')?.textContent ?? ''`)).includes('Plant tomatoes'), 'no .issue-title')
     })
-    await check('page: move-next goes to doing, then done', async () => {
-      ok(await click('[data-issue-key="GRD-1"] .move-next'), 'no .move-next')
-      await until('in doing', async () => (await column('GRD-1')) === 'doing')
-      await click('[data-issue-key="GRD-1"] .move-next')
-      await until('in done', async () => (await column('GRD-1')) === 'done')
+    await check(`page: move-next goes through ${columns.slice(1).join(', ')}`, async () => {
+      for (const status of columns.slice(1)) {
+        ok(await click('[data-issue-key="GRD-1"] .move-next'), 'no .move-next')
+        await until(`in ${status}`, async () => (await column('GRD-1')) === status)
+      }
     })
-    await check('page: move-back returns it to doing', async () => {
+    const back = columns.at(-2)
+    await check(`page: move-back returns it to ${back}`, async () => {
       ok(await click('[data-issue-key="GRD-1"] .move-back'), 'no .move-back')
-      await until('in doing', async () => (await column('GRD-1')) === 'doing')
+      await until(`in ${back}`, async () => (await column('GRD-1')) === back)
     })
     await check('page: the detail shows comments and adds one', async () => {
       ok(await click('[data-issue-key="GRD-1"] .issue-title'), 'no .issue-title')
@@ -83,8 +86,11 @@ export async function page() {
       await type('#login-email', 'dee@example.com')
       await type('#login-password', 'dee password 1')
       ok(await submit('#login'), 'no #login form')
-      await until('the board again', async () => (await column('GRD-1')) === 'doing')
+      // Signed in again: the board is visible and the name is Dee's (an app may keep the old board
+      // hidden in the page while signed out, so being in the DOM proves nothing).
+      await until('the board again', async () => (await column('GRD-1')) === back && (await shown('[data-issue-key="GRD-1"]')) && (await js(`document.querySelector('#user-name')?.textContent ?? ''`)).includes('Dee'))
     })
+    if (STEP >= 3) await safeText({ js, until, type, submit, click, shown })
   } finally {
     p.close()
   }

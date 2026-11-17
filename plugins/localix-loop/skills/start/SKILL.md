@@ -20,6 +20,16 @@ the loop up well: a loop is only as good as its goal and its scorekeeper.
 The loop saves versions with git. In a folder that is not a repository yet, run `git init` first;
 no commit is needed.
 
+## 0b. A project that already ran a loop
+
+When `.localix-loop.json` exists, an earlier loop left its scorekeeper here, and it is the record
+of everything that already works. Keep it: a new loop that drops old tests can break what they
+guarded and still call itself done. For a new goal (a feature, a change to the spec, a bug the
+person reports), ask the `examiner` to extend that scorekeeper (see section 2), give it the same
+hidden folder, and update `goal` in the definition. For a reported bug, the examiner first writes
+a case that shows it, and that case must fail now. The loop then starts from a baseline in which
+the new cases fail and the old ones pass.
+
 ## 1. The goal: one thing that can be finished
 
 Restate the goal as one small, clear outcome ("the login test suite passes", "bundle under
