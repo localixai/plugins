@@ -5,12 +5,12 @@ import type { SiteConfig } from '@/shared/config';
 const GITHUB = 'https://github.com/localixai/localix-loop';
 const URL = 'https://loop.localix.ai';
 const DESCRIPTION =
-  'An agent loop for Claude Code that can’t fake progress: the loop runs your scorekeeper itself, keeps a change only when the score improves, and rolls the rest back.';
+  'An agent loop for Claude Code where done means proven: the loop runs your tests itself after every change, keeps only what improves them, and checks hidden tests before it calls the work done.';
 
 const site: SiteConfig = {
   name: 'localix-loop',
   // The family's pattern, "<Product>: <its line>".
-  title: 'localix-loop: the agent loop that can’t fake progress',
+  title: 'localix-loop: the agent loop where done means proven',
   description: DESCRIPTION,
   url: URL,
   github: GITHUB,

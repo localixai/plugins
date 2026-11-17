@@ -1,5 +1,5 @@
 # localix-loop
 
-> An agent loop for Claude Code that can't fake progress: the loop runs your scorekeeper itself, keeps a change only when the score improves, and rolls the rest back.
+> An agent loop for Claude Code where done means proven: the loop runs your tests itself after every change, keeps only what improves them, and checks hidden tests before it calls the work done.
 
-A Claude Code plugin from Localix Lab. A Stop hook with no model in it judges every turn; a guard keeps the tests and the scorekeeper unchanged; hidden checks reject overfitting; when the score stalls, three designs from scratch run in parallel worktrees. Install with `claude plugin marketplace add localixai/localix-loop`, then `claude plugin install localix-loop@localix-loop`.
+A Claude Code plugin from Localix Lab. A Stop hook with no model in it judges every turn; a guard keeps the tests and the scorekeeper unchanged; hidden checks reject overfitting; when the score stalls, three designs from scratch run in parallel worktrees; in a project with no tests an examiner subagent writes them from the goal, and a next goal extends them instead of replacing them. Install with `claude plugin marketplace add localixai/localix-loop`, then `claude plugin install localix-loop@localix-loop`.

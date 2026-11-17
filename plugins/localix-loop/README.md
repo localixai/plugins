@@ -14,12 +14,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/localixai/localix-loop/actions/workflows/ci.yml"><img src="https://github.com/localixai/localix-loop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> &bull;
-  <a href="site/content/docs/getting-started.md">Docs</a> &bull;
+  <a href="https://loop.localix.ai/docs">Docs</a> &bull;
+  <a href="https://loop.localix.ai">Website</a> &bull;
   <a href="bench/README.md">Quality bench</a> &bull;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -85,12 +87,11 @@ pre-commit hooks never stop an unattended run.
 
 ## Documentation
 
-The [docs](site/content/docs/getting-started.md) have the rest:
-[the definition file](site/content/docs/definition.md) and every field,
-[how it works](site/content/docs/how-it-works.md) (the judge, the guard, hidden checks, the brief,
-the subagents, long runs), [the commands](site/content/docs/commands.md),
-[quality](site/content/docs/quality.md) and [the limits](site/content/docs/limits.md). To work on
-localix-loop itself, see [AGENTS.md](AGENTS.md).
+**[loop.localix.ai/docs](https://loop.localix.ai/docs)** has the rest:
+[the definition file](https://loop.localix.ai/docs/definition) and every field,
+[how it works](https://loop.localix.ai/docs/how-it-works) (the judge, the guard, hidden checks, the brief, the
+subagents, long runs), [the commands](https://loop.localix.ai/docs/commands), [quality](https://loop.localix.ai/docs/quality) and
+[the limits](https://loop.localix.ai/docs/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
 
 ## License
 

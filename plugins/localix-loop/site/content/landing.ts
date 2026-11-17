@@ -3,7 +3,7 @@ import type { Block, Card, LandingContent, Line, Media } from '@/shared/config';
 // The landing's words. The design is the template's; this file is the site's. What a terminal
 // shows is what localix-loop printed when it ran: the judge's verdicts from the recorded primes
 // session, the guard and the hidden checks from the plugin's own code on a three-line task, the
-// designs from a compress run of the bench, the numbers from bench/results.
+// designs from a compress run of the earlier speed bench (in git history before 52e3064).
 const DOCS = '/docs';
 const GITHUB = 'https://github.com/localixai/localix-loop';
 
@@ -93,39 +93,23 @@ const CARDS: Card[] = [
     ),
   },
   {
-    tag: 'Measured',
-    title: 'Ahead where the work has no ceiling',
-    text: 'Same model, same tasks, four ways. On the open-ended tasks every localix-loop run was ahead of every other way. It costs more: the others stop on their own within minutes, the loop keeps going.',
-    links: [{ href: `${DOCS}/bench`, label: 'The bench' }],
-    media: terminal(
-      [
-        ui([['dim', 'lower is better · localix-loop: each run']]),
-        {
-          grid: [
-            [['dim', ''], ['hi', 'compress, bits/byte'], ['hi', 'wordfreq, ms']],
-            [['acc', 'localix-loop'], ['ok', '1.36 · 1.38 · 1.40'], ['ok', '37 · 46']],
-            ['ralph-loop', '1.47', '120'],
-            ['/goal', '1.49', '78.5'],
-            ['one prompt', '1.52', '77'],
-          ],
-          align: 'lrr',
-        },
-      ],
-      'Bench results: compress 1.36, 1.38 and 1.40 bits per byte for localix-loop against 1.47 ralph-loop, 1.49 /goal, 1.52 one prompt; wordfreq 37 and 46 ms against 120, 78.5 and 77',
-    ),
+    tag: 'Next goal',
+    title: 'What worked keeps working',
+    text: 'Your next goal in the same project, a feature or a bug you found, extends the tests instead of replacing them. A bug gets a failing case first; an old case changes only where the goal changes it, and you are told which. A new change can’t quietly break an old one.',
+    links: [{ href: `${DOCS}/getting-started#the-next-goal`, label: 'The next goal' }],
   },
   {
     tag: 'Honest',
-    title: 'Where it changes nothing',
-    text: 'Where the work has a ceiling, every test passing, a capable model gets there in one session, and no loop adds anything: on the bench’s markdown, evalkit and a 6,000-case JSON Schema validator every way passed them all. Use it for work you can measure and keep improving, or when you need done to mean done.',
+    title: 'What it costs, and what it can’t prove',
+    text: 'Every step is checked, so a run takes longer than one prompt. Done proves what the scorekeeper and the hidden checks check, nothing more: write the cases that matter to you, or let the examiner write them from your spec. For a goal nothing can measure, no loop helps.',
     links: [{ href: `${DOCS}/limits`, label: 'Limits' }],
   },
 ];
 
 const landing: LandingContent = {
   hero: {
-    title: { before: 'The agent loop that can’t', chip: 'fake', rest: 'progress' },
-    lede: 'A Claude Code plugin. The loop, not Claude, runs your scorekeeper, keeps a change only when the score improves, and rolls the rest back.',
+    title: { before: 'The agent loop where', chip: 'done', rest: 'means proven' },
+    lede: 'A Claude Code plugin. Claude does the work; the loop checks every step itself, keeps only what holds up, and calls it done only when your tests and the hidden checks agree.',
     links: [
       { label: 'GitHub', href: GITHUB },
       { label: 'How to use', href: `${DOCS}/getting-started` },
@@ -139,7 +123,7 @@ const landing: LandingContent = {
   },
   loop: {
     title: 'How it works',
-    aside: 'Judge, guard, hidden checks, designs',
+    aside: 'Judge, guard, hidden checks, designs, the next goal',
     cards: CARDS,
   },
   docs: { title: 'Documentation' },
