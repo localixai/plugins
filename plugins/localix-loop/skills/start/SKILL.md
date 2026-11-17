@@ -1,6 +1,6 @@
 ---
 name: start
-description: Start a localix-loop in this session - a goal, a scorekeeper the loop runs itself, protected paths, a budget - then work toward the goal one small change at a time.
+description: Start a localix-loop in this session - a goal, a scorekeeper the loop runs itself, protected paths, a budget - then work toward the goal one checked change at a time.
 argument-hint: "[goal]"
 disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs *)
@@ -81,5 +81,5 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs start --session ${CLAUDE_SESSION_ID}
 Add `--holdout <folder>` for hidden checks, `--config <file>` for a definition elsewhere, and
 `--allow-dirty` only if the person says so. If it refuses, fix what it names and run it again.
 
-It prints the brief for iteration 1. Follow it: make one small change toward the goal and end your
+It prints the brief for iteration 1. Follow it: make one coherent change toward the goal, run the scorekeeper, and end your
 turn. From then on each brief comes from the loop.

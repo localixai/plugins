@@ -21,4 +21,4 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs resume --session ${CLAUDE_SESSION_ID
 - `--more <n>`: when the iteration budget is spent, how many more iterations to allow.
 - `--id`: a loop from another session (after a restart); `node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs list` names them.
 
-It prints the next brief. Follow it: one small change toward the goal, then end your turn.
+It prints the next brief. Follow it: one coherent change toward the goal, checked with the scorekeeper, then end your turn.

@@ -10,13 +10,15 @@ import { isProtected } from './glob.mjs'
 import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
 import { excerpt, formatScore, improves, measure, reaches, runCommand } from './score.mjs'
 import { readSignals } from './signals.mjs'
-import { appendJournal, loopForSession } from './state.mjs'
+import { appendJournal, loopForSession, readJournal } from './state.mjs'
 import { persist } from './persist.mjs'
 import { brief } from './text.mjs'
 
 const NO_CHANGE_LIMIT = 3
 
-/** Attempt one: protected paths, then the score. Returns the journal entry. */
+const CHANGED_SHOWN = 6
+
+/** Attempt one: protected paths, a repeat of a rolled-back attempt, then the score. */
 function judgeAttempt(loop, top, n, note) {
   const { state, config, paths } = loop
   const current = snapshot(top, paths.scratch)
@@ -26,11 +28,20 @@ function judgeAttempt(loop, top, n, note) {
     return { n, kind: 'nochange', note }
   }
   state.noChange = 0
+  const changed = changes.map((change) => change.path).slice(0, CHANGED_SHOWN)
 
   const touched = changes.map((change) => change.path).filter((path) => isProtected(config.protect, path))
   if (touched.length > 0) {
     restore(top, state.bestTree, paths.scratch)
     return { n, kind: 'tamper', paths: touched.slice(0, 8), note }
+  }
+
+  // The very tree an earlier attempt was rolled back with: no need to score it again, and the
+  // agent learns it is going in circles.
+  const before = readJournal(paths.journal).findLast((entry) => entry.kind === 'discarded' && entry.tree === current)
+  if (before) {
+    restore(top, state.bestTree, paths.scratch)
+    return { n, kind: 'discarded', repeatOf: before.repeatOf ?? before.n, score: before.score, max: before.max, note, changed, tree: current }
   }
 
   const result = measure(config.score, { cwd: top, env: checkEnv(loop) })
@@ -46,10 +57,12 @@ function judgeAttempt(loop, top, n, note) {
     state.scoreMax = result.max ?? state.scoreMax
     setRef(top, `${REF_PREFIX}/${loop.id}/best`, current)
     setRef(top, `${REF_PREFIX}/${loop.id}/k${n}`, current)
-    return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, improved: better }
+    // What still fails at the new best, so the next attempt starts from it rather than blind.
+    const remaining = reaches(result.value, result.max, config.score.direction) ? undefined : excerpt(result.output)
+    return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, changed, improved: better, excerpt: remaining }
   }
   restore(top, state.bestTree, paths.scratch)
-  return { n, kind: 'discarded', score: result.value, max: result.max, note, excerpt: excerpt(result.output) }
+  return { n, kind: 'discarded', score: result.value, max: result.max, note, changed, tree: current, excerpt: excerpt(result.output) }
 }
 
 /** Once the visible target is reached: the hidden checks, if any. `{ passed, summary }`. */
@@ -114,11 +127,15 @@ export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
   } else if (entry.kind === 'kept') {
     state.holdoutFailing = undefined
   }
+  if (signals.stuck) entry.stuck = signals.stuck
   appendJournal(paths.journal, entry)
 
   if (state.status === 'active') {
     const minutes = (now.getTime() - Date.parse(state.resumedAt ?? state.startedAt)) / 60000
-    if (signals.stuck) end(state, 'stopped', `the agent reports the goal cannot be reached: ${signals.stuck}`)
+    // "It can't be done" ends the loop only when said twice: the first time, the agent is asked to
+    // take every point it honestly can before it gives up.
+    if (signals.stuck && state.stuckClaim) end(state, 'stopped', `the agent reports the goal cannot be reached: ${signals.stuck}`)
+    else if (signals.stuck) state.stuckClaim = { n, why: signals.stuck }
     else if (signals.human) {
       state.human.push({ n, question: signals.human })
       end(state, 'paused', 'waiting for a person')

@@ -28,7 +28,7 @@
 </p>
 
 You give it a goal and a scorekeeper: a command that measures the goal, like a test suite. Claude
-works toward the goal one small change at a time. After every change the loop, not Claude, runs
+works toward the goal one checked change at a time. After every change the loop, not Claude, runs
 the scorekeeper. The loop ends when the score reaches the target, not when Claude says it is done.
 
 ## Measured
@@ -135,15 +135,21 @@ gradient; a bare pass or fail does not.
 
 ## What Claude sees each iteration
 
-A brief comes back after every turn. It names the iteration, the best score and the target, the
-verdict on the last change, the failing lines of the scorekeeper's output, and the latest
-iterations. It also restates the rules. Claude ends each reply with
+A brief comes back after every turn, built so that each attempt starts from what the last ones
+learned. It names the iteration, the best score and the target, and the verdict on the last change
+with the files it touched. After a kept change it shows what still fails at the new best; after a
+rolled-back one, the scorekeeper's failing lines for that attempt. It lists the latest iterations
+and, in a long loop, the older ideas that were rolled back, so they are not tried again. An attempt
+identical to one already rolled back is rolled back again without running the scorekeeper. After
+two iterations without progress it says to step back and try a different approach. It also
+restates the rules. Claude ends each reply with
 `<loop-note>what changed and why</loop-note>`. Two more tags give it a way out that is not
 cheating:
 
 - `<loop-human>question</loop-human>` pauses the loop for a decision only you should make.
-- `<loop-stuck>why</loop-stuck>` stops it when the goal can't be reached as stated, for example
-  when two tests contradict each other.
+- `<loop-stuck>why</loop-stuck>` says the goal can't be reached as stated, for example when two
+  tests contradict each other. The first time, the loop asks Claude to take every point it honestly
+  can; said again, it stops with the best version.
 
 A read-only `checker` subagent can review a change before Claude ends its turn. It can run
 commands, but every write it tries is refused.

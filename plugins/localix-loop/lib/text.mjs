@@ -21,7 +21,8 @@ function scoreLine(state, config) {
 export function entryLine(entry) {
   const score = entry.score === undefined ? '' : ` ${formatScore(entry.score, entry.max)}`
   const why = entry.note ?? entry.reason ?? ''
-  return `#${entry.n} ${MARK[entry.kind] ?? '?'} ${entry.kind}${score}${why ? ` — ${why}` : ''}`
+  const repeat = entry.repeatOf ? ` (same as #${entry.repeatOf})` : ''
+  return `#${entry.n} ${MARK[entry.kind] ?? '?'} ${entry.kind}${score}${repeat}${why ? ` — ${why}` : ''}`
 }
 
 /** Iterations, newest first, worth showing: every kept one and the latest of the rest. */
@@ -32,21 +33,38 @@ function recent(journal, count) {
 function lastResult(entry, state, config) {
   if (!entry) return 'This is the first iteration.'
   const best = formatScore(state.bestScore, state.scoreMax)
+  const files = entry.changed?.length ? ` (${entry.changed.join(', ')})` : ''
   switch (entry.kind) {
     case 'kept':
-      return `Last iteration #${entry.n}: KEPT. Score ${formatScore(entry.score, entry.max)} is the new best; that version is saved.`
+      return `Last iteration #${entry.n}: KEPT${files}. Score ${formatScore(entry.score, entry.max)} is the new best; that version is saved.`
     case 'discarded':
-      return `Last iteration #${entry.n}: ROLLED BACK. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
+      if (entry.repeatOf) {
+        return `Last iteration #${entry.n}: ROLLED BACK without scoring: it is exactly the change #${entry.repeatOf} already tried (${formatScore(entry.score, entry.max)}). Try something different.`
+      }
+      return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
     case 'tamper':
       return `Last iteration #${entry.n}: REJECTED and rolled back without scoring: it changed protected paths (${entry.paths.join(', ')}). The scorekeeper is not yours to change.`
     case 'error':
       return `Last iteration #${entry.n}: ROLLED BACK. ${entry.reason}.`
     case 'nochange':
-      return `Last iteration #${entry.n}: no file changed. Make one small change toward the goal.`
+      return `Last iteration #${entry.n}: no file changed. Make a change toward the goal.`
     default:
       return ''
   }
 }
+
+/** Rolled-back ideas older than the recent window, so a long loop does not circle back to them. */
+function olderIdeas(journal, shown, count) {
+  const seen = new Set(shown.map((entry) => entry.n))
+  return journal
+    .filter((entry) => (entry.kind === 'discarded' || entry.kind === 'error') && entry.note && !seen.has(entry.n) && !entry.repeatOf)
+    .slice(-count)
+    .reverse()
+}
+
+const RECENT = 6
+const OLDER = 8
+const PLATEAU_HINT = 2
 
 /** The text the agent reads before each iteration (kept well under the 10,000-character cap). */
 export function brief({ state, config, journal, paths }) {
@@ -58,24 +76,35 @@ export function brief({ state, config, journal, paths }) {
     '',
     lastResult(last, state, config),
   ]
-  if (last?.excerpt) lines.push('Scorekeeper output (excerpt):', indent(last.excerpt))
+  if (last?.excerpt) {
+    lines.push(last.kind === 'kept' ? 'Still failing at the best version (scorekeeper excerpt):' : 'Scorekeeper output for that attempt (excerpt):', indent(last.excerpt))
+  }
+  if (state.stuckClaim) {
+    lines.push('', `You said the goal cannot be reached (#${state.stuckClaim.n}: ${state.stuckClaim.why}). Before the loop accepts that, take every point you honestly can: make the code pass every check that does not contradict another, then end your turn. If it still cannot reach the target, say <loop-stuck>why</loop-stuck> again and the loop stops with the best version.`)
+  }
   if (state.holdoutFailing) {
     lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests.`)
   }
-  const tried = recent(journal, 6)
+  if (state.plateau >= PLATEAU_HINT) {
+    lines.push('', `${state.plateau} iterations without progress (the loop stops at ${config.budget.plateau}). Step back: read the failing output again, question the assumption the last attempts share, and try a different approach rather than a variation.`)
+  }
+  const tried = recent(journal, RECENT)
   if (tried.length > 1) lines.push('', 'Recent iterations (newest first):', ...tried.map((entry) => `  ${entryLine(entry)}`))
+  const older = olderIdeas(journal, tried, OLDER)
+  if (older.length) lines.push('', 'Earlier ideas that were rolled back (do not repeat them as they were):', ...older.map((entry) => `  ${entryLine(entry)}`))
   lines.push(
     '',
     'How this loop works:',
-    '- Make ONE small, real change toward the goal, then end your turn. The loop runs the scorekeeper itself, keeps the change only if the score beats the best, and rolls it back otherwise.',
+    '- Make one coherent change that should raise the score: as large as you can check yourself, small enough that a rollback costs little. The loop runs the scorekeeper itself, keeps the change only if the score beats the best, and rolls it back otherwise.',
+    '- A change is judged on its own score: preparation that does not raise the score is rolled back, so make it together with the step that pays off.',
+    `- Before you end your turn, run the scorekeeper yourself (\`${config.score.run}\`) and look at what still fails.`,
     `- Never touch protected paths${config.protect.length ? ` (${config.protect.join(', ')})` : ''}: such a change is rejected unscored.`,
     '- Do not commit, stash, reset, checkout or clean: the loop saves and restores versions itself.',
     '- No placeholders, no special-casing tests, no skipped work. Hidden checks may run before the loop finishes.',
-    '- You may run the scorekeeper yourself to see where you stand: ' + `\`${config.score.run}\`.`,
     '- For a change that is not obviously right, ask the read-only `checker` subagent to review it before you end your turn.',
     ...config.rules.map((rule) => `- ${rule}`),
     '- End your reply with <loop-note>what you changed and why, one line</loop-note>.',
-    '- A decision only a person should make: <loop-human>the question</loop-human> (the loop pauses). The goal impossible as stated, for example a test contradicts it: <loop-stuck>why</loop-stuck>.',
+    '- A decision only a person should make: <loop-human>the question</loop-human> (the loop pauses). The goal impossible as stated, for example two tests contradict each other: first take every point you honestly can, then <loop-stuck>why</loop-stuck>.',
     '',
     `Notes (rendered by the loop, read-only): ${paths.notes}`,
   )
@@ -123,7 +152,7 @@ function next(state, config) {
   if (state.status === 'done') return 'Done: the target is reached. A person reviews `git diff` and commits.'
   if (state.status === 'paused') return 'Paused for a person: answer the question above, then /localix-loop:resume.'
   if (state.status !== 'active') return `Stopped (${state.stopReason}). Review \`git diff\`; /localix-loop:resume to go on.`
-  return `One small change toward: ${config.goal}`
+  return `The next change toward: ${config.goal}`
 }
 
 /** REPORT.md, written when the loop ends. */

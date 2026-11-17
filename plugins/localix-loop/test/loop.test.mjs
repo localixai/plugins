@@ -221,3 +221,75 @@ test('a lower-is-better score, and a baseline already at the target', () => {
     remove(dir)
   }
 })
+
+test('after a kept change the brief shows what still fails at the new best', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    writeFiles(dir, { 'out.txt': 'alpha\n' })
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.match(result.context, /KEPT \(out\.txt\)/)
+    assert.match(result.context, /Still failing at the best version/)
+    assert.match(result.context, /score: 1 \/ 3/)
+  } finally {
+    remove(dir)
+  }
+})
+
+test('the exact change already rolled back is rolled back again without scoring', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    writeFiles(dir, { 'out.txt': 'nope\n' })
+    judge({ cwd: dir, sessionId: S, lastMessage: '<loop-note>try nope</loop-note>' })
+    writeFiles(dir, { 'out.txt': 'nope\n' })
+    const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.match(result.context, /exactly the change #1 already tried/)
+    const journal = readJournal(`${dir}/.git/localix-loop/loops/${status({ cwd: dir, sessionId: S }).id}/journal.jsonl`)
+    assert.equal(journal.at(-1).repeatOf, 1)
+    assert.equal(read(dir, 'out.txt'), '', 'the best version is back')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('"cannot be reached" stops the loop only when said twice, after a nudge to take every point', () => {
+  const dir = scoredProject()
+  try {
+    begin(dir)
+    let result = judge({ cwd: dir, sessionId: S, lastMessage: '<loop-stuck>gamma contradicts beta</loop-stuck>' })
+    assert.equal(result.continue, true, 'the first claim does not stop the loop')
+    assert.match(result.context, /take every point you honestly can/)
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\n' })
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '<loop-stuck>gamma still contradicts beta</loop-stuck>' })
+    assert.equal(result.continue, false)
+    assert.match(result.message, /stopped: the agent reports the goal cannot be reached/)
+    assert.equal(read(dir, 'out.txt'), 'alpha\nbeta\n', 'the honest best of that turn is kept')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('without progress the brief says to step back, and older rolled-back ideas stay listed', () => {
+  const dir = scoredProject({
+    '.localix-loop.json': JSON.stringify({
+      goal: 'out.txt holds every line checks.json expects',
+      score: { run: 'node score.mjs' },
+      protect: ['checks.json', 'score.mjs'],
+      budget: { iterations: 30, plateau: 20 },
+    }),
+  })
+  try {
+    begin(dir)
+    let result
+    for (let i = 0; i < 9; i++) {
+      writeFiles(dir, { 'out.txt': `wrong ${i}\n` })
+      result = judge({ cwd: dir, sessionId: S, lastMessage: `<loop-note>idea ${i}</loop-note>` })
+    }
+    assert.match(result.context, /9 iterations without progress/)
+    assert.match(result.context, /Earlier ideas that were rolled back/)
+    assert.match(result.context, /idea 0/, 'an idea older than the recent window is still named')
+  } finally {
+    remove(dir)
+  }
+})

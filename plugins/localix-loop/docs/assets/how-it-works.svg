@@ -33,7 +33,7 @@
   <text x="92" y="211" text-anchor="middle" class="mono s" style="fill:#e8e8e5;font-weight:600">&gt;_</text>
   <text x="118" y="212" class="h">Claude Code</text>
   <text x="76" y="252" class="b">reads the brief</text>
-  <text x="76" y="280" class="b">makes one small change</text>
+  <text x="76" y="280" class="b">makes one checked change</text>
   <text x="76" y="308" class="b">ends its turn</text>
   <text x="76" y="344" class="s muted">it never says when it is done</text>
 
