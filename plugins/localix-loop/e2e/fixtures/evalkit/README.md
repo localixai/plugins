@@ -13,7 +13,7 @@ Rules for the work:
   rules it checks (`E10`, `Q14`, `D3`, `C8`, ...). Read the rules carefully: many of them differ
   on purpose from what a quick guess, or another tool's behaviour, would give.
 
-Run `bun test` for everything, or `bun test test/expr.test.ts` for one module.
+Run `bun test` for everything, or `bun test test/expr.spec.ts` for one module.
 
 ## 1. `src/expr.ts`: an expression language
 
