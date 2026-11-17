@@ -5,7 +5,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import { CONFIG_FILE, loadConfig } from './config.mjs'
 import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
 import { isProtected } from './glob.mjs'
-import { acceptHidden, runHidden } from './holdout.mjs'
+import { acceptHidden, lastHoldout, runHidden } from './holdout.mjs'
 import { measure, reaches, formatScore } from './score.mjs'
 import {
   appendJournal,
@@ -61,6 +61,13 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
     )
   }
 
+  // A definition that names hidden checks needs them: without a folder they would fail every
+  // time, and the loop could never be done. A next goal keeps the last loop's, as it keeps the tests.
+  const carried = !holdoutDir && config.holdout ? lastHoldout(top) : undefined
+  if (!holdoutDir && config.holdout && !carried) {
+    throw new Error('the definition names hidden checks (`holdout`), but no folder was given and no earlier loop here kept any: pass --holdout <folder>, or take `holdout` out of the definition')
+  }
+
   const { id, paths } = createLoop(top, newId(config.goal, now))
   const loop = { id, paths, config, state: undefined }
   if (holdoutDir) {
@@ -69,6 +76,8 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
     cpSync(source, paths.holdout, { recursive: true })
     // Inside the tree, the agent could read them later and every snapshot would carry them.
     if (holdoutInside !== undefined) rmSync(source, { recursive: true, force: true })
+  } else if (carried) {
+    cpSync(carried.dir, paths.holdout, { recursive: true })
   }
   writeJson(paths.config, config)
 

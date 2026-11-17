@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A next goal keeps the hidden checks.** A loop started without `--holdout` in a project whose
+  definition names hidden checks ran them from a folder that did not exist: they failed every time
+  and the loop could never be done. It now carries the last loop's hidden checks over, and refuses
+  to start when there are none anywhere. `loop.mjs hidden --to <dir>` copies them out for the
+  examiner, who brings them up to the new goal like the visible tests.
+- **The examiner covers every number in the spec.** It goes through the spec sentence by sentence,
+  makes every limit, default, order, format and error a case of its own, and reports any sentence
+  no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
+  untested.
+- **The bench's acceptance can't hang.** A request to the app and a call into the page each time
+  out at 15 s, and a page whose script never ends fails its checks at once instead of stopping the
+  run; the app and Chrome are stopped if the run is cut short. One approach's app looped forever
+  on a bold comment, and its steps 3 to 5 were measured as "did not finish"; they are measured again.
+
 - **Repackaged around quality.** "Done" means proven; the README and the site say what that
   guarantees and why a run that checks every step is worth more than one that is cheaper. The
   speed and cost bench (its tasks, results and charts) is gone, with its tasks; the history keeps

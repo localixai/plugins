@@ -7,14 +7,17 @@
 //   loop.mjs resume --session <id> [--id <loop id>] [--more <n>] [--answer <text>]
 //   loop.mjs check  --session <id> [--note <text>]   (the agent, instead of the scorekeeper)
 //   loop.mjs list
+//   loop.mjs hidden --to <dir>                       (the last loop's hidden checks, for the examiner)
 //   loop.mjs report --session <id>
 //
 // Prints text for the agent to read and exits 0 even on a refusal, so a skill that runs it still
 // renders and the agent can tell the person what went wrong.
 
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { check } from '../lib/check.mjs'
 import { toplevel } from '../lib/git.mjs'
+import { exportHoldout } from '../lib/holdout.mjs'
 import { resume, start, status, stop } from '../lib/lifecycle.mjs'
 import { formatScore } from '../lib/score.mjs'
 import { listLoops } from '../lib/state.mjs'
@@ -100,6 +103,14 @@ function run({ command, flags }) {
       if (loops.length === 0) return 'No loops in this repository.'
       return loops.map((loop) => `${loop.id}  ${loop.state.status}  ${formatScore(loop.state.baselineScore)} → ${formatScore(loop.state.bestScore)}  ${loop.config.goal}`).join('\n')
     }
+    case 'hidden': {
+      const top = toplevel(cwd)
+      if (!top) return 'Not inside a git repository.'
+      if (typeof flags.to !== 'string') return 'Usage: loop.mjs hidden --to <dir>'
+      const to = resolve(cwd, flags.to)
+      const { id, files } = exportHoldout(top, to)
+      return `Copied the hidden checks of loop ${id} (${files} files) to ${to}. Do not read them: give the folder to the examiner to bring them up to the new goal, then start with --holdout ${flags.to}.`
+    }
     case 'report': {
       const loop = status({ cwd, sessionId: session(flags) })
       if (!loop) return 'This session runs no loop.'
@@ -110,7 +121,7 @@ function run({ command, flags }) {
       }
     }
     default:
-      return 'Usage: loop.mjs start|status|check|stop|resume|list|report --session <id>'
+      return 'Usage: loop.mjs start|status|check|stop|resume|list|report --session <id>, or loop.mjs hidden --to <dir>'
   }
 }
 

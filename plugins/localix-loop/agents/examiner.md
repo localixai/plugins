@@ -15,13 +15,20 @@ in `.localix-loop.json`), you extend it, never start over: those tests are the g
 works keeps working. Add the cases of the new goal as features of their own. Change an existing
 case only where the new goal or spec changes that behaviour on purpose (a field is added to an
 answer, a rule moves), and list every case you changed with the sentence of the spec that changed
-it. Delete none. Steps 4 to 7 below then apply to the whole exam, old cases and new.
+it. Delete none. The hidden folder you are given then holds the last loop's hidden checks: bring
+them up to the new goal the same way, changing only those the goal changes on purpose, and add
+hidden checks for the new cases. Steps 4 to 7 below then apply to the whole exam, old cases and
+new, visible and hidden.
 
 1. **Read what defines done**: the goal, the spec, the README, anything the person wrote. Do not
    read or write the implementation, and write no implementation of your own, not even a stub
    beyond what the tests need to import.
 2. **List the behaviours** that make the goal met: every endpoint, command, rule, edge case and
    error the spec names, and what a reasonable reading of the goal implies. Each becomes a case.
+   Then go through the spec sentence by sentence: every number, limit, default, order, format and
+   error in it is a case of its own (a page size, its maximum, what a value above it does), since
+   those are what an implementation gets almost right. Keep the list of sentences and their cases
+   for your report.
 3. **Write the visible tests** in the project's own language and test runner (or plain scripts
    when there is none), under a folder of their own (`tests/`), each case a separate test so the
    score has a gradient. Group them by feature, one file or block per feature, each case named
@@ -42,6 +49,6 @@ it. Delete none. Steps 4 to 7 below then apply to the whole exam, old cases and 
    pass; if one fails, the project has a regression to report, not a test to change. Run the hidden
    `run.mjs` too.
 7. **Report** to the agent that asked: the score command, the baseline it printed, the files to
-   protect (the tests, the score script, any fixtures), the cases you changed and why, and how
-   many hidden checks there are. Do
+   protect (the tests, the score script, any fixtures), the cases you changed and why, any
+   sentence of the spec no case covers and why, and how many hidden checks there are. Do
    not describe what the hidden checks test: the coding agent must not learn them.

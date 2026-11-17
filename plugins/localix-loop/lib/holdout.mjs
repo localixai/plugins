@@ -2,7 +2,9 @@
 // on every candidate for a new best, and a candidate that passes fewer of them than the best did is
 // not kept: it fits the visible checks only. "Done" needs the target and every hidden check.
 
+import { cpSync, existsSync, readdirSync } from 'node:fs'
 import { runCommand } from './score.mjs'
+import { listLoops } from './state.mjs'
 
 const COUNTS = /score\s*[:=]\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/gi
 
@@ -39,3 +41,24 @@ export function acceptHidden(state, hidden) {
 export function overfitText(loop, hidden) {
   return `the hidden checks dropped from ${loop.state.holdoutResult ?? `${loop.state.bestHidden ?? 0} passing`} to ${hidden.summary}. The change fits the visible checks only (for example, it learned from the scored files themselves); make it work in general.`
 }
+
+/**
+ * The newest hidden checks an earlier loop of this repository kept: their folder, or undefined.
+ * A next goal in the same project keeps them, as it keeps the visible tests.
+ */
+export function lastHoldout(top) {
+  for (const loop of listLoops(top)) {
+    if (existsSync(loop.paths.holdout) && readdirSync(loop.paths.holdout).length > 0) return { id: loop.id, dir: loop.paths.holdout }
+  }
+  return undefined
+}
+
+/** Copies the newest hidden checks to `to`, for the examiner to bring up to a new goal. */
+export function exportHoldout(top, to) {
+  const last = lastHoldout(top)
+  if (!last) throw new Error('no earlier loop here kept hidden checks')
+  if (existsSync(to) && readdirSync(to).length > 0) throw new Error(`${to} is not empty`)
+  cpSync(last.dir, to, { recursive: true })
+  return { id: last.id, files: readdirSync(to, { recursive: true }).length }
+}
+

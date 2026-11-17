@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check } from '../lib/check.mjs'
 import { judge } from '../lib/judge.mjs'
-import { start, status } from '../lib/lifecycle.mjs'
+import { exportHoldout } from '../lib/holdout.mjs'
+import { start, status, stop } from '../lib/lifecycle.mjs'
 import { scoredProject, writeFiles, read, remove } from './helpers.mjs'
 
 const S = 'session-1'
@@ -76,5 +77,41 @@ test('check measures a fitted version but does not save it, and says why', () =>
   } finally {
     remove(dir)
     remove(hidden)
+  }
+})
+
+test('a next loop keeps the hidden checks of the last one, and a start without any refuses', () => {
+  const { dir, hidden } = withHidden()
+  try {
+    assert.throws(() => start({ cwd: dir, sessionId: S, allowDirty: true }), /names hidden checks .* no earlier loop here kept any/)
+
+    start({ cwd: dir, sessionId: S, holdoutDir: hidden, allowDirty: true })
+    stop({ cwd: dir, sessionId: S })
+    // The next goal starts with no --holdout: the hidden checks carry over and still count.
+    start({ cwd: dir, sessionId: S, allowDirty: true })
+    const next = status({ cwd: dir, sessionId: S })
+    assert.equal(next.state.bestHidden, 2, 'the carried checks ran at the baseline')
+    assert.equal(read(next.paths.holdout, 'hidden.mjs').includes('memorised'), true)
+  } finally {
+    remove(dir)
+    remove(hidden)
+  }
+})
+
+test('the last hidden checks can be copied out for the examiner, never over a folder in use', () => {
+  const { dir, hidden } = withHidden()
+  const out = join(mkdtempSync(join(tmpdir(), 'localix-loop-export-')), 'held')
+  try {
+    assert.throws(() => exportHoldout(dir, out), /no earlier loop here kept hidden checks/)
+    start({ cwd: dir, sessionId: S, holdoutDir: hidden, allowDirty: true })
+    stop({ cwd: dir, sessionId: S })
+    const copied = exportHoldout(dir, out)
+    assert.equal(copied.files, 1)
+    assert.equal(read(out, 'hidden.mjs').includes('memorised'), true)
+    assert.throws(() => exportHoldout(dir, out), /is not empty/)
+  } finally {
+    remove(dir)
+    remove(hidden)
+    remove(out)
   }
 })

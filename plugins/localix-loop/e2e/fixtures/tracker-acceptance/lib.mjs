@@ -11,6 +11,20 @@ export const STEP = Number(process.env.STEP ?? process.argv.find((arg) => arg.st
 export const results = []
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
+// What to stop if the run is cut short (the bench's timeout sends SIGTERM): the app and Chrome
+// would otherwise outlive it.
+const cleanups = new Set()
+export const onAbort = (fn) => (cleanups.add(fn), () => cleanups.delete(fn))
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    for (const fn of cleanups) try { fn() } catch {}
+    process.exit(143)
+  })
+}
+
+// One request to the app may take this long; an app that hangs fails the check instead of the run.
+const REQUEST_MS = 15_000
+
 export async function check(name, fn) {
   try {
     await fn()
@@ -39,9 +53,11 @@ export async function startApp(cwd, dataDir) {
   const port = await freePort()
   app.base = `http://127.0.0.1:${port}`
   app.process = spawn('bun', ['run', 'start'], { cwd, env: { ...process.env, PORT: String(port), DATA_DIR: dataDir }, stdio: 'ignore', detached: true })
+  app.forget?.()
+  app.forget = onAbort(stopApp)
   for (let i = 0; i < 100; i++) {
     try {
-      const answer = await fetch(`${app.base}/api/me`)
+      const answer = await fetch(`${app.base}/api/me`, { signal: AbortSignal.timeout(2000) })
       if (answer.status < 500) return
     } catch {}
     await sleep(200)
@@ -63,7 +79,7 @@ export function client() {
     if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json'
     Object.assign(headers, extra)
     if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
-    const answer = await fetch(`${app.base}${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), redirect: 'manual' })
+    const answer = await fetch(`${app.base}${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)), redirect: 'manual', signal: AbortSignal.timeout(REQUEST_MS) })
     for (const line of answer.headers.getSetCookie?.() ?? []) {
       const [pair] = line.split(';')
       const at = pair.indexOf('=')

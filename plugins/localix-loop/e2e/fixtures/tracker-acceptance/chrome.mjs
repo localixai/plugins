@@ -5,13 +5,21 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { onAbort } from './lib.mjs'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+// One call into the page may take this long. A page whose script never ends (an endless loop)
+// answers nothing again: from then on every call fails at once, so its checks fail, not the run.
+const CALL_MS = 15_000
 
 export async function openPage() {
   const profile = mkdtempSync(join(tmpdir(), 'notes-chrome-'))
   const browser = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
+  const forget = onAbort(() => {
+    browser.kill('SIGKILL')
+    rmSync(profile, { recursive: true, force: true })
+  })
   const portFile = join(profile, 'DevToolsActivePort')
   for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100)
   if (!existsSync(portFile)) throw new Error('Chrome did not start')
@@ -39,12 +47,23 @@ export async function openPage() {
       waiting.delete(data.id)
     } else if (data.method) events.push(data.method)
   }
-  const send = (method, params = {}) =>
-    new Promise((done) => {
+  let dead
+  const send = (method, params = {}) => {
+    if (dead) return Promise.reject(new Error(dead))
+    return new Promise((done, fail) => {
       const id = ++next
-      waiting.set(id, done)
+      const timer = setTimeout(() => {
+        waiting.delete(id)
+        dead = `the page stopped answering: ${method} took over ${CALL_MS / 1000} s (a script on it never ends)`
+        fail(new Error(dead))
+      }, CALL_MS)
+      waiting.set(id, (data) => {
+        clearTimeout(timer)
+        done(data)
+      })
       socket.send(JSON.stringify({ id, method, params }))
     })
+  }
   await send('Page.enable')
 
   return {
@@ -60,6 +79,7 @@ export async function openPage() {
       return answer.result?.result?.value
     },
     close() {
+      forget()
       socket.close()
       browser.kill('SIGKILL')
       setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500)
