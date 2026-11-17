@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test 'test/*.test.mjs'",
+    "test": "node --test test/*.test.mjs",
     "test:mod": "claude plugin test .",
     "validate": "claude plugin validate .",
     "typecheck": "scripts/typecheck.sh",
