@@ -11,6 +11,9 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **Hidden checks always run.** A hidden folder given to a definition that names no `holdout.run`
+  never ran, and the loop could call itself done without it. Now the folder's `run.mjs` is the
+  command, and a folder without one is refused at the start.
 - **The examiner proves its score can count a pass.** It counts from the runner's machine-readable
   report or exit codes, never from text a runner prints only to a terminal, and before handing
   over it adds a case that always passes, runs the score piped as the loop will, and sees it go up.

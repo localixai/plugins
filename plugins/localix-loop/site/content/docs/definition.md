@@ -29,7 +29,7 @@ The file sits at the repository's root. `/localix-loop:start` writes it with you
 | `score.minDelta` | `0` | The least improvement that counts |
 | `score.timeoutSec` | `600` | A run past this is an error and rolls back |
 | `protect` | `[]` | Globs Claude may not change |
-| `holdout.run` | none | Hidden checks: they print `score: N / M` or exit 0 when all pass. `$LOCALIX_LOOP_HOLDOUT` is their folder |
+| `holdout.run` | `run.mjs` of the folder | Hidden checks: they print `score: N / M` or exit 0 when all pass. `$LOCALIX_LOOP_HOLDOUT` is their folder. Without it, a hidden folder given at the start runs its `run.mjs`, and one with no `run.mjs` is refused |
 | `onEqual` | `discard` | `keep` also keeps changes that tie the best |
 | `budget` | `30` / `240` / `8` | Iterations, minutes, iterations without progress |
 | `rules` | `[]` | Extra rules for every iteration |

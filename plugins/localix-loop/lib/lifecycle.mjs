@@ -67,6 +67,15 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   if (!holdoutDir && config.holdout && !carried) {
     throw new Error('the definition names hidden checks (`holdout`), but no folder was given and no earlier loop here kept any: pass --holdout <folder>, or take `holdout` out of the definition')
   }
+  // Hidden checks given with no word on how to run them would never run, and "done" would skip
+  // them: the examiner's run.mjs is the command, and a folder without one is refused.
+  const hiddenFolder = holdoutDir ? resolve(cwd, holdoutDir) : carried?.dir
+  if (hiddenFolder && !config.holdout) {
+    if (!existsSync(join(hiddenFolder, 'run.mjs'))) {
+      throw new Error('hidden checks were given, but the definition has no `holdout.run` and the folder no run.mjs: add `"holdout": { "run": "<command>" }` to the definition')
+    }
+    config.holdout = { run: 'node "$LOCALIX_LOOP_HOLDOUT/run.mjs"', timeoutSec: config.score.timeoutSec }
+  }
 
   const { id, paths } = createLoop(top, newId(config.goal, now))
   const loop = { id, paths, config, state: undefined }

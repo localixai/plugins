@@ -115,3 +115,21 @@ test('the last hidden checks can be copied out for the examiner, never over a fo
     remove(out)
   }
 })
+
+test('hidden checks given to a definition that names no command run through their run.mjs, or the start refuses', () => {
+  const dir = scoredProject()
+  const hidden = mkdtempSync(join(tmpdir(), 'localix-loop-hidden-'))
+  try {
+    writeFileSync(join(hidden, 'checks.mjs'), 'console.log("score: 1 / 1")')
+    assert.throws(() => start({ cwd: dir, sessionId: S, holdoutDir: hidden, allowDirty: true }), /no `holdout.run` and the folder no run.mjs/)
+
+    writeFileSync(join(hidden, 'run.mjs'), 'console.log("score: 3 / 3")')
+    start({ cwd: dir, sessionId: S, holdoutDir: hidden, allowDirty: true })
+    const loop = status({ cwd: dir, sessionId: S })
+    assert.match(loop.config.holdout.run, /run\.mjs/)
+    assert.equal(loop.state.bestHidden, 3, 'the hidden checks ran at the baseline')
+  } finally {
+    remove(dir)
+    remove(hidden)
+  }
+})
