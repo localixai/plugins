@@ -114,6 +114,8 @@ function prepare(task, approach) {
   }
   spawnSync('git', ['init', '-q'], { cwd: work })
   spawnSync('git', ['add', '-A'], { cwd: work })
+  // A first commit, as any project has: a subagent's isolated worktree branches from it.
+  spawnSync('git', ['-c', 'user.name=bench', '-c', 'user.email=bench@localhost', 'commit', '-q', '-m', 'task'], { cwd: work })
   return { work, hidden }
 }
 

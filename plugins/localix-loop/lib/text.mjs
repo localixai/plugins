@@ -148,7 +148,7 @@ export function brief({ state, config, journal, paths }) {
     diminishing(journal, config),
   ].filter(Boolean)
   if (stalls.length) {
-    lines.push('', `${stalls.join(' ')} Improving the current design is what stalled. Spend this turn on a new one from first principles: the best solution you can design from scratch with everything you now know about the problem, as an expert with a single attempt would write it, in a new file beside the current one. Then switch to it and measure with check; the loop keeps whichever is better, so the attempt costs nothing if it loses.`)
+    lines.push('', `${stalls.join(' ')} Improving the current design is what stalled. Spend this turn on new designs from first principles. Pick three core ideas that differ from the current design and from each other, and start three subagents at once (isolation: worktree), one per idea: each writes the strongest solution it can from scratch with everything known about the problem so far, runs the scorekeeper in its worktree and reports the score and the files. Bring the best into these files and measure it with check; the loop keeps it only if it is better, so a losing design costs nothing. Without subagents, write one such design yourself beside the current one.`)
   }
   const tried = recent(journal, RECENT)
   if (tried.length > 1) lines.push('', 'Recent iterations (newest first):', ...tried.map((entry) => `  ${entryLine(entry)}`))

@@ -88,3 +88,21 @@ test('dirtyPaths lists staged, changed and untracked paths', () => {
     remove(dir)
   }
 })
+
+test('a subagent worktree under .claude/worktrees is never snapshotted nor removed by a rollback', () => {
+  const dir = makeRepo({ 'out.txt': 'base\n' })
+  try {
+    gitOk(dir, ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'base'])
+    const base = snapshot(dir, scratch(dir))
+    gitOk(dir, ['worktree', 'add', '-q', '.claude/worktrees/w', 'HEAD'])
+    writeFiles(dir, { '.claude/worktrees/w/candidate.txt': 'a design\n' })
+    assert.equal(snapshot(dir, scratch(dir)), base, 'the worktree is not part of the work')
+    assert.deepEqual(dirtyPaths(dir).filter((p) => p.startsWith('.claude')), [])
+    writeFiles(dir, { 'out.txt': 'changed\n' })
+    restore(dir, base, scratch(dir))
+    assert.equal(read(dir, 'out.txt'), 'base\n')
+    assert.equal(read(dir, '.claude/worktrees/w/candidate.txt'), 'a design\n')
+  } finally {
+    remove(dir)
+  }
+})

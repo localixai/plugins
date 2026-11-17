@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- At a stall the brief asks for three designs from first principles at once, one subagent each in
+  its own worktree (isolation: worktree), and for the best to be measured with check.
+- Snapshots leave out `.claude/worktrees/`, where Claude Code puts a subagent's worktree: no
+  rollback deletes a design a subagent is still writing.
+
 - "Cannot be reached" ends the loop only when said twice with no progress between. On compress
   the agent said it, improved the best by 1.2% the next turn and said it again, and the loop
   stopped five turns early.
