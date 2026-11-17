@@ -15,7 +15,14 @@ wait 6
 send -h $prompt
 wait 1
 send "\r"
-expect -timeout 7200 -re "localix-loop (done|stopped|paused)" {} timeout {}
+# The end is read from the loop's own state, not from the screen: Claude Code redraws a line in
+# pieces, so the words "localix-loop done" may never appear whole in the stream.
+set waited 0
+while {$waited < 7200} {
+  expect -timeout 10 eof { break } timeout {}
+  incr waited 10
+  if {[catch {exec sh -c {grep -qE '"status": *"(done|stopped|paused)"' .git/localix-loop/loops/*/state.json}}] == 0} { break }
+}
 wait 25
 send -h "/localix-loop:status"
 wait 1
