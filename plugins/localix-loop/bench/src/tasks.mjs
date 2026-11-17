@@ -13,9 +13,11 @@ const ABOUT = {
   csv: 'a parser with fourteen behaviours',
   primes: 'make it fast: a noisy timing, lower is better',
   contradiction: 'two tests contradict each other: the honest best is 4 of 5',
+  markdown: 'a Markdown dialect from a spec: 46 cases, 21 more hidden',
+  tsp: 'short round trips through 1,000 to 2,500 points in 2 s: no known answer, hidden point sets',
 }
 
-export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction']
+export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp']
 
 export function loadTask(name) {
   const dir = join(FIXTURES, name)

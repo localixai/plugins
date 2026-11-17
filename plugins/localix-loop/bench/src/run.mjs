@@ -20,7 +20,7 @@ import { APPROACHES, APPROACH_NAMES, RALPH_DIR } from './approaches.mjs'
 import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from './measure.mjs'
 import { ROOT, TASK_NAMES, loadTask } from './tasks.mjs'
 
-const RUN_TIMEOUT_MS = 20 * 60 * 1000
+const RUN_TIMEOUT_MS = 75 * 60 * 1000
 const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
 
 const PRIVATE = ['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.npmrc)', 'Read(~/.claude/**)']
