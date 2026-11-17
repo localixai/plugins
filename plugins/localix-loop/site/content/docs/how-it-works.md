@@ -28,6 +28,12 @@ After every turn Claude gets a brief built so that each attempt starts from what
 
 When the score stops moving, a turn with no change, turns without progress, or gains far below the best turn's, the brief asks for new designs from first principles. Claude names three core ideas that differ from the current design and from each other, and starts three subagents at once, each in its own git worktree, each writing the strongest solution it can from scratch and measuring it. The best is brought back and measured with the check, which keeps it only if it wins. A losing design costs nothing.
 
+## Two subagents
+
+The `examiner` writes the scorekeeper when nothing measures the goal yet: tests from the goal or the spec, a score script and hidden checks, before any code exists, and it shows that the tests fail first. In a project that ran a loop before, it extends that scorekeeper instead, keeping the old cases. It never writes the implementation, and the agent that writes the code never writes its own tests.
+
+The `checker` reviews a change before Claude ends its turn. It can read and run commands, but every write it tries is refused.
+
 ## Tags Claude can use
 
 - `<loop-note>what changed and why</loop-note>` ends every reply; the journal keeps it.
