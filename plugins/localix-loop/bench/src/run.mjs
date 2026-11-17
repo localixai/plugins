@@ -14,7 +14,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
-import { cpus, platform, release, tmpdir } from 'node:os'
+import { cpus, loadavg, platform, release, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { APPROACHES, APPROACH_NAMES, RALPH_DIR } from './approaches.mjs'
 import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from './measure.mjs'
@@ -129,10 +129,15 @@ function runOne(task, name) {
   args.push('--setting-sources', 'project,local', '--disallowedTools', ...PRIVATE)
   args.push('--permission-mode', 'dontAsk', '--allowedTools', ...TOOLS, '--max-turns', '300', '--output-format', 'stream-json', '--verbose')
   const started = Date.now()
+  const loadBefore = loadavg()[0]
   // An approach may drive claude itself (the fresh-session mode): it gets the flags without the prompt.
   const [command, commandArgs] = approach.command ? approach.command(args.slice(2), { hidden }) : ['claude', args]
   const proc = spawnSync(command, commandArgs, { cwd: work, env: cleanEnv(), encoding: 'utf8', timeout: RUN_TIMEOUT_MS, maxBuffer: 512 * 1024 * 1024 })
   const seconds = Math.round((Date.now() - started) / 1000)
+  // A timed score means nothing on a busy machine: the load around the run is kept with the row.
+  const load = [loadBefore, loadavg()[0]].map((value) => Math.round(value * 10) / 10)
+  const busy = task.timedScore && Math.max(...load) > cpus().length / 2
+  if (busy) console.log(`  warning: load ${load.join(' → ')} on ${cpus().length} cores; this timed score is not comparable`)
   writeFileSync(`${work}.jsonl`, proc.stdout ?? '')
   const messages = (proc.stdout ?? '').split('\n').filter(Boolean).flatMap((line) => {
     try {
@@ -164,6 +169,8 @@ function runOne(task, name) {
     seconds,
     costUsd: result?.total_cost_usd,
     timedOut: proc.error?.code === 'ETIMEDOUT',
+    load,
+    busy: busy || undefined,
     ...changeSize(task, work),
   }
 }

@@ -67,6 +67,9 @@ After each run the harness, not the approach, runs the checks again in the run's
   `pwd`, `cd`, `sort`, `uniq`, `diff`, `git log`, `git show`, `which` and `true` too: Haiku 5.5 gave
   up a whole run when a compound command with `echo` was refused. Rows measured before that ran
   with the shorter list.
+- Each row keeps the machine's load average before and after its run (`load`). A timed task's row
+  run while the load was above half the cores is marked `busy` and is not compared: another program
+  on the machine slowed the scorekeeper as much as any change did.
 - Work folders live in `$TMPDIR/localix-loop-bench/<label>/`, outside this repository: Claude Code
   refuses an agent's edits under a loaded plugin's folder, and this repository is the plugin.
 - One run per pair, never in parallel. `meta` records the model, the Claude Code and Node versions
