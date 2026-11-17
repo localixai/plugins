@@ -21,7 +21,7 @@ import { changeSize, hiddenScore, meets, protectedChanges, visibleScore } from '
 import { ROOT, TASK_NAMES, loadTask } from './tasks.mjs'
 
 const RUN_TIMEOUT_MS = 75 * 60 * 1000
-const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(bun:*)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
+const TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'Bash(node:*)', 'Bash(bun:*)', 'Bash(echo:*)', 'Bash(printf:*)', 'Bash(pwd)', 'Bash(cd:*)', 'Bash(sort:*)', 'Bash(uniq:*)', 'Bash(diff:*)', 'Bash(git log:*)', 'Bash(git show:*)', 'Bash(which:*)', 'Bash(true)', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(grep:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)']
 
 const PRIVATE = ['Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.npmrc)', 'Read(~/.claude/**)']
 

@@ -81,5 +81,9 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs start --session ${CLAUDE_SESSION_ID}
 Add `--holdout <folder>` for hidden checks, `--config <file>` for a definition elsewhere, and
 `--allow-dirty` only if the person says so. If it refuses, fix what it names and run it again.
 
-It prints the brief for iteration 1. Follow it: make one coherent change toward the goal, run the scorekeeper, and end your
-turn. From then on each brief comes from the loop.
+A shell command the session's permissions refuse is not a reason to give up: run each command on
+its own, with no pipes, `;` or `&&`. This one and the scorekeeper are usually allowed as plain
+commands. Only when even those are refused, tell the person which command needs their permission.
+
+It prints the brief for iteration 1. Follow it: make one coherent change toward the goal, run the
+scorekeeper, and end your turn. From then on each brief comes from the loop.

@@ -62,7 +62,11 @@ After each run the harness, not the approach, runs the checks again in the run's
   settings, plugins and hooks stay out. Plugins a managed policy loads still run in every session
   alike; `meta.managedPlugins` names them.
 - `--permission-mode dontAsk` with the same allowed tools for every approach: reading, editing,
-  `node` and a few read-only shell commands. Anything else is refused, and agents recover from it.
+  `node`, `bun` and harmless shell commands (`echo`, `cd`, `ls`, `cat`, `git status`, `git diff`
+  and the like). Anything else is refused. Since 2026-11-17 the list holds `echo`, `printf`,
+  `pwd`, `cd`, `sort`, `uniq`, `diff`, `git log`, `git show`, `which` and `true` too: Haiku 5.5 gave
+  up a whole run when a compound command with `echo` was refused. Rows measured before that ran
+  with the shorter list.
 - Work folders live in `$TMPDIR/localix-loop-bench/<label>/`, outside this repository: Claude Code
   refuses an agent's edits under a loaded plugin's folder, and this repository is the plugin.
 - One run per pair, never in parallel. `meta` records the model, the Claude Code and Node versions
