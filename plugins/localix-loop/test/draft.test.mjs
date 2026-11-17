@@ -147,7 +147,7 @@ test('the brief says when tuning is running out: the last gains are far below th
   ]
   assert.doesNotMatch(brief({ state, config, journal, paths }), /Diminishing returns/)
   journal.push({ kind: 'kept', n: 5, score: 1.4808 }, { kind: 'kept', n: 6, score: 1.4771 })
-  assert.match(brief({ state, config, journal, paths }), /Diminishing returns: the last turns gained 0\.0056 \(#5\) and 0\.0037 \(#6\), against 0\.027 in #2/)
+  assert.match(brief({ state, config, journal, paths }), /Diminishing returns: the last turns gained 0\.0056 \(#5\) and 0\.0037 \(#6\), against 0\.027 in #2\. Improving the current design is what stalled/)
 })
 
 test('fresh mode: the judge lets the session end, and handOver gives the loop to the next session', async () => {

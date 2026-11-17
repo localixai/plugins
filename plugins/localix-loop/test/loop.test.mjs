@@ -287,7 +287,8 @@ test('without progress the brief says to step back, and older rolled-back ideas 
       writeFiles(dir, { 'out.txt': `wrong ${i}\n` })
       result = judge({ cwd: dir, sessionId: S, lastMessage: `<loop-note>idea ${i}</loop-note>` })
     }
-    assert.match(result.context, /9 iterations without progress/)
+    assert.match(result.context, /9 turns without progress/)
+    assert.match(result.context, /a new one from first principles/)
     assert.match(result.context, /Earlier ideas that were rolled back/)
     assert.match(result.context, /idea 0/, 'an idea older than the recent window is still named')
   } finally {

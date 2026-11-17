@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A stall of any kind (a turn with no change, turns without progress, diminishing returns) gets one
+  answer in the brief: a new design from first principles beside the current one, kept by check
+  only if it is better.
+
 - The brief asks for every turn to be worked as if it were the only one. On wordfreq the agent
   ended its first turn after one idea (224 ms) and inched on, while one plain session, knowing it
   had one chance, reached 84 ms.

@@ -62,7 +62,7 @@ function lastResult(entry, state, config) {
     case 'error':
       return `Last iteration #${entry.n}: ROLLED BACK. ${entry.reason}.`
     case 'nochange':
-      return `Last iteration #${entry.n}: no file changed. Make a change toward the goal.`
+      return `Last iteration #${entry.n}: no file changed.`
     case 'draft':
       return `Last iteration #${entry.n}: DRAFT${files}, kept unscored (${entry.streak} of ${MAX_DRAFTS} in a row). Left to do: ${entry.left}. ${entry.streak >= MAX_DRAFTS ? 'The next turn is scored whatever it says: finish the change now.' : 'Finish it, or keep drafting.'} If the scored turn does not beat the best, the whole draft is rolled back.`
     default:
@@ -108,7 +108,7 @@ function diminishing(journal, config) {
   const top = gains.reduce((a, b) => (b.gain > a.gain ? b : a))
   const lastTwo = gains.slice(-2)
   if (lastTwo.some((turn) => turn === top || turn.gain >= top.gain / 4)) return undefined
-  return `Diminishing returns: the last turns gained ${lastTwo.map((turn) => `${fmt(turn.gain)} (#${turn.n})`).join(' and ')}, against ${fmt(top.gain)} in #${top.n}. Tuning what exists is running out: spend this turn on a structurally different idea (a new model, representation or algorithm), not another parameter.`
+  return `Diminishing returns: the last turns gained ${lastTwo.map((turn) => `${fmt(turn.gain)} (#${turn.n})`).join(' and ')}, against ${fmt(top.gain)} in #${top.n}.`
 }
 const RECENT = 6
 const OLDER = 8
@@ -140,10 +140,15 @@ export function brief({ state, config, journal, paths }) {
   if (state.holdoutFailing) {
     lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests.`)
   }
-  const tuning = diminishing(journal, config)
-  if (tuning && state.plateau < PLATEAU_HINT) lines.push('', tuning)
-  if (state.plateau >= PLATEAU_HINT) {
-    lines.push('', `${state.plateau} iterations without progress (the loop stops at ${config.budget.plateau}). Step back: read the failing output again, question the assumption the last attempts share, and try a different approach rather than a variation.`)
+  // A stall, of whatever kind, gets one answer: a new design from first principles. Improving the
+  // current design further is what stalled; check keeps the new one only if it is better.
+  const stalls = [
+    last?.kind === 'nochange' ? `Turn #${last.n} changed nothing.` : undefined,
+    state.plateau >= PLATEAU_HINT ? `${state.plateau} turns without progress (the loop stops at ${config.budget.plateau}).` : undefined,
+    diminishing(journal, config),
+  ].filter(Boolean)
+  if (stalls.length) {
+    lines.push('', `${stalls.join(' ')} Improving the current design is what stalled. Spend this turn on a new one from first principles: the best solution you can design from scratch with everything you now know about the problem, as an expert with a single attempt would write it, in a new file beside the current one. Then switch to it and measure with check; the loop keeps whichever is better, so the attempt costs nothing if it loses.`)
   }
   const tried = recent(journal, RECENT)
   if (tried.length > 1) lines.push('', 'Recent iterations (newest first):', ...tried.map((entry) => `  ${entryLine(entry)}`))
