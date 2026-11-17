@@ -11,6 +11,13 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **A start can't set a target out of reach.** A `score.target` above the most the scorekeeper
+  counts is refused at the start, and the skill leaves the target out when the score prints
+  `N / M`, so a next goal that adds cases keeps the right one. Found by the quality bench: a target
+  one above the cases left a loop with every case passing and no way to be done.
+- **The examiner runs in the foreground.** A start that sent it to the background and ended its
+  turn left no loop at all in a headless run; the skill and the examiner's description now say to
+  wait for its report in the same turn.
 - **Hidden checks always run.** A hidden folder given to a definition that names no `holdout.run`
   never ran, and the loop could call itself done without it. Now the folder's `run.mjs` is the
   command, and a folder without one is refused at the start.

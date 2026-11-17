@@ -96,6 +96,11 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   const baseline = measure(config.score, { cwd: top, env: checkEnv(loop) })
   if (baseline.error) throw new Error(`the scorekeeper does not work yet: ${baseline.error}\n${baseline.output?.slice(-1500) ?? ''}`)
   if (config.score.target === undefined && baseline.max !== undefined) config.score.target = baseline.max
+  // A target above the most the scorekeeper can print can never be reached: the loop would only
+  // end by giving up. The definition is wrong, not the work.
+  if (config.score.direction !== 'lower' && baseline.max !== undefined && config.score.target > baseline.max) {
+    throw new Error(`score.target is ${formatScore(config.score.target)}, but the scorekeeper counts out of ${formatScore(baseline.max)}: set the target to ${formatScore(baseline.max)} or leave it out`)
+  }
   // From now on the scorekeeper must answer in the form its baseline did.
   if (config.score.parse === 'auto') config.score.parse = baseline.form === 'line' ? 'line' : 'exit'
   if (config.score.parse === 'exit' && config.score.direction === 'lower') {

@@ -53,7 +53,9 @@ scorekeeper is:
 
 If nothing fits (a new project, a feature with no tests), do not write the tests yourself: you
 will be the one making them pass, and an exam written by the student is easy. Ask the plugin's
-`examiner` subagent to write the scorekeeper. Give it the goal, where the spec is, and the folder
+`examiner` subagent to write the scorekeeper, and wait for its report in this same turn, never in
+the background: the loop can only start after it, and a turn that ends first leaves the person with
+no loop at all. Give it the goal, where the spec is, and the folder
 `.localix-loop-holdout` at the repository's root for the hidden checks. It writes the tests, a
 score script that prints `score: <passed> / <total>`, and hidden checks there, and proves the tests
 fail on the project as it is and that a passing case is counted. If its report does not show the
@@ -81,7 +83,7 @@ once the visible target is reached.
 ```json
 {
   "goal": "The login test suite passes",
-  "score": { "run": "node scripts/score.mjs", "target": 12 },
+  "score": { "run": "node scripts/score.mjs" },
   "protect": ["tests/**", "scripts/score.mjs"],
   "budget": { "iterations": 30, "minutes": 240, "plateau": 8 }
 }
@@ -91,8 +93,9 @@ Other fields, all optional: `score.direction` (`"higher"`, the default, or `"low
 `score.parse` (`"auto"`, `"exit"`, or `"regex:<pattern>"`), `score.runs` (several runs and the
 median, for noisy scores), `score.minDelta` (the least change that counts), `score.timeoutSec`,
 `onEqual` (`"discard"`, the default, or `"keep"`), `rules` (extra rules for every iteration),
-`holdout` (`{ "run": "<command>" }`). Without `score.target` the loop aims at the `M` of
-`score: N / M`.
+`holdout` (`{ "run": "<command>" }`), `score.target`. Leave the target out when the scorekeeper
+prints `score: N / M`: the loop aims at `M`, which stays right when a next goal adds cases. Set it
+for a score with no maximum (a time, a size).
 
 Show the person the goal, the scorekeeper's baseline and the file, and ask before starting, unless
 they asked you to start right away or nobody can answer (a non-interactive run).

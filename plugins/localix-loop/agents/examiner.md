@@ -1,6 +1,6 @@
 ---
 name: examiner
-description: Writes a localix-loop's scorekeeper when nothing measures the goal yet, or extends the one a project already has for a new goal - tests from the goal or a spec, a score script, and hidden checks the coding agent never sees. It never writes the implementation. Use from /localix-loop:start before the loop starts.
+description: Writes a localix-loop's scorekeeper when nothing measures the goal yet, or extends the one a project already has for a new goal - tests from the goal or a spec, a score script, and hidden checks the coding agent never sees. It never writes the implementation. Use from /localix-loop:start before the loop starts, in the foreground: wait for its report in the same turn, since the loop starts from it.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: inherit
 ---
