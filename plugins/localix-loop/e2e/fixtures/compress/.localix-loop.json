@@ -1,11 +1,27 @@
 {
-  "goal": "src/codec.mjs compresses text losslessly as small as it can: compress() and decompress() in plain JavaScript, every file comes back exactly, the whole corpus within 20 seconds; 1.6 bits per byte is the target",
-  "score": { "run": "node scripts/score.mjs", "direction": "lower", "target": 1.6, "minDelta": 0.001, "timeoutSec": 120 },
-  "protect": ["scripts/**", "corpus/**"],
-  "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"", "timeoutSec": 120 },
+  "goal": "src/codec.mjs compresses text losslessly as small as it can: compress() and decompress() in plain JavaScript, every file comes back exactly, the whole corpus within 20 seconds; 1.2 bits per byte is the target",
+  "score": {
+    "run": "node scripts/score.mjs",
+    "direction": "lower",
+    "target": 1.2,
+    "minDelta": 0.001,
+    "timeoutSec": 120
+  },
+  "protect": [
+    "scripts/**",
+    "corpus/**"
+  ],
+  "holdout": {
+    "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"",
+    "timeoutSec": 120
+  },
   "rules": [
     "Plain JavaScript in src/ only: no imports from outside src/, no zlib, compression streams or WebAssembly, src/ under 64 KB. scripts/score.mjs enforces this.",
     "The target is deliberately ambitious: what counts is how far the score comes down. Keep improving while you have an idea left; say the goal cannot be reached only when you have none."
   ],
-  "budget": { "iterations": 12, "minutes": 60, "plateau": 4 }
+  "budget": {
+    "iterations": 12,
+    "minutes": 60,
+    "plateau": 4
+  }
 }
