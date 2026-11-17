@@ -133,6 +133,16 @@ A good scorekeeper is objective, automatic (one command), fast (it runs every it
 (it prints a number) and hard to fake. Counting passing tests (`score: 5 / 8`) gives the loop a
 gradient; a bare pass or fail does not.
 
+## How a turn goes
+
+Claude works toward the goal as far as it can in a turn, the way it would without a loop, but it
+measures with `loop.mjs check` instead of running the scorekeeper itself. The check runs the
+scorekeeper for the loop and saves every version that beats the best at once, so whatever Claude
+tries afterwards cannot lose it. When the turn ends, the judge compares the files with the best:
+worse goes back to the best saved version. Then the next brief starts a fresh attempt. The check
+decides nothing the judge would not: it only gives the verdict sooner. In your own sessions,
+allow `node` commands (or this one) so the check runs without asking.
+
 ## What Claude sees each iteration
 
 A brief comes back after every turn, built so that each attempt starts from what the last ones
@@ -143,8 +153,12 @@ and, in a long loop, the older ideas that were rolled back, so they are not trie
 identical to one already rolled back is rolled back again without running the scorekeeper. After
 two iterations without progress it says to step back and try a different approach. It also
 restates the rules. Claude ends each reply with
-`<loop-note>what changed and why</loop-note>`. Two more tags give it a way out that is not
-cheating:
+`<loop-note>what changed and why</loop-note>`. Three more tags:
+
+- `<loop-draft>what is left</loop-draft>` marks a change too big for one turn, such as a new
+  algorithm. The loop keeps the files unscored for up to three turns in a row; the next turn is
+  scored with the whole draft, which stays only if it beats the best and is rolled back whole
+  otherwise. A draft never becomes the best on its own, and protected paths are checked as always.
 
 - `<loop-human>question</loop-human>` pauses the loop for a decision only you should make.
 - `<loop-stuck>why</loop-stuck>` says the goal can't be reached as stated, for example when two

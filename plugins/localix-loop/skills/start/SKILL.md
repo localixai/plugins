@@ -85,5 +85,6 @@ A shell command the session's permissions refuse is not a reason to give up: run
 its own, with no pipes, `;` or `&&`. This one and the scorekeeper are usually allowed as plain
 commands. Only when even those are refused, tell the person which command needs their permission.
 
-It prints the brief for iteration 1. Follow it: make one coherent change toward the goal, run the
-scorekeeper, and end your turn. From then on each brief comes from the loop.
+It prints the brief for iteration 1. Follow it: work toward the goal as far as you can in this
+turn, measuring with the `check` command the brief names (it saves every better version at once),
+and end your turn when you are out of ideas for now. From then on each brief comes from the loop.

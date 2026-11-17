@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Turns work like a session without a loop: the agent tries as much as it can in one turn and
+  measures with `loop.mjs check`, which saves every better version at once. A turn that ends worse
+  goes back to the last saved version instead of to where the turn began.
+
+- Draft iterations: `<loop-draft>` keeps a change unscored for up to three turns, so a
+  change too big for one turn is judged whole instead of rolled back half-done.
+
 - The first version. Loop setup with `/localix-loop:start`. A judge on every Stop: protected paths,
   the scorekeeper run by the loop, keep or roll back by tree snapshot, hidden checks, budgets, a
   plateau, pause for a person, stop when stuck. A guard on edits, git takeovers and the hidden

@@ -41,6 +41,14 @@ function goalVerdicts(session) {
   return []
 }
 
+/** The task as words ralph-loop's setup script passes on unchanged. */
+function ralphText(task) {
+  return taskText(task)
+    .replace(/[()`'"<>|&;$\\]/g, '')
+    .replace(/(^|\s)-(\d)/g, '$1minus $2')
+    .replace(/\/\*\*/g, '/')
+}
+
 export const APPROACHES = {
   'localix-loop': {
     label: 'localix-loop',
@@ -64,8 +72,10 @@ export const APPROACHES = {
     // ralph-loop's setup script receives the arguments through an unquoted shell expansion, so
     // the text loses the characters a shell would read (slugify() becomes slugify).
     // Loaded from a folder, the plugin's command takes the plugin's name as its namespace.
+    // Its setup script also reads a word that starts with `-` as an option (`-2` in a target) and
+    // lets the shell expand `**`, so a negative number is spelled out and a glob ends at its folder.
     prompt: (task) =>
-      `/ralph-loop:ralph-loop ${taskText(task).replace(/[()`'"<>|&;$\\]/g, '')} When the scorekeeper shows the goal is met, output the promise DONE. --max-iterations ${task.iterations} --completion-promise DONE`,
+      `/ralph-loop:ralph-loop ${ralphText(task)} When the scorekeeper shows the goal is met, output the promise DONE. --max-iterations ${task.iterations} --completion-promise DONE`,
     // Done is the agent's own promise.
     claimed: (messages) => {
       const text = lastText(messages)

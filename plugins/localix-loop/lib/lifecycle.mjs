@@ -140,6 +140,7 @@ export function resume({ cwd, sessionId, id, addIterations = 0, answer }) {
   loop.state.sessionId = sessionId
   loop.state.plateau = 0
   loop.state.noChange = 0
+  loop.state.draftStreak = 0
   loop.state.stuckClaim = undefined
   loop.state.human = []
   loop.state.resumedAt = new Date().toISOString()

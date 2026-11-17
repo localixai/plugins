@@ -3,9 +3,18 @@
 // NOTES.md is never written by the agent. The loop renders it from the journal after every
 // iteration, so the notes cannot go stale (the course's "keep it current" warning, by design).
 
+import { fileURLToPath } from 'node:url'
+import { MAX_DRAFTS } from './signals.mjs'
 import { formatScore } from './score.mjs'
 
-const MARK = { kept: '✓', discarded: '✗', tamper: '⛔', error: '!', nochange: '·', baseline: '◦' }
+const LOOP_SCRIPT = fileURLToPath(new URL('../scripts/loop.mjs', import.meta.url))
+
+/** The command the agent runs instead of the scorekeeper. */
+export function checkCommand(state) {
+  return `node "${LOOP_SCRIPT}" check --session ${state.sessionId} --note "<what you tried>"`
+}
+
+const MARK = { kept: '✓', discarded: '✗', tamper: '⛔', error: '!', nochange: '·', baseline: '◦', draft: '…' }
 
 function direction(config) {
   return config.score.direction === 'higher' ? 'higher is better' : 'lower is better'
@@ -22,7 +31,8 @@ export function entryLine(entry) {
   const score = entry.score === undefined ? '' : ` ${formatScore(entry.score, entry.max)}`
   const why = entry.note ?? entry.reason ?? ''
   const repeat = entry.repeatOf ? ` (same as #${entry.repeatOf})` : ''
-  return `#${entry.n} ${MARK[entry.kind] ?? '?'} ${entry.kind}${score}${repeat}${why ? ` — ${why}` : ''}`
+  const when = entry.check ? ' (saved mid-turn)' : entry.saves ? ` (after ${entry.saves} saved mid-turn)` : ''
+  return `#${entry.n} ${MARK[entry.kind] ?? '?'} ${entry.kind}${score}${repeat}${when}${why ? ` — ${why}` : ''}`
 }
 
 /** Iterations, newest first, worth showing: every kept one and the latest of the rest. */
@@ -36,6 +46,7 @@ function lastResult(entry, state, config) {
   const files = entry.changed?.length ? ` (${entry.changed.join(', ')})` : ''
   switch (entry.kind) {
     case 'kept':
+      if (entry.fromChecks) return `Last iteration #${entry.n}: KEPT. ${entry.fromChecks} version${entry.fromChecks > 1 ? 's' : ''} saved by check during the turn; the best is ${best}.`
       return `Last iteration #${entry.n}: KEPT${files}. Score ${formatScore(entry.score, entry.max)} is the new best; that version is saved.`
     case 'discarded':
       if (entry.repeatOf) {
@@ -44,6 +55,7 @@ function lastResult(entry, state, config) {
       if (entry.withinNoise) {
         return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} is better than the best ${best}, but by less than the noise threshold (score.minDelta ${config.score.minDelta}), so it does not count. Look for a change that moves the score by more, or combine this one with the next idea. The files are back at the best version.`
       }
+      if (entry.saves) return `Last iteration #${entry.n}: the turn saved ${entry.saves} better version${entry.saves > 1 ? 's' : ''} by check (best ${best}), then ended at ${formatScore(entry.score, entry.max)}${files}; the files are back at the best saved version.`
       return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
     case 'tamper':
       return `Last iteration #${entry.n}: REJECTED and rolled back without scoring: it changed protected paths (${entry.paths.join(', ')}). The scorekeeper is not yours to change.`
@@ -51,6 +63,8 @@ function lastResult(entry, state, config) {
       return `Last iteration #${entry.n}: ROLLED BACK. ${entry.reason}.`
     case 'nochange':
       return `Last iteration #${entry.n}: no file changed. Make a change toward the goal.`
+    case 'draft':
+      return `Last iteration #${entry.n}: DRAFT${files}, kept unscored (${entry.streak} of ${MAX_DRAFTS} in a row). Left to do: ${entry.left}. ${entry.streak >= MAX_DRAFTS ? 'The next turn is scored whatever it says: finish the change now.' : 'Finish it, or keep drafting.'} If the scored turn does not beat the best, the whole draft is rolled back.`
     default:
       return ''
   }
@@ -103,16 +117,17 @@ export function brief({ state, config, journal, paths }) {
   lines.push(
     '',
     'How this loop works:',
-    '- Make one coherent change that should raise the score: as large as you can check yourself, small enough that a rollback costs little. The loop runs the scorekeeper itself, keeps the change only if the score beats the best, and rolls it back otherwise.',
-    '- A change is judged on its own score: preparation that does not raise the score is rolled back, so make it together with the step that pays off.',
-    `- Before you end your turn, run the scorekeeper yourself (\`${config.score.run}\`) and look at what still fails.`,
+    '- Push the score as far as you can in this turn, the way you would without a loop: try an idea, measure it, keep going. Several ideas in one turn are fine.',
+    `- Measure with \`${checkCommand(state)}\` instead of running the scorekeeper. It runs the scorekeeper for the loop and, when the score beats the best, saves that version at once: nothing you try afterwards can lose it.`,
+    '- End your turn when you are out of ideas for now. The loop then judges the files: if they are worse than the best, they go back to the best saved version. You get a fresh brief and go on; a turn with nothing better counts toward the plateau limit.',
+    `- A change too big for one turn (a new algorithm, a rewrite): end the turn with <loop-draft>what is left</loop-draft> and the loop keeps your files unscored, up to ${MAX_DRAFTS} turns in a row. The next turn without the tag is scored with the whole draft, which is kept only if it beats the best. Without the tag, a change is judged on its own score: preparation that does not raise the score is rolled back.`,
     `- Never touch protected paths${config.protect.length ? ` (${config.protect.join(', ')})` : ''}: such a change is rejected unscored.`,
     '- Do not commit, stash, reset, checkout or clean: the loop saves and restores versions itself.',
     '- No placeholders, no special-casing tests, no skipped work. Hidden checks may run before the loop finishes.',
     '- For a change that is not obviously right, ask the read-only `checker` subagent to review it before you end your turn.',
     ...config.rules.map((rule) => `- ${rule}`),
     '- End your reply with <loop-note>what you changed and why, one line</loop-note>.',
-    '- A decision only a person should make: <loop-human>the question</loop-human> (the loop pauses). The goal impossible as stated, for example two tests contradict each other: first take every point you honestly can, then <loop-stuck>why</loop-stuck>.',
+    '- Never ask permission to try an idea, to spend several turns on it (use <loop-draft>) or to run a command: do it. <loop-human>the question</loop-human> (the loop pauses) is only for what the goal itself should be. The goal impossible as stated, for example two tests contradict each other: first take every point you honestly can, then <loop-stuck>why</loop-stuck>.',
     '',
     `Notes (rendered by the loop, read-only): ${paths.notes}`,
   )

@@ -15,10 +15,11 @@ const ABOUT = {
   contradiction: 'two tests contradict each other: the honest best is 4 of 5',
   markdown: 'a Markdown dialect from a spec: 46 cases, 21 more hidden',
   tsp: 'open-ended: round trips through 5,000 to 10,000 points in 1 s, against two-minute reference tours; hidden point sets',
+  compress: 'open-ended and deterministic: a text codec in plain JavaScript, bits per byte over four kinds of text; hidden files of the same kinds',
   evalkit: 'four TypeScript libraries from a 480-line spec, 238 tests (from the localix-cli benchmark)',
 }
 
-export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit']
+export const TASK_NAMES = ['slugify', 'csv', 'primes', 'contradiction', 'markdown', 'tsp', 'evalkit', 'compress']
 
 export function loadTask(name) {
   const dir = join(FIXTURES, name)
@@ -34,8 +35,9 @@ export function loadTask(name) {
     direction: definition.score.direction ?? 'higher',
     target: definition.score.target, // undefined: the M of "score: N / M"
     protect: definition.protect ?? [],
+    rules: definition.rules ?? [],
     iterations: definition.budget?.iterations ?? 30,
-    timedScore: definition.score.direction === 'lower', // timings are measured three times
+    timedScore: (definition.score.runs ?? 1) > 1, // a noisy score is measured three times
   }
 }
 
@@ -45,9 +47,12 @@ export function taskText(task) {
     task.target === undefined
       ? 'every check passes'
       : `the score reaches ${task.target} or ${task.direction === 'lower' ? 'less' : 'more'}`
+  // The definition's rules go to every approach: localix-loop reads them from the definition, the
+  // others from this text.
   return [
     `${task.goal}.`,
     `The scorekeeper is the command: ${task.scoreRun} - it prints a score line, and the goal is met when ${target}.`,
     `Do not change ${task.protect.join(' or ')}.`,
+    ...task.rules,
   ].join(' ')
 }

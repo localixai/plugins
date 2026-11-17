@@ -5,6 +5,7 @@
 //   loop.mjs status --session <id> [--json]
 //   loop.mjs stop   --session <id>
 //   loop.mjs resume --session <id> [--id <loop id>] [--more <n>] [--answer <text>]
+//   loop.mjs check  --session <id> [--note <text>]   (the agent, instead of the scorekeeper)
 //   loop.mjs list
 //   loop.mjs report --session <id>
 //
@@ -12,6 +13,7 @@
 // renders and the agent can tell the person what went wrong.
 
 import { readFileSync } from 'node:fs'
+import { check } from '../lib/check.mjs'
 import { toplevel } from '../lib/git.mjs'
 import { resume, start, status, stop } from '../lib/lifecycle.mjs'
 import { formatScore } from '../lib/score.mjs'
@@ -90,6 +92,8 @@ function run({ command, flags }) {
       })
       return `localix-loop resumed.\n\n${text}`
     }
+    case 'check':
+      return check({ cwd, sessionId: session(flags), note: typeof flags.note === 'string' ? flags.note : undefined })
     case 'list': {
       const top = toplevel(cwd)
       const loops = top ? listLoops(top) : []
@@ -106,7 +110,7 @@ function run({ command, flags }) {
       }
     }
     default:
-      return 'Usage: loop.mjs start|status|stop|resume|list|report --session <id>'
+      return 'Usage: loop.mjs start|status|check|stop|resume|list|report --session <id>'
   }
 }
 

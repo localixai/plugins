@@ -9,7 +9,7 @@ import { restore, setRef, snapshot, treeChanges } from './git.mjs'
 import { isProtected } from './glob.mjs'
 import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
 import { excerpt, formatScore, improves, measure, reaches, runCommand } from './score.mjs'
-import { readSignals } from './signals.mjs'
+import { MAX_DRAFTS, readSignals } from './signals.mjs'
 import { appendJournal, loopForSession, readJournal } from './state.mjs'
 import { persist } from './persist.mjs'
 import { brief } from './text.mjs'
@@ -18,12 +18,15 @@ const NO_CHANGE_LIMIT = 3
 
 const CHANGED_SHOWN = 6
 
-/** Attempt one: protected paths, a repeat of a rolled-back attempt, then the score. */
-function judgeAttempt(loop, top, n, note) {
+/** Attempt one: protected paths, a draft, a repeat of a rolled-back attempt, then the score. */
+function judgeAttempt(loop, top, n, signals) {
+  const note = signals.note
   const { state, config, paths } = loop
   const current = snapshot(top, paths.scratch)
   const changes = treeChanges(top, state.bestTree, current)
   if (changes.length === 0) {
+    // The files are the version a mid-turn check saved: the turn's progress is already scored.
+    if (state.turnSaves > 0) return { n, kind: 'kept', fromChecks: state.turnSaves, score: state.bestScore, max: state.scoreMax, note, improved: true }
     state.noChange += 1
     return { n, kind: 'nochange', note }
   }
@@ -35,6 +38,12 @@ function judgeAttempt(loop, top, n, note) {
     restore(top, state.bestTree, paths.scratch)
     return { n, kind: 'tamper', paths: touched.slice(0, 8), note }
   }
+
+  if (signals.draft && state.draftStreak < MAX_DRAFTS) {
+    state.draftStreak += 1
+    return { n, kind: 'draft', note, changed, left: signals.draft, streak: state.draftStreak }
+  }
+  state.draftStreak = 0
 
   // The very tree an earlier attempt was rolled back with: no need to score it again, and the
   // agent learns it is going in circles.
@@ -97,6 +106,7 @@ function headline(loop, entry) {
     tamper: `rejected: touched ${entry.paths?.join(', ')}`,
     error: `rolled back: ${entry.reason}`,
     nochange: 'no change',
+    draft: `draft kept unscored (${entry.streak} of ${MAX_DRAFTS})`,
   }
   return `localix-loop #${entry.n}: ${verdicts[entry.kind]} · best ${best}${target}`
 }
@@ -114,19 +124,26 @@ export function judge({ cwd, sessionId, lastMessage, now = new Date() }) {
   const n = state.iteration + 1
   state.iteration = n
 
-  const entry = judgeAttempt(loop, top, n, signals.note)
+  state.draftStreak ??= 0
+  state.turnSaves ??= 0
+  const entry = judgeAttempt(loop, top, n, signals)
   entry.at = now.toISOString()
-  if (entry.kind === 'kept') state.kept += 1
+  // Versions saved by `check` during the turn are progress even when the turn ended worse.
+  const saves = state.turnSaves
+  state.turnSaves = 0
+  if (saves > 0 && entry.kind !== 'kept') entry.saves = saves
+  if (entry.kind === 'kept' && !entry.fromChecks) state.kept += 1
   if (entry.kind === 'discarded' || entry.kind === 'tamper' || entry.kind === 'error') state.discarded += 1
-  state.plateau = entry.kind === 'kept' && entry.improved ? 0 : entry.kind === 'nochange' ? state.plateau : state.plateau + 1
+  const progressed = (entry.kind === 'kept' && entry.improved) || saves > 0
+  state.plateau = progressed ? 0 : entry.kind === 'nochange' || entry.kind === 'draft' ? state.plateau : state.plateau + 1
 
-  if (entry.kind === 'kept' && reaches(state.bestScore, config.score.target, config.score.direction)) {
+  if ((entry.kind === 'kept' || saves > 0) && reaches(state.bestScore, config.score.target, config.score.direction)) {
     const hidden = hiddenChecks(loop, top)
     entry.holdout = hidden.summary
     state.holdoutResult = hidden.summary
     if (hidden.passed) end(state, 'done', 'the target is reached' + (hidden.summary ? ` and hidden checks pass (${hidden.summary})` : ''))
     else state.holdoutFailing = hidden.summary
-  } else if (entry.kind === 'kept') {
+  } else if (entry.kind === 'kept' || saves > 0) {
     state.holdoutFailing = undefined
   }
   if (signals.stuck) entry.stuck = signals.stuck
