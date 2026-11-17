@@ -65,6 +65,7 @@ function olderIdeas(journal, shown, count) {
     .reverse()
 }
 
+const ROLLED_BACK = new Set(['discarded', 'tamper', 'error'])
 const RECENT = 6
 const OLDER = 8
 const PLATEAU_HINT = 2
@@ -79,6 +80,10 @@ export function brief({ state, config, journal, paths }) {
     '',
     lastResult(last, state, config),
   ]
+  if (last && ROLLED_BACK.has(last.kind)) {
+    // The files changed under the agent: an edit against its earlier read of them fails.
+    lines.push('The loop rewrote the files you changed: read a file again before you edit it, since what you read before is out of date.')
+  }
   if (last?.excerpt) {
     lines.push(last.kind === 'kept' ? 'Still failing at the best version (scorekeeper excerpt):' : 'Scorekeeper output for that attempt (excerpt):', indent(last.excerpt))
   }

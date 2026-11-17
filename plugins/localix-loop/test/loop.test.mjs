@@ -245,6 +245,7 @@ test('the exact change already rolled back is rolled back again without scoring'
     writeFiles(dir, { 'out.txt': 'nope\n' })
     const result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
     assert.match(result.context, /exactly the change #1 already tried/)
+    assert.match(result.context, /read a file again before you edit it/)
     const journal = readJournal(`${dir}/.git/localix-loop/loops/${status({ cwd: dir, sessionId: S }).id}/journal.jsonl`)
     assert.equal(journal.at(-1).repeatOf, 1)
     assert.equal(read(dir, 'out.txt'), '', 'the best version is back')
