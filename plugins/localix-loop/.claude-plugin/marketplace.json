@@ -1,0 +1,14 @@
+{
+  "name": "localix-loop",
+  "owner": {
+    "name": "Localix Lab"
+  },
+  "description": "An agent loop for Claude Code that can't fake progress: the loop runs the scorekeeper itself, keeps only what improves the score, and rolls back the rest.",
+  "plugins": [
+    {
+      "name": "localix-loop",
+      "source": "./",
+      "description": "An agent loop for Claude Code that can't fake progress: the loop runs the scorekeeper itself, keeps only what improves the score, and rolls back the rest."
+    }
+  ]
+}

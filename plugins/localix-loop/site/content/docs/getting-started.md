@@ -1,0 +1,36 @@
+# Getting started
+
+Install localix-loop, write down what done means and how to measure it, and start a loop in any git repository.
+
+## Install
+
+localix-loop is a Claude Code plugin. It needs Node.js 20 or newer and git.
+
+```sh
+claude plugin marketplace add localixai/localix-loop
+claude plugin install localix-loop@localix-loop
+```
+
+Restart Claude Code. To try a clone without installing it, start Claude Code with `claude --plugin-dir /path/to/localix-loop`.
+
+## Start a loop
+
+In a git repository with a clean working tree, tell it the goal:
+
+```text
+/localix-loop:start make the login test suite pass
+```
+
+Claude finds or writes the scorekeeper, the command that measures the goal, shows you the baseline score and a `.localix-loop.json`, and starts once you agree. From then on it works toward the goal, and after every turn the loop runs the scorekeeper itself. See [the definition](definition.md) for every field.
+
+## Watch it
+
+A panel shows the score, a chart of the kept scores and every iteration; `/localix-loop` opens it. The status line shows the iteration and the score, and each verdict appears as a toast.
+
+## When it ends
+
+The loop ends when the score reaches the target and the hidden checks pass, when the budget runs out, when the score stops moving for too long, or when you stop it. The working tree holds the best version: `git diff` shows the whole change, and you commit it yourself. The report is in `.git/localix-loop/loops/<id>/REPORT.md`.
+
+## A good scorekeeper
+
+It is objective, one command, fast enough to run every turn, prints a number, and is hard to fake. Counting passing tests, `score: 5 / 8`, gives the loop a gradient; a bare pass or fail does not. For a size or a time, print it and set `direction` to `lower`.

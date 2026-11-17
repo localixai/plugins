@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The panel lists each turn once: a version saved mid-turn by `check` is in its turn's verdict, not a second line with the same number.
+- A site in `site/` (from the lab's site template): the landing with a recorded live session, the docs, and the bench's results. The repository is its own plugin marketplace (`.claude-plugin/marketplace.json`).
+
 - Measured with designs in parallel and the hidden-check gate: compress 1.3595, 1.3795 and 1.3982
   bits per byte (ralph-loop 1.4743, `/goal` 1.4942, one prompt 1.5211); wordfreq 37 and 46 ms
   (one prompt 77, `/goal` 78.5, ralph-loop 120, all timed again on one quiet machine).

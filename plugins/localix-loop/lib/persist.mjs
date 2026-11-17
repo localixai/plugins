@@ -24,7 +24,12 @@ export function uiView({ id, state, config, journal }) {
     discarded: state.discarded,
     human: state.human,
     last: last ? { n: last.n, kind: last.kind, score: last.score, line: entryLine(last) } : undefined,
-    history: journal.slice(-UI_HISTORY).map((entry) => ({ n: entry.n, kind: entry.kind, score: entry.score })),
+    // One line per turn: a version saved mid-turn by `check` is already in its turn's verdict, and
+    // listing both shows the same iteration twice. While a turn runs, `last` shows its saves.
+    history: journal
+      .filter((entry) => !entry.check)
+      .slice(-UI_HISTORY)
+      .map((entry) => ({ n: entry.n, kind: entry.kind, score: entry.score })),
     startedAt: state.startedAt,
     updatedAt: new Date().toISOString(),
   }
