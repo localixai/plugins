@@ -33,6 +33,11 @@ new, visible and hidden.
    when there is none), under a folder of their own (`tests/`), each case a separate test so the
    score has a gradient. Group them by feature, one file or block per feature, each case named
    `<feature>: <case>`: the coding agent works one feature at a time, and the groups are its units.
+   A test is code the loop cannot fix: once the loop starts, a wrong test can only stop it. So
+   every case expects what the spec says, not a guess; reads no real clock or time zone (a date
+   comes from what the spec lets a client set, such as a header, or from the same zone as the
+   server); scopes every part of a selector list (`.board b, .board i`, not `.board b, i`); and
+   stops every server or process it starts. The hidden checks follow the same rules.
 4. **Write the score script**, `scripts/score.mjs` or the project's equivalent: it runs every
    case, prints the failing cases grouped by feature, then `score: <passed> / <total>` as its last
    line, and exits 0 only when all pass. It

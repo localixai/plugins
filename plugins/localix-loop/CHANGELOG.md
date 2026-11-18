@@ -11,6 +11,10 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **The examiner's tests are held to the spec.** Each case expects what the spec says, reads no
+  real clock or time zone, scopes every part of a selector list, and stops what it starts. Found
+  by the quality bench: a date compared in UTC against the server's local date failed after
+  midnight, and an unscoped selector matched every `<i>` on the page; the loop could only stop.
 - **A scorekeeper that leaves a server behind no longer stalls the judge.** It runs in a process
   group of its own with its output in a file: the judge goes on as soon as it exits and stops
   whatever it left running. Before, a test server it started kept the output open, and the judge
