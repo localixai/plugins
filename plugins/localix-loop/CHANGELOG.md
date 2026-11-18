@@ -11,6 +11,11 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **A scorekeeper that leaves a server behind no longer stalls the judge.** It runs in a process
+  group of its own with its output in a file: the judge goes on as soon as it exits and stops
+  whatever it left running. Before, a test server it started kept the output open, and the judge
+  waited for the whole timeout and took a finished score for a hung one. Found by the quality
+  bench: one turn's judging took over an hour.
 - **A start can't set a target out of reach.** A `score.target` above the most the scorekeeper
   counts is refused at the start, and the skill leaves the target out when the score prints
   `N / M`, so a next goal that adds cases keeps the right one. Found by the quality bench: a target

@@ -1,30 +1,63 @@
 // The scorekeeper: runs the configured command, reads a number from it, compares two numbers.
 
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const RUN_GROUP = fileURLToPath(new URL('./run-group.mjs', import.meta.url))
 
 const OUTPUT_LIMIT = 16 * 1024 * 1024
 const SCORE_LINE = /score\s*[:=]\s*(-?\d+(?:\.\d+)?)(?:\s*\/\s*(-?\d+(?:\.\d+)?))?/gi
 const FAILURE_LINE = /(error|fail|failed|failing|✗|✖|not ok|assert|expected|exception|panic|traceback)/i
 
-/** Runs one shell command with a timeout; returns its exit code and combined output. */
+/**
+ * Runs one shell command with a timeout; returns its exit code and combined output. The command
+ * runs in a group of its own (run-group.mjs): it is done when it exits, and whatever it left
+ * running is stopped.
+ */
 export function runCommand(command, { cwd, timeoutSec, env } = {}) {
   const started = Date.now()
-  const run = spawnSync('/bin/sh', ['-c', command], {
-    cwd,
-    env: { ...process.env, ...env },
-    encoding: 'utf8',
-    timeout: Math.round(timeoutSec * 1000),
-    killSignal: 'SIGKILL',
-    maxBuffer: OUTPUT_LIMIT,
-  })
-  const output = `${run.stdout ?? ''}${run.stderr ? `\n${run.stderr}` : ''}`
-  const timedOut = run.error?.code === 'ETIMEDOUT' || run.signal === 'SIGKILL'
-  return {
-    code: run.status ?? (timedOut ? 124 : 1),
-    output,
-    timedOut,
-    error: run.error && !timedOut ? run.error.message : undefined,
-    ms: Date.now() - started,
+  const dir = mkdtempSync(join(tmpdir(), 'localix-loop-run-'))
+  const resultPath = join(dir, 'result.json')
+  const outputPath = join(dir, 'output.txt')
+  const ms = Math.round(timeoutSec * 1000)
+  try {
+    const run = spawnSync(process.execPath, [RUN_GROUP, resultPath, outputPath, String(ms), command], {
+      cwd,
+      env: { ...process.env, ...env },
+      stdio: 'ignore',
+      timeout: ms + 15_000,
+      killSignal: 'SIGKILL',
+    })
+    const result = readJson(resultPath)
+    const output = readCapped(outputPath)
+    if (!result) {
+      // The runner itself failed or was killed: nothing ran to the end.
+      const timedOut = run.error?.code === 'ETIMEDOUT' || run.signal === 'SIGKILL'
+      return { code: timedOut ? 124 : 1, output, timedOut, error: timedOut ? undefined : run.error?.message ?? 'the command could not run', ms: Date.now() - started }
+    }
+    return { code: result.timedOut ? 124 : result.code, output, timedOut: result.timedOut, error: result.error, ms: Date.now() - started }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+function readCapped(path) {
+  try {
+    const text = readFileSync(path, 'utf8')
+    return text.length > OUTPUT_LIMIT ? text.slice(-OUTPUT_LIMIT) : text
+  } catch {
+    return ''
   }
 }
 

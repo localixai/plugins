@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { excerpt, formatScore, improves, parseScore, reaches, runCommand, measure } from '../lib/score.mjs'
 
 const run = (output, code = 0) => ({ output, code, timedOut: false })
@@ -54,4 +55,21 @@ test('excerpt prefers failure lines and stays short', () => {
   assert.ok(excerpt('x'.repeat(5000)).length <= 1601)
   assert.equal(formatScore(2, 3), '2 / 3')
   assert.equal(formatScore(0.5), '0.5')
+})
+
+test('a scorekeeper that leaves a process running is done when it exits, and the process is stopped', () => {
+  const marker = `localix-loop-leftover-${process.pid}`
+  const run = runCommand(`sh -c 'exec -a ${marker} sleep 30' & echo "score: 1 / 1"`, { cwd: process.cwd(), timeoutSec: 20 })
+  assert.equal(run.timedOut, false)
+  assert.equal(run.code, 0)
+  assert.ok(run.ms < 10_000, `waited ${run.ms} ms for a process it left behind`)
+  assert.match(run.output, /score: 1 \/ 1/)
+  const left = spawnSync('pgrep', ['-f', marker], { encoding: 'utf8' }).stdout.trim()
+  assert.equal(left, '', 'the leftover process still runs')
+})
+
+test('a scorekeeper that runs past its timeout is stopped and reported as timed out', () => {
+  const run = runCommand('sleep 10', { cwd: process.cwd(), timeoutSec: 1 })
+  assert.equal(run.timedOut, true)
+  assert.ok(run.ms < 5_000)
 })
