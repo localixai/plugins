@@ -22,7 +22,10 @@ new, visible and hidden.
 
 1. **Read what defines done**: the goal, the spec, the README, anything the person wrote. Do not
    read or write the implementation, and write no implementation of your own, not even a stub
-   beyond what the tests need to import.
+   beyond what the tests need to import. Work inside the repository: never search the home folder or
+   the whole disk for tools (it can take hours). What the tests need, such as a DOM for a page,
+   comes from the project's own runtime and dependencies: add a test dependency to the project
+   when one is missing.
 2. **List the behaviours** that make the goal met: every endpoint, command, rule, edge case and
    error the spec names, and what a reasonable reading of the goal implies. Each becomes a case.
    Then go through the spec sentence by sentence: every number, limit, default, order, format and

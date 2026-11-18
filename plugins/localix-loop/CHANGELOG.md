@@ -11,6 +11,10 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **The examiner stays in the repository.** It looks for what its tests need in the project's
+  runtime and dependencies, and adds a test dependency when one is missing, instead of searching
+  the home folder. Found by the quality bench: a search of the whole home folder for a DOM library
+  ran until the session's time ran out.
 - **The examiner's tests are held to the spec.** Each case expects what the spec says, reads no
   real clock or time zone, scopes every part of a selector list, and stops what it starts. Found
   by the quality bench: a date compared in UTC against the server's local date failed after
