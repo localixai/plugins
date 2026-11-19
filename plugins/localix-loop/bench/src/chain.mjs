@@ -77,7 +77,10 @@ function runApproach(name) {
   git(work, ['init', '-q'])
   // What is not the project: dependencies, data, subagents' worktrees, a loop's hidden checks.
   writeFileSync(join(work, '.git', 'info', 'exclude'), 'node_modules/\ndata/\n.claude/\n.localix-loop-holdout/\n')
-  const run = { approach: name, model, steps: [] }
+  // Each approach is measured on its own day and plugin version, so each run says which: the
+  // file's meta is the first run's.
+  const { label: _, ...measured } = benchMeta({ date, label, model })
+  const run = { approach: name, model, measured, steps: [] }
   results.runs = results.runs.filter((r) => r.approach !== name)
   results.runs.push(run)
   let session

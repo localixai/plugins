@@ -101,8 +101,11 @@ const CARDS: Card[] = [
   {
     tag: 'Honest',
     title: 'What it costs, and what it can’t prove',
-    text: 'Every step is checked, so a run takes longer than one prompt. Done proves what the scorekeeper and the hidden checks check, nothing more: write the cases that matter to you, or let the examiner write them from your spec. For a goal nothing can measure, no loop helps.',
-    links: [{ href: `${DOCS}/limits`, label: 'Limits' }],
+    text: 'Every step is checked, so a run takes far longer than one prompt. On the bench’s project one plain prompt was right every time too: the loop added checking, not correctness. Done proves what the scorekeeper and the hidden checks check, nothing more, and for a goal nothing can measure, no loop helps.',
+    links: [
+      { href: `${DOCS}/quality`, label: 'The bench' },
+      { href: `${DOCS}/limits`, label: 'Limits' },
+    ],
   },
 ];
 

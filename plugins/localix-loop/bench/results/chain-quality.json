@@ -18,6 +18,20 @@
     {
       "approach": "plain",
       "model": "claude-sonnet-5-5",
+      "measured": {
+        "date": "2026-11-17",
+        "model": "claude-sonnet-5-5",
+        "claudeCode": "2.1.326 (Claude Code)",
+        "node": "v25.6.1",
+        "machine": "Apple M5 · darwin 25.6.0",
+        "managedPlugins": [
+          "tokendoctor@tokendoctor-org"
+        ],
+        "plugin": "52e3064",
+        "ralphLoop": "fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0",
+        "rounds": 2,
+        "iterations": 10
+      },
       "steps": [
         {
           "step": 0,
@@ -168,6 +182,20 @@
     {
       "approach": "goal",
       "model": "claude-sonnet-5-5",
+      "measured": {
+        "date": "2026-11-17",
+        "model": "claude-sonnet-5-5",
+        "claudeCode": "2.1.326 (Claude Code)",
+        "node": "v25.6.1",
+        "machine": "Apple M5 · darwin 25.6.0",
+        "managedPlugins": [
+          "tokendoctor@tokendoctor-org"
+        ],
+        "plugin": "52e3064",
+        "ralphLoop": "fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0",
+        "rounds": 2,
+        "iterations": 10
+      },
       "steps": [
         {
           "step": 0,
@@ -339,6 +367,20 @@
     {
       "approach": "ralph-loop",
       "model": "claude-sonnet-5-5",
+      "measured": {
+        "date": "2026-11-17",
+        "model": "claude-sonnet-5-5",
+        "node": "v25.6.1",
+        "machine": "Apple M5 · darwin 25.6.0",
+        "managedPlugins": [
+          "tokendoctor@tokendoctor-org"
+        ],
+        "plugin": "8143b4a",
+        "ralphLoop": "fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0",
+        "rounds": 2,
+        "iterations": 10,
+        "note": "measured again after the first chain; recorded from the git history afterwards"
+      },
       "steps": [
         {
           "step": 0,
@@ -630,6 +672,20 @@
     {
       "approach": "localix-loop",
       "model": "claude-sonnet-5-5",
+      "measured": {
+        "date": "2026-11-17",
+        "model": "claude-sonnet-5-5",
+        "node": "v25.6.1",
+        "machine": "Apple M5 · darwin 25.6.0",
+        "managedPlugins": [
+          "tokendoctor@tokendoctor-org"
+        ],
+        "plugin": "8143b4a",
+        "ralphLoop": "fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0",
+        "rounds": 2,
+        "iterations": 10,
+        "note": "measured again after the first chain; recorded from the git history afterwards"
+      },
       "steps": [
         {
           "step": 0,

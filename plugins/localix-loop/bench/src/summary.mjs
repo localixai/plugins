@@ -20,7 +20,9 @@ export function tally(run) {
     approach: run.approach,
     steps: run.steps.length,
     firstTime: run.steps.filter((step) => step.rounds[0]?.accepted).length,
-    corrections: run.steps.reduce((sum, step) => sum + (step.complaints ?? step.rounds.length), 0),
+    // The complaints a person made: before the step was accepted, or all of them when it never was.
+    corrections: run.steps.reduce((sum, step) => sum + (step.complaints ?? step.rounds.length - 1), 0),
+    timedOut: rounds.filter((round) => round.timedOut).length,
     unaccepted: run.steps.filter((step) => step.complaints === null).length,
     defectsLeft: run.steps.at(-1)?.defectsLeft ?? 0,
     regressions: rounds.reduce((sum, round) => sum + round.regressed.length, 0),
@@ -41,6 +43,9 @@ console.log('| --- | --- | --- | --- | --- | --- |')
 for (const row of rows) {
   console.log(`| ${NAMES[row.approach] ?? row.approach} | ${row.firstTime} of ${row.steps} | ${row.corrections} | ${row.unaccepted} | ${row.regressions} | ${row.falseDone} |`)
 }
+const slow = rows.filter((row) => row.timedOut > 0)
+if (slow.length) console.log(`\nRounds that ran out of time: ${slow.map((row) => `${NAMES[row.approach] ?? row.approach} ${row.timedOut}`).join(', ')}`)
 const unmeasured = rows.filter((row) => row.unmeasured > 0)
 if (unmeasured.length) console.log(`\nNot measured (the acceptance did not finish): ${unmeasured.map((row) => `${row.approach} ${row.unmeasured} rounds`).join(', ')}`)
+console.log(`\nMeasured on: ${results.runs.map((run) => `${NAMES[run.approach] ?? run.approach} ${run.measured?.date ?? results.meta.date} at ${run.measured?.plugin ?? results.meta.plugin}`).join('; ')}`)
 console.log(`\nFor reference, not ranked: ${rows.map((row) => `${NAMES[row.approach] ?? row.approach} ${row.minutes} min, $${row.costUsd.toFixed(2)}`).join('; ')}`)

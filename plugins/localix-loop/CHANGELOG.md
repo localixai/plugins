@@ -11,6 +11,14 @@
   makes every limit, default, order, format and error a case of its own, and reports any sentence
   no case covers. Found by the quality bench: a loop called itself done with a page-size maximum
   untested.
+- **A rollback sees every change.** A snapshot started from a copy of the person's index stamped
+  with the time of the copy, so git trusted its stored file stats and could miss an edit of the
+  same size made in the same second as the index; the rollback then left it in place. The copy now
+  keeps the index's own time, and git re-reads such entries. Found as a rare test failure.
+- **The bench's results.** README, `bench/README.md` and the site show the quality chain's numbers
+  as `bench/src/summary.mjs` prints them, with what they say: on this project one plain prompt was
+  right every time, and the loop added checking, not correctness. Each run now records its own
+  plugin version and date; the runs measured again had theirs written in from the git history.
 - **The examiner stays in the repository.** It looks for what its tests need in the project's
   runtime and dependencies, and adds a test dependency when one is missing, instead of searching
   the home folder. Found by the quality bench: a search of the whole home folder for a DOM library

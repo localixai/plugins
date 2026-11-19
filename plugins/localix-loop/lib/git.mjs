@@ -6,7 +6,7 @@
 // commit means no signing prompt and no pre-commit hooks in the middle of an unattended run.
 
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, rmSync, readdirSync, rmdirSync } from 'node:fs'
+import { copyFileSync, existsSync, rmSync, readdirSync, rmdirSync, statSync, utimesSync } from 'node:fs'
 import { join, dirname, isAbsolute, resolve } from 'node:path'
 
 const MAX_BUFFER = 64 * 1024 * 1024
@@ -71,7 +71,13 @@ export function snapshot(cwd, scratchDir) {
   const tmpIndex = join(scratchDir, `index.${process.pid}.${Date.now()}`)
   const realIndex = resolve(cwd, gitOk(cwd, ['rev-parse', '--git-path', 'index']).trim())
   try {
-    if (existsSync(realIndex)) copyFileSync(realIndex, tmpIndex)
+    if (existsSync(realIndex)) {
+      copyFileSync(realIndex, tmpIndex)
+      // The copy keeps the index's own time: git re-reads every entry no older than its index
+      // ("racy git"), and a copy stamped now would let a same-size edit made then pass unseen.
+      const { atime, mtime } = statSync(realIndex)
+      utimesSync(tmpIndex, atime, mtime)
+    }
     const env = { GIT_INDEX_FILE: tmpIndex }
     gitOk(cwd, ['add', '-A', '--', '.', NOT_WORK], { env })
     return gitOk(cwd, ['write-tree'], { env }).trim()

@@ -85,10 +85,49 @@ resumes the session of the round before, as a person keeps talking in one chat. 
 isolated: `--setting-sources project,local` keeps the person's settings, plugins and hooks out; a
 managed policy's plugins still load in every approach alike, and `meta.managedPlugins` names them.
 
+## Results
+
+`node bench/src/summary.mjs --label quality`, from `results/chain-quality.json`:
+
+| Approach | Right the first time | Rounds of corrections | Steps never accepted | Regressions | "Done" that wasn't |
+| --- | --- | --- | --- | --- | --- |
+| one prompt | 6 of 6 | 0 | 0 | 0 | 0 |
+| /goal | 5 of 6 | 1 | 0 | 0 | 0 |
+| localix-loop | 5 of 6 | 1 | 0 | 0 | 1 |
+| ralph-loop | 3 of 6 | 6 | 3 | 0 | 9 |
+
+Sonnet 5.5. One prompt and `/goal` were measured with the plugin at `52e3064`, ralph-loop and
+localix-loop at `8143b4a`; each run's own version is in its `measured`. One localix-loop round ran
+out of time (a judge waiting on a test server the scorekeeper left behind, fixed since); its app
+still passed. For reference, not ranked: one prompt 4 minutes and $2.88 for the chain, `/goal` 8
+and $6.72, ralph-loop 9 and $12.31, localix-loop 152 and $15.96.
+
+What it says: on this project Sonnet 5.5 is right without a loop. Every miss of `/goal` and
+ralph-loop was the same check, comment text that is not one of the three marks shown as typed, and
+ralph-loop said done on it nine times. localix-loop's one miss was an unknown path under `/api/`
+answering 401 where the spec says 404, a rule its examiner left untested.
+
+### What the bench found in localix-loop
+
+Each was fixed and the chain run again; `CHANGELOG.md` has the details.
+
+- A next goal started without hidden checks while the definition still named them: they failed
+  every time and the loop could never be done.
+- Hidden checks given to a definition with no `holdout.run` never ran.
+- A target above the scorekeeper's maximum left a loop with every case passing and no way to end.
+- A score script read test-runner lines printed only to a terminal and stayed at 0.
+- The examiner left a page-size limit untested, read the real clock, wrote an unscoped selector,
+  searched the home folder for a library, and once ran in the background so no loop started.
+- The judge waited for a test server the scorekeeper left running, for the whole timeout.
+
+The bench's own acceptance hung once on an app whose page looped forever; requests and page calls
+now time out, and that approach was measured again.
+
 ## What it does not show
 
 - One chain per approach. A model's run varies; where approaches differ by a check or two, that is
-  within what a second run could change.
+  within what a second run could change. localix-loop's runs varied more than that, through the
+  tests its examiner wrote: that is the part of it a run depends on most.
 - One kind of project. A web app with a spec is a common case, not every case.
 - The acceptance test is ours. It checks what the spec says, as literally as we could write it; a
   person's own idea of "right" may be stricter or looser.

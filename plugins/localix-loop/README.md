@@ -33,7 +33,7 @@
 **"Done" is a claim until something checks it.** An agent that says it is done may be right. Often
 you find out later: you try the result, something is off, you explain it, you wait for the fix,
 you check the fix broke nothing else. That round trip is the expensive part. localix-loop spends
-its effort before the "done" instead, so the "done" needs no second look.
+its effort before the "done" instead: every step is checked against tests Claude can't change.
 
 **① The loop runs the checks, not Claude.** After every change, a hook with no model in it runs
 your scorekeeper (a test suite, a build, a benchmark), keeps the change only if the score went up
@@ -63,14 +63,26 @@ Claude finds a scorekeeper or has the examiner write one, shows you the baseline
 you agree. When it ends, `git diff` shows the whole change and `REPORT.md` what was checked; you
 commit it yourself. It needs Node.js 20 or newer.
 
-## What the bench measures
+## What the bench shows
 
 The [quality bench](bench/README.md) doesn't time runs or count tokens. It builds one project from
-an empty folder and changes it five times, the way a person works with an agent, with
-localix-loop, the `ralph-loop` plugin, Claude Code's `/goal` and one plain prompt. After every
-round its own acceptance test, which no approach sees, checks every feature so far, and what fails
-is told back to the agent as a person would. It counts what reaches you: steps not right the first
-time, rounds of corrections, regressions, and every "done" that wasn't.
+an empty folder and changes it five times, the way a person works with an agent. After every round
+its own acceptance test, which no approach sees, checks every feature so far, and what fails is
+told back to the agent as a person would. Sonnet 5.5, one chain each:
+
+| Approach | Right the first time | Rounds of corrections | Regressions | "Done" that wasn't |
+| --- | --- | --- | --- | --- |
+| one plain prompt | 6 of 6 | 0 | 0 | 0 |
+| Claude Code's `/goal` | 5 of 6 | 1 | 0 | 0 |
+| localix-loop | 5 of 6 | 1 | 0 | 1 |
+| the `ralph-loop` plugin | 3 of 6 (3 never accepted) | 6 | 0 | 9 |
+
+On this project the model was right on its own: one plain prompt passed every step the first time.
+localix-loop matched `/goal`; its one miss was a rule its examiner left untested (an unknown API
+path answering 401, not 404), and it said done there. So on a well-specified project of this size the loop adds checking, not correctness, and it
+takes far longer. Building the bench found nine defects in localix-loop itself, from hidden checks
+that never ran to a judge that waited on a test server; each is fixed and in the
+[changelog](CHANGELOG.md). Its row is from the chain before the last three fixes (`8143b4a`).
 
 ## Commands
 

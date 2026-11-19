@@ -40,7 +40,8 @@ export function benchMeta({ date, label, model }) {
     // Plugins a managed policy loads into every session, whatever the flags: the same for each approach.
     managedPlugins: managedPlugins(),
     // The plugin as measured: its commit, and whether the working tree differed from it.
-    plugin: `${version('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'])}${version('git', ['-C', ROOT, 'status', '--porcelain']) ? '+changes' : ''}`,
+    // The results the bench writes are left out: they change during every run.
+    plugin: `${version('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'])}${version('git', ['-C', ROOT, 'status', '--porcelain', '--', '.', ':!bench/results']) ? '+changes' : ''}`,
     ralphLoop: existsSync(join(RALPH_DIR, '..', '..', 'COMMIT')) ? readFileSync(join(RALPH_DIR, '..', '..', 'COMMIT'), 'utf8').trim() : undefined,
   }
 }

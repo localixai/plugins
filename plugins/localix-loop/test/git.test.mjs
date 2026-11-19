@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { dirtyPaths, restore, snapshot, treeChanges, setRef, gitOk } from '../lib/git.mjs'
 import { makeRepo, writeFiles, read, exists, remove } from './helpers.mjs'
@@ -102,6 +102,26 @@ test('a subagent worktree under .claude/worktrees is never snapshotted nor remov
     restore(dir, base, scratch(dir))
     assert.equal(read(dir, 'out.txt'), 'base\n')
     assert.equal(read(dir, '.claude/worktrees/w/candidate.txt'), 'a design\n')
+  } finally {
+    remove(dir)
+  }
+})
+
+test('a change with the same size and time as the indexed file is still seen (racy git)', () => {
+  const dir = makeRepo({ 'a.txt': 'a' })
+  try {
+    // The person's index holds a.txt stamped at t, and the index itself was written at t: git must
+    // compare the content of an entry no older than its index, so a copy of the index must keep t.
+    const t = new Date('2026-01-01T00:00:00Z')
+    utimesSync(join(dir, 'a.txt'), t, t)
+    gitOk(dir, ['add', 'a.txt'])
+    const index = join(dir, '.git', 'index')
+    utimesSync(index, t, t)
+    const before = snapshot(dir, scratch(dir))
+    writeFileSync(join(dir, 'a.txt'), 'b')
+    utimesSync(join(dir, 'a.txt'), t, t)
+    utimesSync(index, t, t)
+    assert.notEqual(snapshot(dir, scratch(dir)), before, 'the snapshot missed a change git would see')
   } finally {
     remove(dir)
   }
