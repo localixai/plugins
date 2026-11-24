@@ -8,6 +8,9 @@ import { join } from 'node:path'
 import { onAbort } from './lib.mjs'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+// Ubuntu 23.10 and later refuse Chrome's sandbox to an unprivileged user (AppArmor), and Chrome
+// then exits. The sandbox guards nothing here: the app under test already runs as the same user.
+const SANDBOX = process.platform === 'linux' ? ['--no-sandbox'] : []
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 // One call into the page may take this long. A page whose script never ends (an endless loop)
 // answers nothing again: from then on every call fails at once, so its checks fail, not the run.
@@ -15,7 +18,7 @@ const CALL_MS = 15_000
 
 export async function openPage() {
   const profile = mkdtempSync(join(tmpdir(), 'notes-chrome-'))
-  const browser = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
+  const browser = spawn(CHROME, ['--headless=new', ...SANDBOX, '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
   const forget = onAbort(() => {
     browser.kill('SIGKILL')
     rmSync(profile, { recursive: true, force: true })

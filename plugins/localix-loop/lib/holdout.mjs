@@ -29,6 +29,19 @@ export function hiddenGate(loop, { cwd, env }) {
   return { ok: hidden.pass >= (loop.state.bestHidden ?? 0), hidden }
 }
 
+/**
+ * At the best's own score, whether the files pass more hidden checks than the best: `{ ok, hidden }`.
+ * A general fix for what only the hidden checks see may score no higher on the visible ones, so
+ * without this a loop at its visible target with hidden checks failing could never be done. Run
+ * only while the best fails some hidden checks: otherwise there is nothing to gain.
+ */
+export function hiddenUp(loop, { cwd, env }) {
+  const { config, state } = loop
+  if (!config.holdout || state.bestHiddenPassed) return { ok: false }
+  const hidden = runHidden(config.holdout, { cwd, env })
+  return { ok: hidden.pass > (state.bestHidden ?? 0) || (hidden.passed && !state.bestHiddenPassed), hidden }
+}
+
 /** Records the hidden checks of a new best. */
 export function acceptHidden(state, hidden) {
   if (!hidden) return

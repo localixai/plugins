@@ -34,6 +34,7 @@ test('start refuses a dirty tree unless told otherwise, and a broken scorekeeper
   const dir = scoredProject()
   try {
     assert.throws(() => start({ cwd: dir, sessionId: S }), /uncommitted changes/)
+    assert.throws(() => start({ cwd: dir, sessionId: S }), /only the scorekeeper's setup .* pass --allow-dirty/, 'the refusal says when --allow-dirty is right')
     writeFiles(dir, { '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'exit 3', parse: 'regex:x=(\\d+)' } }) })
     assert.throws(() => begin(dir), /scorekeeper does not work yet/)
   } finally {
@@ -105,9 +106,16 @@ test('hidden checks must pass before the loop is done, and the agent never sees 
     assert.match(result.context, /hidden checks still fail \(0 \/ 1 pass\)/)
     assert.doesNotMatch(result.context, /delta/, 'what the hidden checks want stays hidden')
 
+    writeFiles(dir, { 'out.txt': 'gamma\nbeta\nalpha\n' })
+    result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
+    assert.equal(result.continue, true)
+    assert.match(result.message, /rolled back/, 'a tie that passes no more hidden checks is discarded under onEqual=discard')
+
     writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\ndelta\n' })
     result = judge({ cwd: dir, sessionId: S, lastMessage: '' })
-    assert.equal(result.continue, true, 'an equal visible score is discarded under onEqual=discard')
+    assert.equal(result.continue, false, 'a tie that passes more hidden checks is progress, even under onEqual=discard')
+    assert.match(result.message, /hidden checks up to 1 \/ 1 pass/)
+    assert.match(result.message, /done: the target is reached and hidden checks pass/)
 
     const kept = JSON.parse(read(dir, '.localix-loop.json'))
     assert.equal(kept.onEqual, undefined)

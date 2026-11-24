@@ -102,16 +102,21 @@ they asked you to start right away or nobody can answer (a non-interactive run).
 
 ## 6. Start
 
-The working tree should be clean apart from the definition and the scorekeeper's own protected
-files, so the loop's work is its own diff.
+The working tree should be clean apart from the definition, the scorekeeper's own protected
+files and its setup, so the loop's work is its own diff. The setup is what the examiner changed for
+the tests to run, such as a test dependency in the manifest and the lock file: its report names
+those files.
 Then run, as one command:
 
 ```
 node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs start --session ${CLAUDE_SESSION_ID}
 ```
 
-Add `--holdout <folder>` for hidden checks, `--config <file>` for a definition elsewhere, and
-`--allow-dirty` only if the person says so. If it refuses, fix what it names and run it again.
+Add `--holdout <folder>` for hidden checks and `--config <file>` for a definition elsewhere. When
+the only uncommitted changes besides those are the scorekeeper's setup, add `--allow-dirty` without
+asking: they belong in the baseline, not in the loop's diff; say in your message which files went
+in. For any other uncommitted change, `--allow-dirty` only if the person says so. If it refuses,
+fix what it names and run it again.
 
 A shell command the session's permissions refuse is not a reason to give up: run each command on
 its own, with no pipes, `;` or `&&`. This one and the scorekeeper are usually allowed as plain

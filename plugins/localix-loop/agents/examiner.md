@@ -43,7 +43,9 @@ new, visible and hidden.
    stops every server or process it starts. The hidden checks follow the same rules.
 4. **Write the score script**, `scripts/score.mjs` or the project's equivalent: it runs every
    case, prints the failing cases grouped by feature, then `score: <passed> / <total>` as its last
-   line, and exits 0 only when all pass. It
+   line, and exits 0 only when all pass. It runs the tests, and every server they start, with
+   `TZ=UTC` in their environment, and so does the hidden checks' runner: a case that slips and reads
+   the zone still sees the server's, whatever the machine's zone and the hour the loop runs. It
    starts and stops anything the cases need (a server on a free port, a temporary data folder) by
    itself, and never hangs: give every case a timeout. Count from something that cannot change
    with the terminal: the runner's machine-readable report (JSON, JUnit) or one run per case and
@@ -61,6 +63,8 @@ new, visible and hidden.
    pass; if one fails, the project has a regression to report, not a test to change. Run the hidden
    `run.mjs` too.
 7. **Report** to the agent that asked: the score command, the baseline it printed, the files to
-   protect (the tests, the score script, any fixtures), the cases you changed and why, any
+   protect (the tests, the score script, any fixtures), every other file you changed for the
+   tests to run (a test dependency in the manifest and the lock file: the loop starts with those
+   as part of its baseline), the cases you changed and why, any
    sentence of the spec no case covers and why, and how many hidden checks there are. Do
    not describe what the hidden checks test: the coding agent must not learn them.

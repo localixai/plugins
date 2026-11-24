@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import { RALPH_DIR, ROOT } from './approaches.mjs'
 
 export function managedPlugins() {
-  // managed-settings.json and its drop-in folder, as Claude Code reads them on macOS.
-  const dir = '/Library/Application Support/ClaudeCode'
+  // managed-settings.json and its drop-in folder, where Claude Code reads them on macOS and Linux.
+  const dir = platform() === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code'
   const files = [join(dir, 'managed-settings.json')]
   try {
     files.push(...readdirSync(join(dir, 'managed-settings.d')).filter((name) => name.endsWith('.json')).map((name) => join(dir, 'managed-settings.d', name)))

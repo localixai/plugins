@@ -49,6 +49,7 @@ function lastResult(entry, state, config) {
   switch (entry.kind) {
     case 'kept':
       if (entry.fromChecks) return `Last iteration #${entry.n}: KEPT. ${entry.fromChecks} version${entry.fromChecks > 1 ? 's' : ''} saved by check during the turn; the best is ${best}.`
+      if (entry.hiddenUp) return `Last iteration #${entry.n}: KEPT${files}. The same score ${formatScore(entry.score, entry.max)}, but more hidden checks pass (${state.holdoutResult}); that version is saved.`
       return `Last iteration #${entry.n}: KEPT${files}. Score ${formatScore(entry.score, entry.max)} is the new best; that version is saved.`
     case 'discarded':
       if (entry.repeatOf) {
@@ -58,7 +59,7 @@ function lastResult(entry, state, config) {
         return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} is better than the best ${best}, but by less than the noise threshold (score.minDelta ${config.score.minDelta}), so it does not count. Look for a change that moves the score by more, or combine this one with the next idea. The files are back at the best version.`
       }
       if (entry.saves) return `Last iteration #${entry.n}: the turn saved ${entry.saves} better version${entry.saves > 1 ? 's' : ''} by check (best ${best}), then ended at ${formatScore(entry.score, entry.max)}${files}; the files are back at the best saved version.`
-      return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? ' (equal does not count)' : ''}. The files are back at the best version.`
+      return `Last iteration #${entry.n}: ROLLED BACK${files}. Score ${formatScore(entry.score, entry.max)} did not beat the best ${best}${config.onEqual === 'discard' ? (config.holdout && !state.bestHiddenPassed ? ' (equal counts only when more hidden checks pass)' : ' (equal does not count)') : ''}. The files are back at the best version.`
     case 'overfit':
       return `Last iteration #${entry.n}: ROLLED BACK. Score ${formatScore(entry.score, entry.max)} beat the best, but ${entry.reason} The files are back at the best version.`
     case 'tamper':
@@ -142,7 +143,7 @@ export function brief({ state, config, journal, paths }) {
     lines.push('', `You said the goal cannot be reached (#${state.stuckClaim.n}: ${state.stuckClaim.why}). Before the loop accepts that, try a new design from first principles if one is left, and take every point you honestly can: make the code pass every check that does not contradict another, then end your turn. If it still cannot reach the target, say <loop-stuck>why</loop-stuck> again and the loop stops with the best version.`)
   }
   if (state.holdoutFailing) {
-    lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests.`)
+    lines.push('', `The visible target is reached, but hidden checks still fail (${state.holdoutFailing}). Make the solution general; do not special-case the visible tests. A change that keeps the visible score and passes more hidden checks is kept, so a general fix counts although the visible score cannot rise.`)
   }
   // A stall, of whatever kind, gets one answer: a new design from first principles. Improving the
   // current design further is what stalled; check keeps the new one only if it is better.

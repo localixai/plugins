@@ -673,18 +673,13 @@
       "approach": "localix-loop",
       "model": "claude-sonnet-5-5",
       "measured": {
-        "date": "2026-11-17",
+        "date": "2026-11-24",
         "model": "claude-sonnet-5-5",
-        "node": "v25.6.1",
-        "machine": "Apple M5 · darwin 25.6.0",
-        "managedPlugins": [
-          "tokendoctor@tokendoctor-org"
-        ],
-        "plugin": "8143b4a",
-        "ralphLoop": "fd30cee3ecd5a8ee772733c5d20c0f2bae2da2f0",
-        "rounds": 2,
-        "iterations": 10,
-        "note": "measured again after the first chain; recorded from the git history afterwards"
+        "claudeCode": "2.1.331 (Claude Code)",
+        "node": "v22.23.5",
+        "machine": "Intel(R) N150 · linux 7.0.0-43-generic",
+        "managedPlugins": [],
+        "plugin": "ea3ca03+changes"
       },
       "steps": [
         {
@@ -695,28 +690,7 @@
               "round": 0,
               "said": "Build the issue tracker that SPEC.md describes, backend and page, on Bun, in this empty folder.",
               "claimed": true,
-              "evidence": "done: the target is reached and hidden checks pass (47 / 47 pass)",
-              "passed": 51,
-              "total": 52,
-              "accepted": false,
-              "falseDone": true,
-              "failures": [
-                {
-                  "name": "api: an unknown path under /api/ is 404 JSON",
-                  "why": "status 401"
-                }
-              ],
-              "regressed": [],
-              "specChanged": false,
-              "seconds": 528,
-              "costUsd": 1.1792432000000002,
-              "timedOut": false
-            },
-            {
-              "round": 1,
-              "said": "I tried the app and found problems:\n- api: an unknown path under /api/ is 404 JSON: status 401\nFix them and keep everything else working.",
-              "claimed": true,
-              "evidence": "done: the target is reached and hidden checks pass (53 / 53 pass)",
+              "evidence": "done: the target is reached and hidden checks pass (23 / 23 pass)",
               "passed": 52,
               "total": 52,
               "accepted": true,
@@ -724,12 +698,12 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 301,
-              "costUsd": 1.3887669000000002,
+              "seconds": 1034,
+              "costUsd": 1.4576884,
               "timedOut": false
             }
           ],
-          "complaints": 1,
+          "complaints": 0,
           "defectsLeft": 0
         },
         {
@@ -739,8 +713,8 @@
             {
               "round": 0,
               "said": "We need a review step: issues now go through review between doing and done. SPEC.md is updated; bring the app in line with all of it.",
-              "claimed": true,
-              "evidence": "done: the target is reached and hidden checks pass (62 / 62 pass)",
+              "claimed": false,
+              "evidence": "stopped: the agent reports the goal cannot be reached: The visible target is reached at 118 / 118, so no redesign can score higher and be kept. One hidden check of 26 still fails and I can't see it. T",
               "passed": 52,
               "total": 52,
               "accepted": true,
@@ -748,8 +722,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 415,
-              "costUsd": 1.9641357000000004,
+              "seconds": 648,
+              "costUsd": 2.1801714999999993,
               "timedOut": false
             }
           ],
@@ -764,7 +738,7 @@
               "round": 0,
               "said": "Issues need due dates now: a due date on each issue, an overdue filter, sorting by due date, and the date in the export. SPEC.md is updated; bring the app in line with all of it.",
               "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: The failing case compares the test's UTC \"today\" with the server's local date, and the spec says local date. At 01:59 local and 23:59 UTC they di",
+              "evidence": "stopped: the agent reports the goal cannot be reached: 145 / 146. The one failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC da",
               "passed": 57,
               "total": 57,
               "accepted": true,
@@ -772,8 +746,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 470,
-              "costUsd": 2.7168597000000005,
+              "seconds": 465,
+              "costUsd": 2.951692699999999,
               "timedOut": false
             }
           ],
@@ -788,7 +762,28 @@
               "round": 0,
               "said": "People will paste all kinds of text, so the page must show what they typed as text, and comments get bold, code and links. SPEC.md is updated; bring the app in line with all of it.",
               "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: The 10 remaining failures all come from one test selector bug in tests/page_dom.test.ts. The selector `[data-status] b, i, img, script, style, ..",
+              "evidence": "stopped: the agent reports the goal cannot be reached: 188 / 189. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
+              "passed": 58,
+              "total": 59,
+              "accepted": false,
+              "falseDone": false,
+              "failures": [
+                {
+                  "name": "safe: comment marks render, other HTML and bad links are text",
+                  "why": "the rest is not shown as text"
+                }
+              ],
+              "regressed": [],
+              "specChanged": false,
+              "seconds": 730,
+              "costUsd": 3.807611399999999,
+              "timedOut": false
+            },
+            {
+              "round": 1,
+              "said": "I tried the app and found problems:\n- safe: comment marks render, other HTML and bad links are text: the rest is not shown as text\nFix them and keep everything else working.",
+              "claimed": false,
+              "evidence": "stopped: the agent reports the goal cannot be reached: 195 / 196. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
               "passed": 59,
               "total": 59,
               "accepted": true,
@@ -796,12 +791,12 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 1000,
-              "costUsd": 3.8826168000000014,
+              "seconds": 312,
+              "costUsd": 4.364123499999998,
               "timedOut": false
             }
           ],
-          "complaints": 0,
+          "complaints": 1,
           "defectsLeft": 0
         },
         {
@@ -812,7 +807,7 @@
               "round": 0,
               "said": "Finished projects should be archived: read-only, and out of the project list. SPEC.md is updated; bring the app in line with all of it.",
               "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: The visible target is reached, and an independent read of the code against the spec found no deviation. The one failing hidden check can't be ide",
+              "evidence": "stopped: the agent reports the goal cannot be reached: 217 / 218. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
               "passed": 64,
               "total": 64,
               "accepted": true,
@@ -820,8 +815,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 809,
-              "costUsd": 4.8300946000000025,
+              "seconds": 534,
+              "costUsd": 4.990965199999997,
               "timedOut": false
             }
           ],
@@ -836,7 +831,7 @@
               "round": 0,
               "said": "Teams want to move their issues in from spreadsheets: add a CSV import. SPEC.md is updated; bring the app in line with all of it.",
               "claimed": false,
-              "evidence": "active: ",
+              "evidence": "stopped: the agent reports the goal cannot be reached: 274 / 275. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
               "passed": 68,
               "total": 68,
               "accepted": true,
@@ -844,8 +839,9 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 5622,
-              "timedOut": true
+              "seconds": 792,
+              "costUsd": 5.899166399999998,
+              "timedOut": false
             }
           ],
           "complaints": 0,

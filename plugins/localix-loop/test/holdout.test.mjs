@@ -133,3 +133,51 @@ test('hidden checks given to a definition that names no command run through thei
     remove(hidden)
   }
 })
+
+// Hidden checks that the visible ones can't see: one passes only once out.txt also holds a line
+// "general", which stands for the general solution the visible checks score no higher.
+function withUnseenHidden() {
+  const { dir, hidden } = withHidden()
+  writeFileSync(
+    join(hidden, 'hidden.mjs'),
+    [
+      "import { readFileSync } from 'node:fs'",
+      "const general = readFileSync('out.txt', 'utf8').split('\\n').includes('general')",
+      'console.log(`score: ${general ? 1 : 0} / 1`)',
+      'process.exit(general ? 0 : 1)',
+    ].join('\n'),
+  )
+  return { dir, hidden }
+}
+
+test('at the visible target, a change that passes more hidden checks at the same score is kept, and the loop can be done', () => {
+  const { dir, hidden } = withUnseenHidden()
+  try {
+    start({ cwd: dir, sessionId: S, holdoutDir: hidden, allowDirty: true })
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\n' })
+    let result = turn(dir)
+    assert.equal(result.continue, true, 'the visible target alone is not done')
+    assert.match(result.context, /hidden checks still fail/)
+    assert.match(result.context, /keeps the visible score and passes more hidden checks is kept/, 'the agent learns a general fix counts')
+
+    writeFiles(dir, { 'out.txt': 'alpha\nbeta\ngamma\ngeneral\n' })
+    result = turn(dir)
+    assert.equal(result.continue, false)
+    assert.match(result.message, /done: the target is reached and hidden checks pass \(1 \/ 1 pass\)/)
+
+    const again = withUnseenHidden()
+    try {
+      start({ cwd: again.dir, sessionId: S, holdoutDir: again.hidden, allowDirty: true })
+      writeFiles(again.dir, { 'out.txt': 'alpha\nbeta\ngamma\n' })
+      turn(again.dir)
+      writeFiles(again.dir, { 'out.txt': 'alpha\nbeta\ngamma\ngeneral\n' })
+      assert.match(check({ cwd: again.dir, sessionId: S }), /the new best, saved/, 'a check saves it too')
+    } finally {
+      remove(again.dir)
+      remove(again.hidden)
+    }
+  } finally {
+    remove(dir)
+    remove(hidden)
+  }
+})

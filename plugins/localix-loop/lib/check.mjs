@@ -9,7 +9,7 @@
 import { setRef, snapshot, treeChanges } from './git.mjs'
 import { isProtected } from './glob.mjs'
 import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
-import { acceptHidden, hiddenGate, overfitText } from './holdout.mjs'
+import { acceptHidden, hiddenGate, hiddenUp, overfitText } from './holdout.mjs'
 import { excerpt, formatScore, improves, measure } from './score.mjs'
 import { appendJournal, loopForSession } from './state.mjs'
 import { persist } from './persist.mjs'
@@ -44,7 +44,9 @@ export function check({ cwd, sessionId, note, now = new Date() }) {
   remember(state, current, result.value)
 
   const score = formatScore(result.value, result.max)
-  if (!improves(result.value, state.bestScore, config.score)) {
+  // The same score passing more hidden checks is progress the visible checks can't show.
+  const up = result.value === state.bestScore ? hiddenUp(loop, { cwd: top, env: checkEnv(loop) }) : { ok: false }
+  if (!up.ok && !improves(result.value, state.bestScore, config.score)) {
     persist(loop)
     const near = improves(result.value, state.bestScore, { ...config.score, minDelta: 0 }) ? ` (better, but by less than score.minDelta ${config.score.minDelta})` : ''
     return `Score ${score}: not better than the best ${best()}${near}. Nothing saved; keep working. If the turn ends worse than the best, the files go back to it.${known ? ' (These exact files were measured before.)' : ''}\n${excerpt(result.output)}`.trimEnd()
@@ -52,7 +54,7 @@ export function check({ cwd, sessionId, note, now = new Date() }) {
 
   // A better score that loses hidden checks is overfitting: measured, never saved.
   if (known?.overfit) return `Score ${score}: not saved, as measured before: ${known.overfit}`
-  const gate = hiddenGate(loop, { cwd: top, env: checkEnv(loop) })
+  const gate = up.ok ? up : hiddenGate(loop, { cwd: top, env: checkEnv(loop) })
   if (!gate.ok) {
     const why = overfitText(loop, gate.hidden)
     state.checked = state.checked.map((item) => (item.tree === current ? { ...item, overfit: why } : item))

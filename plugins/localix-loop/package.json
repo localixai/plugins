@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "An agent loop for Claude Code that can't fake progress.",
+  "description": "An agent loop for Claude Code where \"done\" means proven.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -13,6 +13,9 @@
     "test:mod": "claude plugin test .",
     "validate": "claude plugin validate .",
     "typecheck": "scripts/typecheck.sh",
-    "check": "npm test && npm run test:mod && npm run validate"
-  }
+    "check": "npm test && npm run test:mod && npm run validate",
+    "sim": "node bench/sim/run.mjs"
+  },
+  "homepage": "https://loop.localix.ai",
+  "repository": "github:localixai/localix-loop"
 }

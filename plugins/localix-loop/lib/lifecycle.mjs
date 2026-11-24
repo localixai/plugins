@@ -57,7 +57,8 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   if (dirty.length > 0 && !allowDirty) {
     throw new Error(
       `the working tree has uncommitted changes (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}). ` +
-        'Commit or stash them first so the loop\'s work is its own diff, or pass --allow-dirty.',
+        'Commit or stash them first so the loop\'s work is its own diff, or pass --allow-dirty. ' +
+        'When they are only the scorekeeper\'s setup (a test dependency the examiner added to the manifest and lock file), pass --allow-dirty: they become part of the baseline.',
     )
   }
 

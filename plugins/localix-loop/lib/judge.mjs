@@ -8,7 +8,7 @@
 import { restore, setRef, snapshot, treeChanges } from './git.mjs'
 import { isProtected } from './glob.mjs'
 import { checkEnv, REF_PREFIX } from './lifecycle.mjs'
-import { acceptHidden, hiddenGate, overfitText } from './holdout.mjs'
+import { acceptHidden, hiddenGate, hiddenUp, overfitText } from './holdout.mjs'
 import { excerpt, formatScore, improves, measure, reaches } from './score.mjs'
 import { MAX_DRAFTS, readSignals } from './signals.mjs'
 import { appendJournal, loopForSession, readJournal } from './state.mjs'
@@ -60,10 +60,13 @@ function judgeAttempt(loop, top, n, signals) {
     return { n, kind: 'error', reason: result.error, excerpt: excerpt(result.output ?? ''), note }
   }
   const better = improves(result.value, state.bestScore, config.score)
-  const equalKept = !better && result.value === state.bestScore && config.onEqual === 'keep'
-  if (better || equalKept) {
+  const same = !better && result.value === state.bestScore
+  const equalKept = same && config.onEqual === 'keep'
+  // The same score passing more hidden checks is progress the visible checks can't show.
+  const up = same ? hiddenUp(loop, { cwd: top, env: checkEnv(loop) }) : { ok: false }
+  if (better || equalKept || up.ok) {
     // A better score that loses hidden checks is overfitting, never a new best.
-    const gate = hiddenGate(loop, { cwd: top, env: checkEnv(loop) })
+    const gate = up.ok ? up : hiddenGate(loop, { cwd: top, env: checkEnv(loop) })
     if (!gate.ok) {
       restore(top, state.bestTree, paths.scratch)
       return { n, kind: 'overfit', score: result.value, max: result.max, note, changed, tree: current, reason: overfitText(loop, gate.hidden) }
@@ -76,7 +79,7 @@ function judgeAttempt(loop, top, n, signals) {
     setRef(top, `${REF_PREFIX}/${loop.id}/k${n}`, current)
     // What still fails at the new best, so the next attempt starts from it rather than blind.
     const remaining = reaches(result.value, result.max, config.score.direction) ? undefined : excerpt(result.output)
-    return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, changed, improved: better, excerpt: remaining }
+    return { n, kind: 'kept', score: result.value, max: result.max, note, files: changes.length, changed, improved: better || up.ok, hiddenUp: up.ok || undefined, excerpt: remaining }
   }
   restore(top, state.bestTree, paths.scratch)
   // Better, but by less than the noise threshold: the agent should know it was close, not wrong.
@@ -96,7 +99,7 @@ function headline(loop, entry) {
   const best = formatScore(state.bestScore, state.scoreMax)
   const target = config.score.target === undefined ? '' : ` / target ${formatScore(config.score.target)}`
   const verdicts = {
-    kept: `kept, score ${formatScore(entry.score, entry.max)}`,
+    kept: `kept, score ${formatScore(entry.score, entry.max)}${entry.hiddenUp ? `, hidden checks up to ${state.holdoutResult}` : ''}`,
     discarded: `rolled back (${formatScore(entry.score, entry.max)} did not beat ${best})`,
     tamper: `rejected: touched ${entry.paths?.join(', ')}`,
     overfit: `rolled back: ${formatScore(entry.score, entry.max)} lost hidden checks`,
