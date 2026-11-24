@@ -47,11 +47,20 @@ export function commonDir(cwd) {
 
 // Claude Code puts a subagent's isolated worktree at <repo>/.claude/worktrees/<name>. Those are
 // other checkouts, not this tree's work: no snapshot holds them, so no rollback deletes them.
-const NOT_WORK = ':(exclude).claude/worktrees'
+const WORKTREES = '.claude/worktrees'
+
+/**
+ * The pathspec that leaves the worktrees out, or none when git ignores them already: `git add`
+ * refuses a pathspec that names an ignored path, and a project that ignores `.claude/` is common.
+ */
+function notWork(cwd) {
+  const ignored = git(cwd, ['check-ignore', '-q', '--no-index', WORKTREES]).code === 0
+  return ignored ? [] : [`:(exclude)${WORKTREES}`]
+}
 
 /** Paths that differ from HEAD, untracked files included (ignored files are not). */
 export function dirtyPaths(cwd) {
-  const out = gitOk(cwd, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.', NOT_WORK])
+  const out = gitOk(cwd, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.', ...notWork(cwd)])
   const paths = []
   const parts = out.split('\0').filter(Boolean)
   for (let i = 0; i < parts.length; i++) {
@@ -79,7 +88,7 @@ export function snapshot(cwd, scratchDir) {
       utimesSync(tmpIndex, atime, mtime)
     }
     const env = { GIT_INDEX_FILE: tmpIndex }
-    gitOk(cwd, ['add', '-A', '--', '.', NOT_WORK], { env })
+    gitOk(cwd, ['add', '-A', '--', '.', ...notWork(cwd)], { env })
     return gitOk(cwd, ['write-tree'], { env }).trim()
   } finally {
     rmSync(tmpIndex, { force: true })

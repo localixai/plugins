@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check } from '../lib/check.mjs'
@@ -8,6 +8,7 @@ import { judge } from '../lib/judge.mjs'
 import { exportHoldout } from '../lib/holdout.mjs'
 import { start, status, stop } from '../lib/lifecycle.mjs'
 import { scoredProject, writeFiles, read, remove } from './helpers.mjs'
+import { gitOk } from '../lib/git.mjs'
 
 const S = 'session-1'
 const turn = (dir, message = '') => judge({ cwd: dir, sessionId: S, lastMessage: message })
@@ -179,5 +180,21 @@ test('at the visible target, a change that passes more hidden checks at the same
   } finally {
     remove(dir)
     remove(hidden)
+  }
+})
+
+test('a start that fails leaves no half-made loop and keeps hidden checks written inside the tree', () => {
+  const dir = scoredProject({
+    '.localix-loop.json': JSON.stringify({ goal: 'g', score: { run: 'exit 3', parse: 'regex:x=(\\d+)' }, holdout: { run: 'node "$LOCALIX_LOOP_HOLDOUT/run.mjs"' } }),
+    'hidden/run.mjs': "console.log('score: 1 / 1')",
+  })
+  try {
+    assert.throws(() => start({ cwd: dir, sessionId: S, holdoutDir: 'hidden', allowDirty: true }), /scorekeeper does not work yet/)
+    assert.equal(read(dir, 'hidden/run.mjs').includes('score: 1 / 1'), true, 'the hidden checks are still where they were written')
+    const loops = join(dir, '.git', 'localix-loop', 'loops')
+    assert.deepEqual(existsSync(loops) ? readdirSync(loops) : [], [], 'no loop folder is left behind')
+    assert.equal(gitOk(dir, ['for-each-ref', 'refs/localix-loop/']).trim(), '', 'no refs are left behind')
+  } finally {
+    remove(dir)
   }
 })

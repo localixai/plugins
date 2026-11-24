@@ -41,7 +41,8 @@ function goalVerdicts(session) {
 /** The newest localix-loop state in a work folder, and how many loops have run there. */
 function loops(work) {
   const dir = join(work, '.git', 'localix-loop', 'loops')
-  const ids = existsSync(dir) ? readdirSync(dir).sort() : []
+  // A folder with no state is a start that failed (older versions left one behind): no loop ran.
+  const ids = existsSync(dir) ? readdirSync(dir).filter((id) => existsSync(join(dir, id, 'state.json'))).sort() : []
   const state = ids.length ? JSON.parse(readFileSync(join(dir, ids.at(-1), 'state.json'), 'utf8')) : undefined
   return { count: ids.length, state }
 }

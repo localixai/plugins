@@ -21,6 +21,15 @@
   the agent, told to pass `--allow-dirty` only with the person's word, ended its turn with no loop.
   The examiner's report now names those files, and `/localix-loop:start` starts with them in the
   baseline. Found by the quality bench on Linux: step 3's first round started no loop.
+- **A project that ignores `.claude/` keeps working with design subagents.** The snapshot left
+  subagents' worktrees out with a pathspec naming `.claude/worktrees`, and `git add` refuses a
+  pathspec that names an ignored path: once a design subagent made its worktree in such a project,
+  the judge failed and the loop stopped, and the next start failed too. The worktrees are now left
+  out by name only where git does not ignore them already. Found by the quality bench: step 0's
+  loop stopped on its first stall.
+- **A start that fails leaves nothing behind.** It removes the new loop's folder and refs, and
+  moves hidden checks written inside the tree out of it only once the loop has started: before, a
+  failed start lost them.
 - **The brief says a general fix counts.** At the visible target with hidden checks failing, the
   brief now tells the agent that a change keeping the visible score and passing more hidden checks
   is kept. Found by the quality bench: without it, the agent reasoned that nothing could be kept

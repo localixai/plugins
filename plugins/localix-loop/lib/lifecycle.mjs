@@ -3,7 +3,7 @@
 import { cpSync, existsSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { CONFIG_FILE, loadConfig } from './config.mjs'
-import { dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
+import { deleteRefs, dirtyPaths, snapshot, setRef, toplevel } from './git.mjs'
 import { isProtected } from './glob.mjs'
 import { acceptHidden, lastHoldout, runHidden } from './holdout.mjs'
 import { measure, reaches, formatScore } from './score.mjs'
@@ -11,6 +11,7 @@ import {
   appendJournal,
   bindSession,
   createLoop,
+  loopDir,
   loopForSession,
   newId,
   openLoop,
@@ -79,13 +80,27 @@ export function start({ cwd, sessionId, configPath, holdoutDir, allowDirty = fal
   }
 
   const { id, paths } = createLoop(top, newId(config.goal, now))
+  try {
+    const result = begin({ id, paths, top, cwd, sessionId, config, holdoutDir, carried, fresh, now })
+    // Inside the tree, the agent could read them later and every snapshot would carry them. Only
+    // once the loop has started: a start that fails must not lose them.
+    if (holdoutInside !== undefined) rmSync(resolve(cwd, holdoutDir), { recursive: true, force: true })
+    return result
+  } catch (error) {
+    // A start that fails leaves nothing behind: no half-made loop, no refs.
+    rmSync(loopDir(top, id), { recursive: true, force: true })
+    deleteRefs(top, `${REF_PREFIX}/${id}/`)
+    throw error
+  }
+}
+
+/** The rest of a start, in the new loop's folder: hidden checks, baseline, state. */
+function begin({ id, paths, top, cwd, sessionId, config, holdoutDir, carried, fresh, now }) {
   const loop = { id, paths, config, state: undefined }
   if (holdoutDir) {
     const source = resolve(cwd, holdoutDir)
     if (!existsSync(source) || !statSync(source).isDirectory()) throw new Error(`hidden checks folder not found: ${source}`)
     cpSync(source, paths.holdout, { recursive: true })
-    // Inside the tree, the agent could read them later and every snapshot would carry them.
-    if (holdoutInside !== undefined) rmSync(source, { recursive: true, force: true })
   } else if (carried) {
     cpSync(carried.dir, paths.holdout, { recursive: true })
   }

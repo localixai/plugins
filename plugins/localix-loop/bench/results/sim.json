@@ -1,7 +1,7 @@
 {
   "meta": {
     "date": "2026-11-24",
-    "plugin": "ea3ca03+changes",
+    "plugin": "1a38748",
     "node": "v22.23.5",
     "seeds": 40,
     "profiles": [
@@ -102,7 +102,7 @@
         "selfCheck": 0.7
       }
     ],
-    "seconds": 337
+    "seconds": 350
   },
   "fingerprint": "75d6eaff5ebb9bfb",
   "results": [

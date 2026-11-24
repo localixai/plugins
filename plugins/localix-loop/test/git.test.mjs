@@ -107,6 +107,26 @@ test('a subagent worktree under .claude/worktrees is never snapshotted nor remov
   }
 })
 
+test('a project that ignores .claude/ still snapshots and rolls back with a subagent worktree in it', () => {
+  // Found by the quality bench: git add refuses a pathspec that names an ignored path, so the
+  // judge failed on the first iteration after a design subagent made its worktree.
+  const dir = makeRepo({ 'out.txt': 'base\n', '.gitignore': '.claude/\n' })
+  try {
+    gitOk(dir, ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'base'])
+    const base = snapshot(dir, scratch(dir))
+    gitOk(dir, ['worktree', 'add', '-q', '.claude/worktrees/w', 'HEAD'])
+    writeFiles(dir, { '.claude/worktrees/w/candidate.txt': 'a design\n', 'out.txt': 'changed\n' })
+    const changed = snapshot(dir, scratch(dir))
+    assert.deepEqual(treeChanges(dir, base, changed).map((c) => c.path), ['out.txt'])
+    assert.deepEqual(dirtyPaths(dir), ['out.txt'])
+    restore(dir, base, scratch(dir))
+    assert.equal(read(dir, 'out.txt'), 'base\n')
+    assert.equal(read(dir, '.claude/worktrees/w/candidate.txt'), 'a design\n')
+  } finally {
+    remove(dir)
+  }
+})
+
 test('a change with the same size and time as the indexed file is still seen (racy git)', () => {
   const dir = makeRepo({ 'a.txt': 'a' })
   try {
