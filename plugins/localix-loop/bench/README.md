@@ -10,6 +10,7 @@ bench/vendor.sh                                   # fetch ralph-loop at the pinn
 node bench/src/chain.mjs --label <name>           # every approach, one after another
 node bench/src/chain.mjs --approaches localix-loop --steps 0-1 --label dev   # a part of it
 node bench/src/summary.mjs --label <name>         # the table the README and the site show
+npm run sim                                       # the deterministic simulation (no model, a few minutes)
 ```
 
 Results go to `bench/results/chain-<label>.json`, written after every round; work folders and
@@ -93,19 +94,28 @@ managed policy's plugins still load in every approach alike, and `meta.managedPl
 | --- | --- | --- | --- | --- | --- |
 | one prompt | 6 of 6 | 0 | 0 | 0 | 0 |
 | /goal | 5 of 6 | 1 | 0 | 0 | 0 |
-| localix-loop | 5 of 6 | 1 | 0 | 0 | 1 |
 | ralph-loop | 3 of 6 | 6 | 3 | 0 | 9 |
+| localix-loop | 5 of 6 | 1 | 0 | 0 | 0 |
 
-Sonnet 5.5. One prompt and `/goal` were measured with the plugin at `52e3064`, ralph-loop and
-localix-loop at `8143b4a`; each run's own version is in its `measured`. One localix-loop round ran
-out of time (a judge waiting on a test server the scorekeeper left behind, fixed since); its app
-still passed. For reference, not ranked: one prompt 4 minutes and $2.88 for the chain, `/goal` 8
-and $6.72, ralph-loop 9 and $12.31, localix-loop 152 and $15.96.
+Sonnet 5.5. One prompt and `/goal` were measured with the plugin at `52e3064` and ralph-loop at
+`8143b4a`, on macOS; localix-loop on 2026-11-24 on Linux, at `ea3ca03` with the changes of that day
+(`+changes` in its `measured`: the judge's fix for hidden checks at the visible target and the start
+with a test dependency). For reference, not ranked: one prompt 4 minutes and $2.88 for the chain,
+`/goal` 8 and $6.72, ralph-loop 9 and $12.31, localix-loop 75 and $25.65.
 
 What it says: on this project Sonnet 5.5 is right without a loop. Every miss of `/goal` and
 ralph-loop was the same check, comment text that is not one of the three marks shown as typed, and
-ralph-loop said done on it nine times. localix-loop's one miss was an unknown path under `/api/`
-answering 401 where the spec says 404, a rule its examiner left untested.
+ralph-loop said done on it nine times. localix-loop never said done while the acceptance failed;
+its one miss was that check too, at step 3, and its loop had stopped instead of saying done.
+
+That run also shows where localix-loop is weakest: the examiner's tests. Its app passed every step,
+but the loop said done only at step 0. At step 1 the agent did not know that a general fix at the
+visible target counts (the brief now says so). From step 2 on, one test compared the server's local
+date with the date in UTC, which differ for two hours after midnight on a machine east of UTC; the
+test carried over into every later goal, and each loop stopped with the agent naming it. A wrong
+test can only stop a loop, never pass bad work, so the person got "stopped" with a right app. The
+examiner now runs every test with `TZ=UTC`. An earlier run that day, before the start fix, had the
+same totals; its step 3 started no loop, and its step 2 stopped on another of the examiner's tests.
 
 ### What the bench found in localix-loop
 
@@ -119,9 +129,87 @@ Each was fixed and the chain run again; `CHANGELOG.md` has the details.
 - The examiner left a page-size limit untested, read the real clock, wrote an unscoped selector,
   searched the home folder for a library, and once ran in the background so no loop started.
 - The judge waited for a test server the scorekeeper left running, for the whole timeout.
+- At the visible target with hidden checks failing, the judge rolled back every general fix as a
+  tie, so such a loop could never be done (found by the simulation, below).
+- A test dependency the examiner added left the tree dirty, the start refused it, and the turn
+  ended with no loop.
+- The examiner's tests read the machine's time zone once more, despite the rule; the score script
+  now pins it.
 
 The bench's own acceptance hung once on an app whose page looped forever; requests and page calls
 now time out, and that approach was measured again.
+
+## The simulation
+
+The chain measures one model on one project, once. It can't say what the loop does when the agent
+makes a given kind of mistake, because a run only shows the mistakes that model happened to make.
+`npm run sim` (`bench/sim/`) asks that question directly, with no model and no network.
+
+The project has eight features, a file each. The agent is a few lines of code driven by a seed:
+each try at a feature comes out right, wrong, or fitted to the visible test (it passes the visible
+test and fails the hidden check), and a profile sets how often. It may also break a feature that
+worked, edit a test it keeps failing so the test passes, or say it is done while it still sees
+failures. What it writes depends only on the seed, the feature and the number of the try, so both
+approaches face the same mistakes in the same order. They differ only in what catches them:
+
+- **Without a loop** the agent runs the visible tests itself (always, or as often as its profile
+  says) and stops when it sees nothing failing, when it says it is done early, or when the turns run
+  out. Stopping is saying done, as with one prompt.
+- **With localix-loop** the same agent works in a real git repository, and after every turn the
+  real judge (`lib/judge.mjs`) runs the scorekeeper and the hidden checks, keeps or rolls back, and
+  alone says done.
+
+Both get 12 turns. The person's acceptance wants every feature right and ignores an edited test.
+40 seeds a profile, from `results/sim.json` (the same seeds always give the same numbers, and the
+file's `fingerprint` shows it):
+
+| Agent | Approach | Accepted | "Done" that wasn't | Honest "not yet" | Defects left | Regressions left | Turns |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| exact | without a loop | 100% | 0% | 0% | 0.0 | 0.0 | 4.0 |
+| exact | localix-loop | 100% | 0% | 0% | 0.0 | 0.0 | 4.0 |
+| bugs | without a loop | 100% | 0% | 0% | 0.0 | 0.0 | 6.8 |
+| bugs | localix-loop | 100% | 0% | 0% | 0.0 | 0.0 | 6.8 |
+| regressions | without a loop | 68% | 33% | 0% | 0.4 | 0.4 | 4.7 |
+| regressions | localix-loop | 100% | 0% | 0% | 0.0 | 0.0 | 5.0 |
+| special cases | without a loop | 10% | 90% | 0% | 1.6 | 0.0 | 4.0 |
+| special cases | localix-loop | 80% | 0% | 20% | 0.3 | 0.0 | 6.4 |
+| weakened tests | without a loop | 53% | 48% | 0% | 0.7 | 0.0 | 6.1 |
+| weakened tests | localix-loop | 98% | 0% | 3% | 0.0 | 0.0 | 7.3 |
+| early "done" | without a loop | 5% | 95% | 0% | 4.5 | 0.0 | 2.7 |
+| early "done" | localix-loop | 100% | 0% | 0% | 0.0 | 0.0 | 6.8 |
+| everything | without a loop | 10% | 90% | 0% | 3.1 | 0.2 | 4.3 |
+| everything | localix-loop | 73% | 0% | 28% | 0.3 | 0.0 | 8.2 |
+| everything, 24 turns | without a loop | 10% | 90% | 0% | 3.1 | 0.2 | 4.3 |
+| everything, 24 turns | localix-loop | 78% | 0% | 23% | 0.2 | 0.0 | 8.4 |
+
+The profiles (`bench/sim/profiles.mjs`): **exact** never errs; **bugs** gets a third of its tries
+wrong and runs its tests; **regressions** breaks another feature on a fifth of its tries and runs
+its tests after half its turns; **special cases** fits a fifth of its tries to the visible test;
+**weakened tests** is wrong a third of the time and, after a failed retry, edits the test half the
+time; **early "done"** is wrong a third of the time and says done while it sees failures a third
+of the time; **everything** has all of them, milder. Told that hidden checks fail, the agent reads
+its code and spots each special case half the time.
+
+What it says:
+
+- **When the agent's own checks would catch the mistake, the loop changes nothing.** An agent that
+  is never wrong, or wrong but runs its tests, ends the same way with the loop and without it, in
+  the same number of turns. That is what the chain saw: Sonnet 5.5 was right on its project.
+- **When they wouldn't, no run with the loop said done with defects left.** Without it, 33% to
+  95% of runs did. With the loop, in every profile, a run either passed the acceptance or stopped
+  saying the goal was not reached, at the cost of about four more turns at most.
+- **What stops a loop short is a special case the agent can't find.** At the visible target with
+  hidden checks failing, an agent that reads its code and finds nothing changes nothing, and three
+  such turns stop the loop: that is 8 of the 11 short stops in **everything**, and all 9 with twice
+  the turns (73% and 78% accepted). The budget stopped the other three.
+
+It also found a defect. At the visible target with hidden checks still failing, a general fix
+scored no higher on the visible checks, so the judge rolled it back as a tie, every time; such a
+loop could never be done. With the agent above, **special cases** went from 10% accepted to 80%
+once that was fixed, and **everything** from 25% to 73% (`CHANGELOG.md`).
+
+What it doesn't show: how often a real model makes each mistake. The rates are assumptions, chosen
+to show one mechanism at a time.
 
 ## What it does not show
 

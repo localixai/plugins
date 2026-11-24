@@ -26,16 +26,34 @@ The same model, words, tools and budget for each: localix-loop, the `ralph-loop`
 
 Sonnet 5.5, one chain each:
 
-| Approach | Right first time | Corrections | "Done" that wasn't |
+| Approach | First time | Fixes | False "done" |
 | --- | --- | --- | --- |
 | one plain prompt | 6 of 6 | 0 | 0 |
 | `/goal` | 5 of 6 | 1 | 0 |
-| localix-loop | 5 of 6 | 1 | 1 |
+| localix-loop | 5 of 6 | 1 | 0 |
 | `ralph-loop` | 3 of 6 | 6 | 9 |
 
-No approach broke what had worked, and ralph-loop's other three steps were never accepted. On this project the model was right on its own: one plain prompt passed every step the first time. localix-loop matched `/goal`; its one miss was a rule its examiner left untested, and it said done there. ralph-loop said done nine times while the same check failed. On a well-specified project of this size, the loop adds checking, not correctness, and takes far longer.
+No approach broke what had worked, and ralph-loop's other three steps were never accepted. On this project the model was right on its own: one plain prompt passed every step the first time. localix-loop matched `/goal` and never said done while the acceptance failed. ralph-loop said done nine times while the same check failed. On a well-specified project of this size, the loop adds checking, not correctness, and takes far longer.
 
-The bench was as useful for finding what was wrong with localix-loop: nine defects, from hidden checks that never ran to a judge that waited on a test server the tests left behind. Each is fixed and in the changelog.
+localix-loop's weak point was its examiner's tests: one compared a date in the wrong time zone, and from then on each loop stopped with a right app instead of saying done. A wrong test stops a loop; it never passes bad work. The bench was as useful for finding what was wrong with localix-loop: a dozen defects, from hidden checks that never ran to a judge that waited on a test server the tests left behind. Each is fixed and in the changelog.
+
+## The simulation
+
+The chain shows what one model got wrong on one project. A simulation shows what the loop does with each kind of mistake. It has no model and no network, and the same seeds always give the same numbers. A project of eight features is worked by an agent that is a few lines of code driven by a seed: a profile sets how often a try is wrong, fitted to the visible test, breaks what worked, edits a test it keeps failing, or ends with "done" while failures show. Both approaches face the same mistakes in the same order. Without a loop, the agent runs its tests and decides when it is done. With localix-loop, the real judge runs after every turn in a real git repository. Accepted / "done" that wasn't, 40 runs each (the agents: never wrong; wrong a third of the time but running its tests; breaking what worked and running its tests half the time; fitting a fifth of its tries to the visible test; editing a test it keeps failing; saying done while it sees failures; all of these, milder):
+
+| Agent | No loop | Loop |
+| --- | --- | --- |
+| never wrong | 100% / 0% | 100% / 0% |
+| wrong, tests itself | 100% / 0% | 100% / 0% |
+| breaks what worked | 68% / 33% | 100% / 0% |
+| fits the test | 10% / 90% | 80% / 0% |
+| edits a test | 53% / 48% | 98% / 0% |
+| early "done" | 5% / 95% | 100% / 0% |
+| all, milder | 10% / 90% | 73% / 0% |
+
+Where the agent's own tests would catch the mistake, the loop changes nothing. Where they wouldn't, runs without it said done with defects left; with it, none did. Each run either passed or stopped saying the goal was not reached, at the cost of up to four more turns. The rates are assumptions, one kind of mistake at a time; the chain is what measures a real model.
+
+The simulation also found a defect: at the visible target with hidden checks failing, the judge rolled back a general fix because it scored no higher on the visible checks, so such a loop could never finish. With it fixed, the agent that fits the visible test went from 10% accepted to 80%.
 
 ## The acceptance is checked first
 
@@ -43,4 +61,4 @@ A test that fails a correct app measures nothing. Before any approach was measur
 
 ## Where the numbers are
 
-The method, the chain and every result are in the repository's `bench/`: `bench/README.md`, and the results files the README's numbers come from.
+The method, the chain, the simulation and every result are in the repository's `bench/`: `bench/README.md`, and the results files the README's numbers come from (`npm run sim` runs the simulation again).

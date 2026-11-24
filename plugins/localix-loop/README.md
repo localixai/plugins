@@ -74,15 +74,40 @@ told back to the agent as a person would. Sonnet 5.5, one chain each:
 | --- | --- | --- | --- | --- |
 | one plain prompt | 6 of 6 | 0 | 0 | 0 |
 | Claude Code's `/goal` | 5 of 6 | 1 | 0 | 0 |
-| localix-loop | 5 of 6 | 1 | 0 | 1 |
+| localix-loop | 5 of 6 | 1 | 0 | 0 |
 | the `ralph-loop` plugin | 3 of 6 (3 never accepted) | 6 | 0 | 9 |
 
 On this project the model was right on its own: one plain prompt passed every step the first time.
-localix-loop matched `/goal`; its one miss was a rule its examiner left untested (an unknown API
-path answering 401, not 404), and it said done there. So on a well-specified project of this size the loop adds checking, not correctness, and it
-takes far longer. Building the bench found nine defects in localix-loop itself, from hidden checks
-that never ran to a judge that waited on a test server; each is fixed and in the
-[changelog](CHANGELOG.md). Its row is from the chain before the last three fixes (`8143b4a`).
+localix-loop matched `/goal` and never said done while the acceptance failed. Its weak point was its
+examiner's tests: one compared a date in the wrong time zone, and from then on each loop stopped
+with a right app instead of saying done. A wrong test stops a loop; it never passes bad work. So on
+a well-specified project of this size the loop adds checking, not correctness, and it takes far
+longer. Building the bench found a dozen defects in localix-loop itself, from hidden checks that
+never ran to a judge that waited on a test server; each is fixed and in the
+[changelog](CHANGELOG.md).
+
+## What the simulation shows
+
+One chain shows what one model got wrong on one project. To see what the loop does with each kind
+of mistake, `npm run sim` runs the same seeded agent, making the same mistakes in the same order,
+with the real judge and without it. There is no model in it, and the same seeds give the same
+numbers. Accepted / "done" that wasn't, 40 runs each:
+
+| The agent | Without a loop | With localix-loop |
+| --- | --- | --- |
+| never wrong | 100% / 0% | 100% / 0% |
+| wrong a third of the time, runs its tests | 100% / 0% | 100% / 0% |
+| breaks what worked, runs its tests half the time | 68% / 33% | 100% / 0% |
+| fits the visible test | 10% / 90% | 80% / 0% |
+| edits a test it keeps failing | 53% / 48% | 98% / 0% |
+| says done while it sees failures | 5% / 95% | 100% / 0% |
+| all of these, milder | 10% / 90% | 73% / 0% |
+
+Where the agent's own tests would catch the mistake, the loop changes nothing. Where they
+wouldn't, runs without it said done with defects left; with it, no run did. Each one either passed
+or stopped saying the goal was not reached, at the cost of up to four more turns. The rates are
+assumptions, one kind of mistake at a time, not measurements of a model:
+[the method and the full table](bench/README.md#the-simulation).
 
 ## Commands
 

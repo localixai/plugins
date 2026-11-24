@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, test, type TestBody } from 'claude-code/testing'
 
 const PANE = {
   plugin: 'localix-loop',
@@ -45,15 +45,18 @@ const COMMON = '/repo/.git'
 type Seen = { toasts: string[]; opens: number; notices: string[]; status: (string | undefined)[] }
 const seen = (): Seen => ({ toasts: [], opens: 0, notices: [], status: [] })
 
+/** The loop's `ui.json` as the mod reads it, and when it last changed. */
+type Disk = { view: typeof VIEW & { stopReason?: string }; mtimeMs: number }
+
 /** Stands for the engine and the disk: one session whose loop is VIEW. */
 function engine(
-  on: Parameters<Parameters<typeof test>[1]>[1],
+  on: Parameters<TestBody>[1],
   seen: Seen,
-  disk: { view: typeof VIEW; mtimeMs: number } = { view: VIEW, mtimeMs: 1 },
+  disk: Disk = { view: VIEW, mtimeMs: 1 },
 ) {
   on('session.id', () => ({ value: 'session-1' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: `${COMMON}\n`, stderr: '' } }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: `${COMMON}\n`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
   on('fs.exists', () => ({ value: true }))
   on('fs.stat', () => ({ value: { kind: 'file', size: 1, mtimeMs: disk.mtimeMs, isLink: false } }))
   on('fs.read', (_, e) => ({ value: String(e.path).endsWith('/ui.json') ? JSON.stringify(disk.view) : `${VIEW.id}\n` }))
@@ -107,7 +110,7 @@ test('a tool call shows the loop in the status line and the pane; nothing opens 
 
 test('the next tool call and the turn end show each verdict; the end is a notification', async ($, on) => {
   const screen = seen()
-  const disk = { view: { ...VIEW, iteration: 0, kept: 0, discarded: 0, last: undefined as unknown as typeof VIEW.last }, mtimeMs: 1 }
+  const disk: Disk = { view: { ...VIEW, iteration: 0, kept: 0, discarded: 0, last: undefined as unknown as typeof VIEW.last }, mtimeMs: 1 }
   engine(on, screen, disk)
   await $.tool.call({ tool: 'Bash', command: 'node /x/scripts/loop.mjs start' })
   expect(screen.status.at(-1)).toBe('loop #1/30 · 5/7 → 7 · ✓0 ↺0')

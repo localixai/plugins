@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- **A general fix at the visible target is progress.** When the visible checks were all passing and
+  hidden checks still failed, the brief asked for a general solution, but a general solution scores
+  no higher on the visible checks, so the judge rolled it back as a tie, every time: such a loop
+  could only run out of budget, never be done. A change at the best's own score that passes more
+  hidden checks is now kept, by the judge and by a mid-turn check; a tie that passes no more is
+  still rolled back. Found by the new simulation: with an agent that special-cases a fifth of its
+  tries, 10% of loops were accepted before and 80% after; with every kind of mistake at once, 25%
+  and 73%.
+- **A deterministic simulation** (`bench/sim/`, `npm run sim`). The same seeded agent, with the
+  same mistakes in the same order, works with and without the loop; the loop's side runs the real
+  judge on real git repositories. One kind of mistake at a time (wrong tries, broken features,
+  special cases, weakened tests, an early "done") and all of them together. No model and no
+  network; the same seeds give the same numbers, and the results file carries a fingerprint to
+  show it.
+- **A test dependency no longer stops the loop from starting.** The examiner adds one when the tests
+  need it (a DOM for the page), and the start then refused the uncommitted manifest and lock file;
+  the agent, told to pass `--allow-dirty` only with the person's word, ended its turn with no loop.
+  The examiner's report now names those files, and `/localix-loop:start` starts with them in the
+  baseline. Found by the quality bench on Linux: step 3's first round started no loop.
+- **The brief says a general fix counts.** At the visible target with hidden checks failing, the
+  brief now tells the agent that a change keeping the visible score and passing more hidden checks
+  is kept. Found by the quality bench: without it, the agent reasoned that nothing could be kept
+  and stopped the loop with a right app.
+- **The examiner's tests run in UTC.** The score script and the hidden checks' runner start the
+  tests and every server they start with `TZ=UTC`. Found by the quality bench, again: a test
+  compared the server's local date with the date in UTC, which differ for two hours after midnight
+  east of UTC, and the test carried over into every later goal, stopping each loop.
+- **The bench runs on Linux.** The acceptance test starts Chrome without its sandbox on Linux,
+  where Ubuntu 23.10 and later refuse it to an unprivileged user and Chrome exits (the app under
+  test already runs as the same user, so the sandbox guarded nothing). Its calibration on Linux
+  passes as on macOS: 52 of 52 checks at step 0, 68 of 68 at step 5. `meta.managedPlugins` reads
+  the Linux managed settings too.
+- **The plugin's page.** One description in the manifest, the marketplace and the README; a
+  homepage and repository in the manifest; `CONTRIBUTING.md` and `SECURITY.md`.
+
 - **A next goal keeps the hidden checks.** A loop started without `--holdout` in a project whose
   definition names hidden checks ran them from a folder that did not exist: they failed every time
   and the loop could never be done. It now carries the last loop's hidden checks over, and refuses

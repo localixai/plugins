@@ -24,6 +24,7 @@ how it is built and the rules for changing it.
 | `hooks/ui.test.tsx` | The mod's tests (`claude plugin test .`) |
 | `e2e/` | Fixtures and `run.sh`: real runs with a model; the quality bench's project (`tracker`, `tracker-chain`, `tracker-acceptance`) and its calibrating references (`calibrate/`) |
 | `bench/` | The quality bench (`src/chain.mjs`) and its results |
+| `bench/sim/` | The deterministic simulation: one seeded agent with and without the real judge (`npm run sim`, results in `bench/results/sim.json`) |
 
 ## Rules
 
@@ -58,6 +59,9 @@ English in code and docs, comments that say what and why.
 ```
 npm test && npm run test:mod && npm run validate
 ```
+
+After a change to the judge, the guard or the brief, `npm run sim` too (a few minutes, no model): its
+results file is kept, and a change that lowers a profile's acceptance for the loop is a regression.
 
 `npm run typecheck` type-checks the mod against the running Claude Code's API (it needs `tsc` and
 the plugin-authoring types; see `scripts/typecheck.sh`). Run `e2e/run.sh <fixture>` after a change
