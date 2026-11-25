@@ -35,7 +35,7 @@ Sonnet 5.5, one chain each:
 
 No approach broke what had worked, and ralph-loop's other three steps were never accepted. On this project the model was right on its own: one plain prompt passed every step the first time. localix-loop matched `/goal` and never said done while the acceptance failed. ralph-loop said done nine times while the same check failed. On a well-specified project of this size, the loop adds checking, not correctness, and takes far longer.
 
-localix-loop's weak point was its examiner's tests: one compared a date in the wrong time zone, and from then on each loop stopped with a right app instead of saying done. A wrong test stops a loop; it never passes bad work. The bench was as useful for finding what was wrong with localix-loop: a dozen defects, from hidden checks that never ran to a judge that waited on a test server the tests left behind. Each is fixed and in the changelog.
+localix-loop's weak point is its examiner's tests: in each of three runs, a wrong test (a date in the wrong time zone, a page test that raced the page) made a loop stop with a right app instead of saying done. A wrong test stops a loop; it never passes bad work. The bench was as useful for finding what was wrong with localix-loop: over a dozen defects, from hidden checks that never ran to a judge that waited on a test server the tests left behind. Each is fixed and in the changelog.
 
 ## The simulation
 

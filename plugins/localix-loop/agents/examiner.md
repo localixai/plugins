@@ -39,8 +39,9 @@ new, visible and hidden.
    A test is code the loop cannot fix: once the loop starts, a wrong test can only stop it. So
    every case expects what the spec says, not a guess; reads no real clock or time zone (a date
    comes from what the spec lets a client set, such as a header, or from the same zone as the
-   server); scopes every part of a selector list (`.board b, .board i`, not `.board b, i`); and
-   stops every server or process it starts. The hidden checks follow the same rules.
+   server); scopes every part of a selector list (`.board b, .board i`, not `.board b, i`); after
+   an action on a page, waits for that action's own effect (the new project selected), never for
+   an element the page had before it; and stops every server or process it starts. The hidden checks follow the same rules.
 4. **Write the score script**, `scripts/score.mjs` or the project's equivalent: it runs every
    case, prints the failing cases grouped by feature, then `score: <passed> / <total>` as its last
    line, and exits 0 only when all pass. It runs the tests, and every server they start, with
@@ -61,7 +62,9 @@ new, visible and hidden.
    the score script the way the loop will (its output piped, not on a terminal), see `passed` go
    up by one, and delete the case. A score that cannot count a pass can never reach its target. When you extended an existing exam, the old cases you did not change must still
    pass; if one fails, the project has a regression to report, not a test to change. Run the hidden
-   `run.mjs` too.
+   `run.mjs` too: it must print its `score: <passed> / <total>` line. Hidden checks that crash
+   or that nobody ran can only stop the loop, since the coding agent never sees them; if a command
+   you need is refused, say so first in your report, and the loop does not start on them.
 7. **Report** to the agent that asked: the score command, the baseline it printed, the files to
    protect (the tests, the score script, any fixtures), every other file you changed for the
    tests to run (a test dependency in the manifest and the lock file: the loop starts with those

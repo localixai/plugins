@@ -105,7 +105,9 @@ they asked you to start right away or nobody can answer (a non-interactive run).
 The working tree should be clean apart from the definition, the scorekeeper's own protected
 files and its setup, so the loop's work is its own diff. The setup is what the examiner changed for
 the tests to run, such as a test dependency in the manifest and the lock file: its report names
-those files.
+those files. If the report says the examiner could not run the hidden checks, or they printed no
+score, do not start: hidden checks no one has seen run can only stop the loop. Have the examiner
+run them with plain commands, one per call, or tell the person which command was refused.
 Then run, as one command:
 
 ```

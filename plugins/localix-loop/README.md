@@ -78,13 +78,13 @@ told back to the agent as a person would. Sonnet 5.5, one chain each:
 | the `ralph-loop` plugin | 3 of 6 (3 never accepted) | 6 | 0 | 9 |
 
 On this project the model was right on its own: one plain prompt passed every step the first time.
-localix-loop matched `/goal` and never said done while the acceptance failed. Its weak point was its
-examiner's tests: one compared a date in the wrong time zone, and from then on each loop stopped
-with a right app instead of saying done. A wrong test stops a loop; it never passes bad work. So on
-a well-specified project of this size the loop adds checking, not correctness, and it takes far
-longer. Building the bench found a dozen defects in localix-loop itself, from hidden checks that
-never ran to a judge that waited on a test server; each is fixed and in the
-[changelog](CHANGELOG.md).
+localix-loop matched `/goal` and never said done while the acceptance failed. Its weak point is its
+examiner's tests: in each of three runs, a wrong test (a date in the wrong time zone, a page test
+that raced the page) made a loop stop with a right app instead of saying done. A wrong test stops a
+loop; it never passes bad work. So on a well-specified project of this size the loop adds checking,
+not correctness, and it takes far longer. Building the bench found over a dozen defects in
+localix-loop itself, from hidden checks that never ran to a judge that failed in a project that
+ignores `.claude/`; each is fixed and in the [changelog](CHANGELOG.md).
 
 ## What the simulation shows
 

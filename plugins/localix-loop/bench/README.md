@@ -98,24 +98,23 @@ managed policy's plugins still load in every approach alike, and `meta.managedPl
 | localix-loop | 5 of 6 | 1 | 0 | 0 | 0 |
 
 Sonnet 5.5. One prompt and `/goal` were measured with the plugin at `52e3064` and ralph-loop at
-`8143b4a`, on macOS; localix-loop on 2026-11-24 on Linux, at `ea3ca03` with the changes of that day
-(`+changes` in its `measured`: the judge's fix for hidden checks at the visible target and the start
-with a test dependency). For reference, not ranked: one prompt 4 minutes and $2.88 for the chain,
-`/goal` 8 and $6.72, ralph-loop 9 and $12.31, localix-loop 75 and $25.65.
+`8143b4a`, on macOS; localix-loop on Linux at `18656e1`. For reference, not ranked: one prompt 4
+minutes and $2.88 for the chain, `/goal` 8 and $6.72, ralph-loop 9 and $12.31, localix-loop 45 and
+$31.64.
 
 What it says: on this project Sonnet 5.5 is right without a loop. Every miss of `/goal` and
 ralph-loop was the same check, comment text that is not one of the three marks shown as typed, and
-ralph-loop said done on it nine times. localix-loop never said done while the acceptance failed;
-its one miss was that check too, at step 3, and its loop had stopped instead of saying done.
+ralph-loop said done on it nine times. localix-loop never said done while the acceptance failed.
+Its one miss was step 1's first round: the agent paused the loop to ask a person a question, and
+nobody answers in a bench.
 
-That run also shows where localix-loop is weakest: the examiner's tests. Its app passed every step,
-but the loop said done only at step 0. At step 1 the agent did not know that a general fix at the
-visible target counts (the brief now says so). From step 2 on, one test compared the server's local
-date with the date in UTC, which differ for two hours after midnight on a machine east of UTC; the
-test carried over into every later goal, and each loop stopped with the agent naming it. A wrong
-test can only stop a loop, never pass bad work, so the person got "stopped" with a right app. The
-examiner now runs every test with `TZ=UTC`. An earlier run that day, before the start fix, had the
-same totals; its step 3 started no loop, and its step 2 stopped on another of the examiner's tests.
+Where localix-loop is weakest is its examiner's tests. Its app passed every step, and the loop said
+done at steps 2 to 5. At steps 0 and 1 it stopped instead: a hidden test sent an issue before the
+page had made its project, and hidden checks the examiner had edited without running crashed. A
+wrong test can only stop a loop, never pass bad work, but the person then gets "stopped" with a
+right app. Three runs that day, each after the fixes the one before found, all had the same totals
+as this one; in each, the stops came from the examiner's tests (an order the spec does not set, a
+date in the wrong time zone, these two).
 
 ### What the bench found in localix-loop
 
@@ -135,6 +134,10 @@ Each was fixed and the chain run again; `CHANGELOG.md` has the details.
   ended with no loop.
 - The examiner's tests read the machine's time zone once more, despite the rule; the score script
   now pins it.
+- A project that ignores `.claude/` broke the judge once a design subagent made its worktree there,
+  and a failed start left a half-made loop behind, losing hidden checks written inside the tree.
+- A hidden test raced the page, and hidden checks nobody had run crashed: the start now waits until
+  the examiner has run them.
 
 The bench's own acceptance hung once on an app whose page looped forever; requests and page calls
 now time out, and that approach was measured again.

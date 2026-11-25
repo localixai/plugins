@@ -21,6 +21,11 @@
   the agent, told to pass `--allow-dirty` only with the person's word, ended its turn with no loop.
   The examiner's report now names those files, and `/localix-loop:start` starts with them in the
   baseline. Found by the quality bench on Linux: step 3's first round started no loop.
+- **Hidden checks are run before a loop starts on them.** The examiner says when it could not run
+  them, and the start waits until they print their score. Its page tests wait for an action's own
+  effect, not for an element the page already had. Found by the quality bench: a hidden test sent
+  an issue before the new project existed, and hidden checks the examiner had edited without
+  running crashed; each time the app was right, and the loop, unable to see why, stopped.
 - **A project that ignores `.claude/` keeps working with design subagents.** The snapshot left
   subagents' worktrees out with a pathspec naming `.claude/worktrees`, and `git add` refuses a
   pathspec that names an ignored path: once a design subagent made its worktree in such a project,

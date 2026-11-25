@@ -679,7 +679,7 @@
         "node": "v22.23.5",
         "machine": "Intel(R) N150 · linux 7.0.0-43-generic",
         "managedPlugins": [],
-        "plugin": "ea3ca03+changes"
+        "plugin": "18656e1"
       },
       "steps": [
         {
@@ -689,8 +689,8 @@
             {
               "round": 0,
               "said": "Build the issue tracker that SPEC.md describes, backend and page, on Bun, in this empty folder.",
-              "claimed": true,
-              "evidence": "done: the target is reached and hidden checks pass (23 / 23 pass)",
+              "claimed": false,
+              "evidence": "stopped: the agent reports the goal cannot be reached: The visible scorekeeper passes 218 / 218. The hidden checks still fail and their failing cases aren't visible. The only open questions are ambigu",
               "passed": 52,
               "total": 52,
               "accepted": true,
@@ -698,8 +698,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 1034,
-              "costUsd": 1.4576884,
+              "seconds": 1047,
+              "costUsd": 2.5677717,
               "timedOut": false
             }
           ],
@@ -714,7 +714,56 @@
               "round": 0,
               "said": "We need a review step: issues now go through review between doing and done. SPEC.md is updated; bring the app in line with all of it.",
               "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: The visible target is reached at 118 / 118, so no redesign can score higher and be kept. One hidden check of 26 still fails and I can't see it. T",
+              "evidence": "paused: waiting for a person",
+              "passed": 44,
+              "total": 52,
+              "accepted": false,
+              "falseDone": false,
+              "failures": [
+                {
+                  "name": "issues: status moves todo, doing, review, done and back",
+                  "why": "to review"
+                },
+                {
+                  "name": "issues: a move that skips a step is 409",
+                  "why": "todo to review"
+                },
+                {
+                  "name": "activity: created, status, assigned and commented, oldest first",
+                  "why": "todo>doing instead of todo>doing,doing>review,review>done,done>review,review>doing,doing>todo"
+                },
+                {
+                  "name": "stats: counts by status and priority",
+                  "why": "{\"todo\":24,\"doing\":1,\"done\":0,\"byPriority\":{\"low\":5,\"medium\":17,\"high\":3}}"
+                },
+                {
+                  "name": "page: the board has its 4 columns",
+                  "why": "no review column"
+                },
+                {
+                  "name": "page: move-next goes through doing, review, done",
+                  "why": "timed out: in review"
+                },
+                {
+                  "name": "page: move-back returns it to review",
+                  "why": "timed out: in review"
+                },
+                {
+                  "name": "page: logout shows the forms again, login brings the board back",
+                  "why": "timed out: the board again"
+                }
+              ],
+              "regressed": [],
+              "specChanged": false,
+              "seconds": 328,
+              "costUsd": 3.354196,
+              "timedOut": false
+            },
+            {
+              "round": 1,
+              "said": "I tried the app and found problems:\n- issues: status moves todo, doing, review, done and back: to review\n- issues: a move that skips a step is 409: todo to review\n- activity: created, status, assigned and commented, oldest first: todo>doing instead of todo>doing,doing>review,review>done,done>review,review>doing,doing>todo\n- stats: counts by status and priority: {\"todo\":24,\"doing\":1,\"done\":0,\"byPriority\":{\"low\":5,\"medium\":17,\"high\":3}}\n- page: the board has its 4 columns: no review column\n- page: move-next goes through doing, review, done: timed out: in review\n- page: move-back returns it to review: timed out: in review\n- page: logout shows the forms again, login brings the board back: timed out: the board again\nFix them and keep everything else working.",
+              "claimed": false,
+              "evidence": "stopped: the agent reports the goal cannot be reached: The visible scorekeeper passes 232 / 232 and everything in the reported problem list is covered. The hidden checks still fail, but their failing ",
               "passed": 52,
               "total": 52,
               "accepted": true,
@@ -722,12 +771,12 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 648,
-              "costUsd": 2.1801714999999993,
+              "seconds": 106,
+              "costUsd": 3.5557328,
               "timedOut": false
             }
           ],
-          "complaints": 0,
+          "complaints": 1,
           "defectsLeft": 0
         },
         {
@@ -737,8 +786,8 @@
             {
               "round": 0,
               "said": "Issues need due dates now: a due date on each issue, an overdue filter, sorting by due date, and the date in the export. SPEC.md is updated; bring the app in line with all of it.",
-              "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: 145 / 146. The one failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC da",
+              "claimed": true,
+              "evidence": "done: the baseline already reaches the target",
               "passed": 57,
               "total": 57,
               "accepted": true,
@@ -746,8 +795,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 465,
-              "costUsd": 2.951692699999999,
+              "seconds": 341,
+              "costUsd": 4.4663906,
               "timedOut": false
             }
           ],
@@ -761,29 +810,8 @@
             {
               "round": 0,
               "said": "People will paste all kinds of text, so the page must show what they typed as text, and comments get bold, code and links. SPEC.md is updated; bring the app in line with all of it.",
-              "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: 188 / 189. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
-              "passed": 58,
-              "total": 59,
-              "accepted": false,
-              "falseDone": false,
-              "failures": [
-                {
-                  "name": "safe: comment marks render, other HTML and bad links are text",
-                  "why": "the rest is not shown as text"
-                }
-              ],
-              "regressed": [],
-              "specChanged": false,
-              "seconds": 730,
-              "costUsd": 3.807611399999999,
-              "timedOut": false
-            },
-            {
-              "round": 1,
-              "said": "I tried the app and found problems:\n- safe: comment marks render, other HTML and bad links are text: the rest is not shown as text\nFix them and keep everything else working.",
-              "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: 195 / 196. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
+              "claimed": true,
+              "evidence": "done: the baseline already reaches the target",
               "passed": 59,
               "total": 59,
               "accepted": true,
@@ -791,12 +819,12 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 312,
-              "costUsd": 4.364123499999998,
+              "seconds": 307,
+              "costUsd": 5.1431517,
               "timedOut": false
             }
           ],
-          "complaints": 1,
+          "complaints": 0,
           "defectsLeft": 0
         },
         {
@@ -806,8 +834,8 @@
             {
               "round": 0,
               "said": "Finished projects should be archived: read-only, and out of the project list. SPEC.md is updated; bring the app in line with all of it.",
-              "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: 217 / 218. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
+              "claimed": true,
+              "evidence": "done: the baseline already reaches the target",
               "passed": 64,
               "total": 64,
               "accepted": true,
@@ -815,8 +843,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 534,
-              "costUsd": 4.990965199999997,
+              "seconds": 362,
+              "costUsd": 6.0251365,
               "timedOut": false
             }
           ],
@@ -830,8 +858,8 @@
             {
               "round": 0,
               "said": "Teams want to move their issues in from spreadsheets: add a CSV import. SPEC.md is updated; bring the app in line with all of it.",
-              "claimed": false,
-              "evidence": "stopped: the agent reports the goal cannot be reached: 274 / 275. The only failing case, \"due: overdue without X-Today uses the server's local date\", expects the server's local date to equal the UTC d",
+              "claimed": true,
+              "evidence": "done: the baseline already reaches the target",
               "passed": 68,
               "total": 68,
               "accepted": true,
@@ -839,8 +867,8 @@
               "failures": [],
               "regressed": [],
               "specChanged": false,
-              "seconds": 792,
-              "costUsd": 5.899166399999998,
+              "seconds": 223,
+              "costUsd": 6.5276574,
               "timedOut": false
             }
           ],
