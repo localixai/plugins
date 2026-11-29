@@ -118,6 +118,10 @@ Environment variables, in your shell or under `env` in Claude Code's `settings.j
   so it does not prevent that.
 - Windows is not supported yet: the hook is a POSIX shell script.
 
+## Support
+
+awake is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
 ## License
 
 MIT
