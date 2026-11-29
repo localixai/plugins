@@ -16,6 +16,7 @@
 <p align="center">
   <a href="https://github.com/localixai/localix-loop/actions/workflows/ci.yml"><img src="https://github.com/localixai/localix-loop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-blue?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
@@ -129,6 +130,10 @@ pre-commit hooks never stop an unattended run.
 [how it works](https://loop.localix.ai/docs/how-it-works) (the judge, the guard, hidden checks, the brief, the
 subagents, long runs), [the commands](https://loop.localix.ai/docs/commands), [quality](https://loop.localix.ai/docs/quality) and
 [the limits](https://loop.localix.ai/docs/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
+
+## Support
+
+localix-loop is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
 
 ## License
 
