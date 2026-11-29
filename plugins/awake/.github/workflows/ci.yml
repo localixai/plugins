@@ -16,7 +16,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         node: [20, 22]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ (matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork) && fromJSON('["self-hosted", "Linux", "X64"]') || matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
