@@ -17,6 +17,7 @@
   <a href="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml"><img src="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-blue?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
@@ -153,6 +154,10 @@ once a day. It never switches your models on its own.
 logins), [the cache keepalive](https://tokendoctor.localix.ai/docs/keepalive), the commands from a shell, the [measurements](https://tokendoctor.localix.ai/docs/proof)
 and the [limits](https://tokendoctor.localix.ai/docs/limits). To work on tokendoctor itself, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+tokendoctor is free and made by a small lab without investors. If it saves you tokens, you can [buy us a coffee](https://buymeacoffee.com/localix).
 
 ## License
 
