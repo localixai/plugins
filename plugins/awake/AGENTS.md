@@ -31,7 +31,7 @@ newer means sleep again, older means end, and the holder ends with it.
 
 | Command | |
 | --- | --- |
-| `npm test` | Every test. The end-to-end ones put a stand-in holder on `PATH`; `real.test.mjs` runs `caffeinate` on macOS. CI runs Linux and macOS on Node 20 and 22. |
+| `npm test` | Every test. The end-to-end ones put a stand-in holder on `PATH`; `real.test.mjs` runs `caffeinate` on macOS. CI runs Linux on Node 20; macOS is `npm test` on a Mac before a push. |
 | `npm run test:mod` | The hooks module: the label and the status line on a mocked clock and folder. Needs `claude`. |
 | `npm run validate` | `claude plugin validate . --strict`: the manifests, and the module and `tests/` type-checked against the running Claude Code's types |
 | `claude --plugin-dir .` | The working tree in a real session. `bin/awake status` shows what it holds. |

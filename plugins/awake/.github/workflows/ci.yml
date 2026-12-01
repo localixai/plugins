@@ -10,18 +10,15 @@ permissions:
 
 jobs:
   # Linux runs the hook and the keeper against a stand-in systemd-inhibit (the real one needs a
-  # desktop session); macOS runs them against a stand-in, and real.test.mjs against caffeinate.
+  # desktop session), on Node 20, the oldest `engines` allows. macOS (a stand-in, and real.test.mjs
+  # against caffeinate) is `npm test` on a Mac: the lab runs no macOS in CI.
   test:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-        node: [20, 22]
-    runs-on: ${{ (matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork) && fromJSON('["self-hosted", "Linux", "X64"]') || matrix.os }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 20
       - run: sh -n bin/awake
       - run: npm test
       - name: Manifests are valid JSON
