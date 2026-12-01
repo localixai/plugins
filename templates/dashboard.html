@@ -158,7 +158,7 @@ const KINDS = [
   ['search', 'Web search', 's6', '$10 per 1,000 searches', (t) => plural(t.searches, 'search', 'searches')],
 ];
 const TOKENS = ['input', 'cacheWrite', 'cacheRead', 'output', 'thinking', 'searches', 'summaries'];
-const MODEL_ORDER = ['opus', 'sonnet', 'haiku', 'fable'];
+const MODEL_ORDER = ['opus', 'sonnet', 'haiku', 'fable', 'mythos'];
 const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh', 'max', 'unknown'];
 const state = { range: 'all', thread: 'all', project: 'all' };
 const $ = (id) => document.getElementById(id);
@@ -287,7 +287,7 @@ function table(entries, { name, split, extra = [], of }) {
   }).join('');
   return `<table>${head}<tbody>${body}</tbody></table>`;
 }
-const MODEL_LABEL = (m) => ({ opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' })[m] ?? m;
+const MODEL_LABEL = (m) => ({ opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable', mythos: 'Mythos' })[m] ?? m;
 const legendMA = `<span><i style="background:${v('s1')}"></i>Main thread</span><span><i style="background:${v('s2')}"></i>Subagents</span>`;
 
 function heatGrid() {

@@ -1,5 +1,5 @@
 import { expect, test, type TestBody } from 'claude-code/testing'
-import type { CommandRunInput, ContextCategory, ProcessRunResult, SessionContextBreakdown } from 'claude-code'
+import type { CommandRunInput, ContextCategory, On, ProcessRunResult, SessionContextBreakdown, SessionMessage } from 'claude-code'
 
 const start = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 // What the engine hands over in full: a process's result, a /context row, /tokendoctor typed at the prompt.
@@ -200,4 +200,52 @@ test('/tokendoctor undo lists the changes by number and puts one back as typed',
   expect(back.text).toContain('written')
   expect(runs.filter(a => a[0] === 'tokendoctor-undo')).toEqual([['tokendoctor-undo', '--json'], ['tokendoctor-undo', '1', '--write']])
   expect((await $.command.run(typed('undo last'))).text).toContain('lists them by number')
+})
+
+// A prompt, then `n` Reads of 20,000 characters each.
+const reads = (n: number, p: string): SessionMessage[] => [
+  { role: 'user', text: 'go', toolUses: [] },
+  ...Array.from({ length: n }, (_, i): SessionMessage[] => [
+    { role: 'assistant', text: '', toolUses: [{ tool_use_id: `${p}${i}`, tool: 'Read', input: { file_path: `/src/${p}${i}.py` } }] },
+    { role: 'user', text: '', toolUses: [], toolResults: [{ tool_use_id: `${p}${i}`, text: 'x'.repeat(20_000), isError: false }] },
+  ]).flat(),
+]
+
+// The context at 390K, where Claude Code compacts at 387K, and the tools a session start registers.
+// Counts what was asked of the engine; `fail` makes the context's size unreadable.
+function sliding(on: On) {
+  const seen = { usage: 0, summaries: 0, fail: false }
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.usage', () => {
+    seen.usage++
+    if (seen.fail) throw new Error('usage cannot be read')
+    const b = breakdown({ autoCompactThreshold: 387_000, isAutoCompactEnabled: true, model: 'm', categories: [row('Messages', 380_000, 'used')] })
+    return { value: { startedAt: 0, context: { tokens: 390_000, window: 1_000_000, breakdown: b }, rateLimits: [] } }
+  })
+  on('session.compact', () => (seen.summaries++, { messages: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__tokendoctor__${e.name}` } }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.call', { tool: 'mcp__other__run' }, () => ({ result: 'ran' }))
+  return seen
+}
+
+test('a new conversation after a slide slides from scratch', { options: { slide: true } }, async ($, on) => {
+  const seen = sliding(on)
+  await $.session.compact({ trigger: 'auto', messages: reads(76, 'a') })
+  // A /clear, then a new conversation shorter than the one the slide left.
+  await $.session.start(start)
+  await $.session.compact({ trigger: 'auto', messages: reads(70, 'b') })
+  expect(seen.summaries).toBe(0)
+})
+
+test("after a slide the main loop's next call measures the context, a subagent's does not, and neither fails", { options: { slide: true } }, async ($, on) => {
+  const seen = sliding(on)
+  await $.session.compact({ trigger: 'auto', messages: reads(76, 'a') })
+  const asked = seen.usage
+  expect(String((await $.tool.call({ tool: 'mcp__other__run', agentId: 'sub' })).result)).toBe('ran')
+  expect(seen.usage).toBe(asked)
+  seen.fail = true
+  expect(String((await $.tool.call({ tool: 'mcp__other__run' })).result)).toBe('ran')
+  expect(seen.usage).toBe(asked + 1)
 })

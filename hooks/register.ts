@@ -33,19 +33,26 @@ export const register: Register = (on, options) => {
   let extra: number | undefined
   let measure: number | undefined
 
-  // The first tool call after a slide comes from the first request after it: its real size, against
-  // the estimate, says how far off the estimate was.
+  // The main loop's first tool call after a slide comes from the first request after it: its real
+  // size, against the estimate, says how far off the estimate was. A subagent's call says nothing of
+  // the main conversation; a size that cannot be read leaves the estimate as it was. Either way the
+  // call itself goes on: this only measures.
   on('tool.call', async ($, e, next) => {
-    if (measure === undefined) return next(e)
+    if (measure === undefined || e.agentId !== undefined) return next(e)
     const estimate = measure
     measure = undefined
-    const real = (await $.session.usage()).context.tokens
+    const real = await $.session.usage().then(u => u.context.tokens, () => undefined)
     if (real) extra = calibrate(extra, real - estimate)
     return next(e)
   })
 
   on('session.start', async ($, e, next) => {
     keepaliveForget()
+    // A new conversation, a resume or a /clear: what the last slide left and measured was another
+    // conversation's.
+    afterSlide = -Infinity
+    extra = undefined
+    measure = undefined
     const result = await next(e)
     const shared = await pluginOptions($).catch(() => undefined)
     if (shared && 'slide' in shared) slideOn = shared.slide === true

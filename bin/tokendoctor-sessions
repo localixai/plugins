@@ -3,13 +3,22 @@
 // Usage: tokendoctor-sessions [--days <n>] [--project <dir>] [--by day|week] [--json]
 import { configDir } from '../lib/collect.mjs'
 import { trend } from '../lib/history.mjs'
+import { daysOption, optionValue } from '../lib/options.mjs'
+import { TOP_FAMILIES } from '../lib/requests.mjs'
 import { loadSessions, localDay, summarize } from '../lib/sessions.mjs'
 
 const args = process.argv.slice(2)
-const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
-
-const days = Number(value('--days') ?? 30)
-const by = value('--by')
+let days
+let by
+let project
+try {
+  days = daysOption(args, 30)
+  by = optionValue(args, '--by')
+  project = optionValue(args, '--project')
+} catch (e) {
+  console.error(e.message)
+  process.exit(2)
+}
 
 if (by) {
   printTrend(by === 'week' ? weekly(trend(configDir(), days)) : trend(configDir(), days))
@@ -36,13 +45,13 @@ function printTrend(rows) {
   const p = (x, of) => `${Math.round((100 * x) / (of || 1))}%`.padStart(5)
   console.log(`${by === 'week' ? 'week of   ' : 'day       '}      cost($)  subagents  >400K  opus  turns  sessions`)
   for (const r of rows) {
-    const top = (r.byModel.opus ?? 0) + (r.byModel.fable ?? 0)
+    const top = TOP_FAMILIES.reduce((n, f) => n + (r.byModel[f] ?? 0), 0)
     console.log(
       `${r.date}  ${(r.unit === 'usd' ? r.cost.toFixed(2) : '–').padStart(11)}  ${p(r.cost - r.mainCost, r.cost).padStart(9)}  ${p(r.bigContextCost, r.mainCost)}  ${p(top, r.cost)}  ${String(r.turns).padStart(5)}  ${String(r.sessions).padStart(8)}`,
     )
   }
 }
-const sessions = loadSessions(configDir(), { days, project: value('--project') })
+const sessions = loadSessions(configDir(), { days, project })
 const { totals: t, findings, usage } = summarize(sessions)
 const pct = (x, of = t.cost) => `${Math.round((100 * x) / (of || 1))}%`
 const byCost = (o, f = (v) => v) => Object.entries(o).sort((a, b) => f(b[1]) - f(a[1]))

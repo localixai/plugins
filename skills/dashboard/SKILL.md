@@ -11,3 +11,6 @@ usage figures in this machine's transcripts (never message text), writes one sel
 and opens it in the browser. Give the path it prints, and in two or three lines say what stands out:
 the headline share, the share that went to subagents, and the model and effort that took the most.
 The file holds project names and session ids, so it stays on this machine.
+`--out` takes only a `.html` file inside the `tokendoctor` folder of the Claude config directory
+(default `dashboard.html` there), and the file is private to this user (mode 0600). Before the file or
+a screenshot of it is shared, strip the project names and session ids.

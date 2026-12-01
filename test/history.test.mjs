@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { historyPath, readHistory, recordHistory, trend } from '../lib/history.mjs'
+import { cleanupDays, historyPath, readHistory, recordable, recordHistory, trend } from '../lib/history.mjs'
 import { analyzeSession, daily, localDay } from '../lib/sessions.mjs'
 
 let dir
@@ -89,4 +89,62 @@ test("a trend's first day is whole: what happened before the hour it starts coun
   const rows = trend(dir, 5)
   assert.equal(rows[0]?.date, localDay(at(5, 0)))
   assert.equal(rows[0].turns, 1)
+})
+
+// A day as recorded when all of its sessions were still on disk: five turns.
+const recorded = (daysAgo, extra = {}) => ({ date: localDay(at(daysAgo)), unit: 'usd', cost: 5, mainCost: 5, bigContextCost: 0, turns: 5, sessions: 1, byModel: { opus: 5 }, ...extra })
+const writeRecorded = (...rows) => {
+  mkdirSync(dirname(historyPath(dir)), { recursive: true })
+  writeFileSync(historyPath(dir), rows.map((r) => JSON.stringify(r) + '\n').join(''))
+}
+
+test("a day Claude Code's cleanup may have eaten into keeps its recorded total; a day well inside it takes the transcripts'", () => {
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ cleanupPeriodDays: 10 }))
+  assert.equal(cleanupDays(dir), 10)
+  // One turn of each day is left on disk; the records say five.
+  session('s', [turn(at(12)), turn(at(3))])
+  writeRecorded(recorded(12), recorded(3))
+  const turns = Object.fromEntries(trend(dir, 30).map((r) => [r.date, r.turns]))
+  assert.equal(turns[localDay(at(12))], 5, 'past the cleanup period: the recorded whole day')
+  assert.equal(turns[localDay(at(3))], 1, 'inside it: the transcripts')
+})
+
+test('a recorded day from before 0.5.1 has no dollars, so the transcripts win even past the edge', () => {
+  session('s', [turn(at(20))])
+  writeRecorded(recorded(20, { unit: 'ie', cost: 99 }))
+  const [row] = trend(dir, 30).filter((r) => r.date === localDay(at(20)))
+  assert.equal(row.unit, 'usd')
+  assert.equal(row.turns, 1)
+})
+
+test('the cleanup period is 30 days unless the settings say a whole number of days', () => {
+  assert.equal(cleanupDays(dir), 30)
+  for (const bad of [0, -1, 1.5, 'x', null]) {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ cleanupPeriodDays: bad }))
+    assert.equal(cleanupDays(dir), 30)
+  }
+  writeFileSync(join(dir, 'settings.json'), '{not json')
+  assert.equal(cleanupDays(dir), 30)
+})
+
+test('a day is recorded only when all of it, by local time, is within 30 days; one the cleanup period cuts is not', () => {
+  const zone = process.env.TZ
+  // 14 hours ahead of UTC: a day's UTC midnight is 14:00 on its own local day.
+  process.env.TZ = 'Pacific/Kiritimati'
+  try {
+    const now = new Date('2026-11-30T20:00:00Z')
+    // 2026-11-01 began at 10:00Z on October 31, 30 days and 10 hours before now.
+    assert.equal(recordable('2026-11-01', now), false)
+    assert.equal(recordable('2026-11-02', now), true)
+    assert.equal(recordable('2026-11-02', now, 7), false, 'a 7-day cleanup period has taken the older sessions')
+  } finally {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  }
+})
+
+test('a short cleanup period limits how far back a day is recorded', () => {
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ cleanupPeriodDays: 5 }))
+  session('s', [turn(at(9)), turn(at(3)), turn(at(1))])
+  assert.deepEqual(recordHistory(dir).sort(), [localDay(at(3)), localDay(at(1))].sort())
 })

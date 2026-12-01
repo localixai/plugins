@@ -35,6 +35,15 @@ test('Fable 5.2 and Mythos 5.2 are priced: $8 input, $40 output, cache read 0.02
   near(cost({ input_tokens: 10, output_tokens: 2, speed: 'fast' }, 'claude-fable-5-2'), (10 * 16 + 2 * 80) / 1e6)
 })
 
+test('fast mode is priced where the pricing page lists it: Fable 5.2, Mythos 5.2, Opus 5.5 and Opus 5, not Opus 4.8', () => {
+  const fast = { input_tokens: 10, output_tokens: 2, speed: 'fast' }
+  const slow = { input_tokens: 10, output_tokens: 2 }
+  near(cost(fast, 'claude-mythos-5-2'), (10 * 16 + 2 * 80) / 1e6)
+  near(cost(fast, 'claude-opus-5-5'), (10 * 8 + 2 * 40) / 1e6)
+  near(cost(fast, 'claude-opus-5'), (10 * 10 + 2 * 50) / 1e6)
+  near(cost(fast, 'claude-opus-4-8'), cost(slow, 'claude-opus-4-8'))
+})
+
 test('a summary compaction adds an estimate of its own request, which the transcript leaves out', () => {
   const rows = [
     turn(0, u(300_000, 1000)),

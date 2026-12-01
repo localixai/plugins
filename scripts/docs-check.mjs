@@ -3,7 +3,7 @@
 // or advises on, checked against Claude Code's current docs (lib/docs.mjs fetches them, a day's
 // cache). A name the docs dropped or renamed shows here before a person's audit gets it wrong.
 // Network; not part of `npm test`. Usage: npm run docs:check [-- --offline]
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { docsIndex, loadDocs } from '../lib/docs.mjs'
@@ -24,7 +24,10 @@ for (const [key, t] of Object.entries(TUNABLES)) {
   if (path.startsWith('env.')) env.add(path.slice(4))
   else if (!path.startsWith('pluginConfigs.')) settings.add(path.split('.')[0])
 }
-const source = ['lib/collect.mjs', 'lib/rules.mjs', 'lib/sessions.mjs', 'templates/statusline.sh'].map((f) => readFileSync(join(root, f), 'utf8')).join('\n')
+// Every file that may name a setting or a variable: all of lib/ (the rules live in lib/rules/), and the status line.
+const libFiles = (dir) => readdirSync(join(root, dir), { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? libFiles(join(dir, e.name)) : e.name.endsWith('.mjs') ? [join(dir, e.name)] : []))
+const source = [...libFiles('lib'), 'templates/statusline.sh'].map((f) => readFileSync(join(root, f), 'utf8')).join('\n')
 for (const m of source.matchAll(/settings\[\w+\]\.([a-zA-Z]+)/g)) settings.add(m[1])
 for (const m of source.matchAll(/['"`]((?:CLAUDE|ANTHROPIC|DISABLE|ENABLE|MAX|BASH|FORCE)_[A-Z0-9_]+)['"`]/g)) env.add(m[1])
 // Named on purpose because Claude Code does not have them (a rule says so).

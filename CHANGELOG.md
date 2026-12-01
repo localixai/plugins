@@ -1,5 +1,87 @@
 # Changelog
 
+## 0.8.0
+
+### Fixed
+
+- **A call that never got a result no longer stops old turns from going.** One lost call (a crash,
+  a cut transcript) kept every turn after it for the rest of the session; it now counts as running
+  only until a response to a prompt typed after it ends (a prompt queued while a response runs
+  does not count).
+- **A slide no longer touches a call still running.** It used to replace a large input it had not
+  run yet, such as a Bash heredoc or a SendMessage, with the pointer text, and that text ran. An
+  input is now shortened only once the call's result is in the conversation, and removing old
+  turns never parts a call from its result.
+- **Every prompt stays.** The same words typed twice, such as a second "yes", were taken for a
+  copy and dropped. Copies are now recognised only by their tool call ids. What a subagent was told
+  (SendMessage) stays word for word.
+- **A new conversation starts the slide afresh.** After /clear or a resume, the last slide's size
+  and measurement no longer carry over, and a subagent's tool call no longer takes the measurement.
+- **Keepalive never pings beside a turn.** A turn that starts while a ping is being planned or
+  checked now stops it before it forks.
+- **Undo covers every fix.** Deny rules added, hook groups dropped and files installed are now
+  journalled and put back by `tokendoctor-undo`; a file edited since it was installed is kept, and
+  a write never goes through a link: a settings file that is a link is named as one, with the change
+  to make by hand in the file it points to. The status line script and the setting that runs it are
+  one change, put back together; a removal whose backup is gone is listed as kept.
+- **The keepalive replay tells sessions apart.** Transcripts read from disk lost their session id,
+  so every pause looked like one session's and the estimate of pings and savings was off.
+- **Sessions and the dashboard agree.** Both count a request once, by message id, including lines a
+  subagent wrote into the main file. Mythos is its own model family; fast mode and 5-minute and
+  1-hour cache writes are priced as the pricing page lists them.
+- **Mistyped options are refused.** `--days abc`, `0` and `--window abc` exit with a message instead
+  of meaning "all time" or printing NaN. A broken link or a folder removed mid-scan no longer stops a
+  report; a day near Claude Code's cleanup keeps its recorded total; days are local across a clock
+  change.
+
+### Audit
+
+- **It reads `skillOverrides`.** A skill set to `name-only`, `user-invocable-only` or `off` no
+  longer counts toward "skills whose descriptions load every session"; a skill found twice counts
+  once.
+- **It knows which model an agent gets.** An agent with no `model` follows
+  `CLAUDE_CODE_SUBAGENT_MODEL`; Explore takes the main model (Opus only under Fable), and the advice
+  says the variable alone does not move Explore and Plan.
+- **Settings are read in Claude Code's order,** managed first, then local, project and user; instruction
+  files are counted as Claude Code loads them (user and local CLAUDE.md, folders above, unscoped
+  rules, AGENTS.md, imports anywhere in a line).
+- **Advice that was wrong is corrected:** the advisor's model pairs per version, fast mode on Fable
+  and Opus, `/compact` under `DISABLE_COMPACT`, gitignored folders that Grep already skips, hook
+  groups with no matcher.
+- **Five new checks:** effort held at max by `CLAUDE_CODE_EFFORT_LEVEL`, adaptive thinking off with
+  no budget, a five-minute main cache on a subscription, stripped betas turning MCP tool search off,
+  and a raised Read limit.
+- **Values are checked as the docs allow** (`bashOutputMaxChars`, the advisor and subagent models,
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW`), and a fix tied to the scope where a value was found stays there
+  under `--scope`. Only the variables the checks read are taken from settings `env`, so no key,
+  token or header (`AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_CUSTOM_HEADERS`) reaches `tokendoctor-audit --json`.
+- **A file it cannot read is listed, not a crash:** a broken link in `.claude/rules/`, an import it
+  may not open, a `managed-settings.d` it cannot list. Asking git which folders it ignores runs no
+  `core.fsmonitor` program of the project's.
+
+### Security
+
+- **The status line never runs what a payload holds.** A field that is not a number no longer
+  reaches shell arithmetic, a backslash in a folder or model name stays text, `git status` in an
+  unvetted repository runs no `core.fsmonitor` program, and the pace file is written through a
+  private temporary file. A payload jq cannot read still prints a line.
+- **Root never runs code a person can rewrite.** `tokendoctor-org-install` prints the system half
+  as plain `sudo` commands to read and run; run as root it refuses a tree anyone else can change,
+  copies what links point to and leaves nothing writable by others.
+- **The dashboard writes only inside its folder,** a `.html` file, private to you (0600); the apply
+  skill runs nothing without a prompt, its dry run included. The finding about an organization copy
+  that does not count, and the docs, now name the `sudo` commands `tokendoctor-org-install` prints.
+
+### Repository
+
+- **One check entry point,** `scripts/check` (`--fast`, `--all`, `--only`), run by the git hooks
+  (`scripts/setup`) and by CI: file size, layers, periodic timers, manifests, shellcheck and gitleaks
+  (pinned, verified by SHA-256), then the tests. CI's actions are pinned by commit.
+- **No file over 300 lines of code:** the rules and the sessions report are split by area.
+- **Evidence:** a property test of the shell quoting, a fuzz test of the transcript reader against a
+  whole-file reference, and a budget for what the plugin's skills add to every request
+  (`bench/budgets.json`, 804 of 900 characters).
+
 ## 0.7.0
 
 - **The prompt cache can stay warm through a break** (`tokendoctor.keepalive`, off by default;

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, statSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, statSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
-import { applyOps, describePlan, diffLines, planFix, writePlan } from '../lib/apply.mjs'
+import { fileURLToPath } from 'node:url'
+import { applyOps, describePlan, diffLines, planFix, planFixes, planUndo, readJournal, writePlan } from '../lib/apply.mjs'
 
 let dir
 let project
@@ -169,4 +171,104 @@ test('a hook drop is described by what is removed, not by stray lines of JSON', 
   assert.match(text, /remove 1 "\*" hook from PermissionRequest: \/bin\/sh orca\.sh/)
   assert.doesNotMatch(text, /keep\.sh|stop\.sh/, 'what stays is not listed')
   assert.doesNotMatch(text, /^- /m, 'no raw line diff')
+})
+
+// Writes a plan, then undoes the newest journal entry; returns what undo found it could not put back.
+const undoNewest = () => {
+  const { plans, kept } = planUndo(readJournal()[0])
+  for (const plan of plans) assert.equal(writePlan(plan).written, true)
+  return kept
+}
+
+test('a deny rule added by a fix is journalled and undo takes out only what it added', () => {
+  const path = join(project, '.claude', 'settings.json')
+  mkdirSync(join(project, '.claude'))
+  writeFileSync(path, JSON.stringify({ permissions: { deny: ['Read(./.env)'] } }))
+  writePlan(planFix({ scope: 'project', ops: [{ op: 'add', key: 'permissions.deny', values: ['Read(./.env)', 'Read(./bun.lock)'] }] }, project))
+  assert.deepEqual(readJournal()[0].changes, [{ key: 'permissions.deny', added: ['Read(./bun.lock)'] }])
+  undoNewest()
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), { permissions: { deny: ['Read(./.env)'] } })
+})
+
+test('a deny list the fix created goes away whole on undo', () => {
+  writePlan(planFix({ scope: 'user', ops: [{ op: 'add', key: 'permissions.deny', values: ['Read(./x)'] }] }, project))
+  undoNewest()
+  assert.deepEqual(JSON.parse(readFileSync(join(process.env.CLAUDE_CONFIG_DIR, 'settings.json'), 'utf8')), { permissions: {} })
+})
+
+test('dropped hook groups are journalled and undo puts them back where they were', () => {
+  const path = join(process.env.CLAUDE_CONFIG_DIR, 'settings.json')
+  const hooks = {
+    PreToolUse: [{ matcher: 'Bash', hooks: [{ command: 'a' }] }, { hooks: [{ command: 'b' }] }, { matcher: 'Edit', hooks: [] }],
+    PostToolUse: [{ matcher: '', hooks: [{ command: 'c' }] }],
+  }
+  writeFileSync(path, JSON.stringify({ hooks }))
+  writePlan(planFix({ scope: 'user', ops: [{ op: 'dropHooks', matcher: '*' }] }, project))
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).hooks, { PreToolUse: [hooks.PreToolUse[0], hooks.PreToolUse[2]] })
+  undoNewest()
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).hooks, hooks)
+})
+
+test('a template written by a fix is journalled and undo deletes it, keeping a backup', () => {
+  const plan = planFix({ scope: 'project', template: 'Explore' }, project)
+  writePlan(plan)
+  assert.equal(readJournal()[0].action, 'wrote')
+  undoNewest()
+  assert.ok(!existsSync(plan.path))
+  // Undoing the undo writes the same bytes back.
+  undoNewest()
+  assert.match(readFileSync(plan.path, 'utf8'), /^---\nname: Explore\n/)
+})
+
+test('undo keeps an installed file that was edited since', () => {
+  const plan = planFix({ scope: 'user', script: 'statusline.sh' }, project)
+  writePlan(plan)
+  writeFileSync(plan.path, 'mine')
+  assert.match(undoNewest()[0], /edited since/)
+  assert.equal(readFileSync(plan.path, 'utf8'), 'mine')
+})
+
+test('a symlink at the target is never written through, and a dangling one counts as present', () => {
+  const outside = join(dir, 'outside.md')
+  mkdirSync(join(project, '.claude', 'agents'), { recursive: true })
+  symlinkSync(outside, join(project, '.claude', 'agents', 'Explore.md'))
+  const plan = planFix({ scope: 'project', template: 'Explore' }, project)
+  assert.equal(plan.exists, true)
+  assert.equal(writePlan(plan).written, false)
+  assert.ok(!existsSync(outside))
+  writeFileSync(outside, '{}')
+  symlinkSync(outside, join(project, '.claude', 'settings.json'))
+  const settings = planFix({ scope: 'project', ops: [{ op: 'set', key: 'a', value: 1 }] }, project)
+  assert.deepEqual(writePlan(settings), { written: false, reason: 'symlink' })
+  assert.equal(readFileSync(outside, 'utf8'), '{}')
+})
+
+test('--scope picks the in-place fixes of that scope and moves the others', () => {
+  const finding = {
+    id: 'effort-max-in-settings',
+    fixes: [
+      { scope: 'user', inPlace: true, ops: [{ op: 'set', key: 'effortLevel', value: 'xhigh' }] },
+      { scope: 'project', inPlace: true, ops: [{ op: 'set', key: 'effortLevel', value: 'xhigh' }] },
+    ],
+  }
+  assert.deepEqual(planFixes(finding, project, 'project').map((p) => p.scope), ['project'])
+  assert.deepEqual(planFixes(finding, project).map((p) => p.scope), ['user', 'project'])
+  assert.throws(() => planFixes(finding, project, 'local'), /where it was found \(user, project\)/)
+  const movable = { id: 'x', fixes: [{ scope: 'user', ops: [{ op: 'set', key: 'a', value: 1 }] }] }
+  assert.equal(planFixes(movable, project, 'local')[0].scope, 'local')
+})
+
+test('--dry-run wins over --write, and the apply skill lets only the dry run through without a prompt', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const file = join(process.env.CLAUDE_CONFIG_DIR, 'settings.json')
+  writeFileSync(file, JSON.stringify({ autoCompactThreshold: 0.5 }))
+  // No PATH: neither `claude` nor anything else is started.
+  const env = { PATH: '', HOME: dir, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }
+  const r = spawnSync(process.execPath, [join(root, 'bin', 'tokendoctor-apply'), 'compact-threshold-undocumented', '--project', project, '--write', '--dry-run'], { env, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /Dry run/)
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { autoCompactThreshold: 0.5 })
+  // The skill allows no command ahead: a pattern ending in --dry-run would also pass
+  // `--write # --dry-run`, whose comment the shell drops.
+  assert.doesNotMatch(readFileSync(join(root, 'skills', 'apply', 'SKILL.md'), 'utf8'), /^allowed-tools:/m)
 })

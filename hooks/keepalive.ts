@@ -58,11 +58,18 @@ async function isOn($: EngineInterface) {
 
 async function schedule($: EngineInterface) {
   cancel()
-  if (running || !cache || cache.ttl !== '1h' || cache.prefix < K.minTokens || !(await isOn($))) return
-  pause ??= { realAt: cache.at, pinged: 0, allowed: pingsFor(await score($), longLived), warmUntil: cache.at + K.ttlMs }
+  const c = cache
+  const gen = generation
+  if (running || !c || c.ttl !== '1h' || c.prefix < K.minTokens || !(await isOn($))) return
+  const allowed = pause?.allowed ?? pingsFor(await score($), longLived)
+  const now = await $.clock.now()
+  // A turn of the person's that started during the awaits owns the cache now, and its end schedules
+  // again: a pause begun here would be settled by no one and stopped by the running turn.
+  if (running || gen !== generation || cache !== c) return
+  pause ??= { realAt: c.at, pinged: 0, allowed, warmUntil: c.at + K.ttlMs }
   if (pause.stopped || pause.pinged >= pause.allowed) return
-  const wait = Math.max(0, pingAt(cache.at) - (await $.clock.now()))
-  timer = $.clock.after(wait, () => void ping($, false).catch(() => pause && (pause.stopped = 'error')))
+  cancel()
+  timer = $.clock.after(Math.max(0, pingAt(c.at) - now), () => void ping($, false).catch(() => pause && (pause.stopped = 'error')))
 }
 
 async function ping($: EngineInterface, retry: boolean) {
@@ -78,6 +85,9 @@ async function ping($: EngineInterface, retry: boolean) {
       ? 'the model changed or is not known'
       : refuse({ now, at: c.at, ttl: c.ttl, prefix: c.prefix, running, pinged: p.pinged, allowed: p.allowed, recent: await recent($, now), quota: await quota($) })
   if (why) return void (p.stopped = why)
+  // The person's turn may have started during the awaits above: it renews the cache itself, and a
+  // fork now would run beside it.
+  if (gen !== generation || running || cache !== c || pause !== p) return
   // Taken before sending: the hour counts from the request's start, never earlier than this.
   const sent = await $.clock.now()
   forking = true

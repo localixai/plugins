@@ -120,3 +120,23 @@ test('the undo list names each change by its short name, newest first', () => {
   assert.match(text, /\/tokendoctor undo <number> puts that one back/)
   assert.equal(undoList([]), 'No changes made by tokendoctor yet.')
 })
+
+test('a change one fix made in two files is one line of the undo list', () => {
+  const parts = [
+    { at: 'x', path: '/h/tokendoctor-statusline.sh', scope: 'user', kind: 'file', action: 'wrote', changes: [], backup: null },
+    { at: 'x', path: '/h/settings.json', scope: 'user', changes: [{ key: 'statusLine', after: 'on' }], backup: null },
+  ]
+  const text = undoList([{ at: '2026-11-01T02:32:04Z', scope: 'user', kind: 'group', parts, changes: [] }])
+  assert.match(text, / 1 .* user\s+wrote tokendoctor-statusline\.sh; statusLine: default → /)
+})
+
+test('the undo list names deny rules added, hook groups dropped and files written', () => {
+  const text = undoList([
+    { at: '2026-11-01T02:32:04Z', path: '/p/.claude/settings.json', scope: 'project', changes: [{ key: 'permissions.deny', added: ['Read(./bun.lock)'] }], backup: null },
+    { at: '2026-11-01T02:31:04Z', path: '/h/settings.json', scope: 'user', changes: [{ key: 'hooks.PreToolUse', dropped: [{ index: 0, group: { matcher: '*' } }] }], backup: null },
+    { at: '2026-11-01T02:30:04Z', path: '/h/agents/Explore.md', scope: 'user', kind: 'file', action: 'wrote', changes: [], backup: null },
+  ])
+  assert.match(text, / 1 .* project\s+permissions\.deny: \+ Read\(\.\/bun\.lock\)/)
+  assert.match(text, / 2 .* user\s+hooks\.PreToolUse: 1 hook group\(s\) removed/)
+  assert.match(text, / 3 .* user\s+wrote Explore\.md/)
+})

@@ -111,3 +111,21 @@ test('the pace file keeps 26 hours', { skip: !hasJq }, () => {
 test('cost under ten dollars keeps cents', { skip: !hasJq }, () => {
   assert.match(render(payload({ cost: { total_cost_usd: 1.426 } }), { CLAUDE_STATUSLINE_COMPACT_AT: '367000' }), / \$1\.43$/)
 })
+
+test('a field that is not a number never reaches arithmetic, and no text becomes an escape', { skip: !hasJq }, () => {
+  const mark = join(dir, 'PWNED')
+  const evil = `a[$(touch ${mark})]`
+  const out = render(payload({
+    model: { display_name: 'M\\033]0;title\\007' },
+    context_window: { current_usage: { input_tokens: evil }, context_window_size: evil },
+    rate_limits: { five_hour: { used_percentage: evil, resets_at: evil } },
+  }), { CLAUDE_CODE_AUTO_COMPACT_WINDOW: evil, CLAUDE_STATUSLINE_COMPACT_AT: evil })
+  assert.throws(() => readFileSync(mark), /ENOENT/)
+  assert.match(out, /^M\\033\]0;title\\007 · /)
+})
+
+test('a payload jq cannot read, or a window under the compaction buffer, still prints a line', { skip: !hasJq }, () => {
+  assert.match(render('not json'), /^\? · /)
+  writeFileSync(join(dir, 'config', 'settings.json'), JSON.stringify({ autoCompactWindow: 20000 }))
+  assert.match(render(payload()), / 150k\/20k /)
+})

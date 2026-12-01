@@ -45,3 +45,19 @@ test('a request is read from its usage as the API reports it, at its model price
   assert.ok(Math.abs(r.write - 8e-6) < 1e-15)
   assert.equal(request({ input_tokens: 10 }, 'unknown').cost, 0)
 })
+
+test('a request that wrote mostly 5-minute cache and one 1-hour token prices its write by the mix, not at the 1-hour rate', () => {
+  const r = request({ cache_creation_input_tokens: 1000, cache_creation: { ephemeral_5m_input_tokens: 999, ephemeral_1h_input_tokens: 1 } }, 'claude-opus-5-5')
+  // Opus 5.5: $5 per million for a 5-minute write, $8 for a 1-hour one.
+  assert.ok(Math.abs(r.write - (999 * 5 + 8) / 1000 / 1e6) < 1e-15)
+  assert.ok(Math.abs(request({ cache_creation_input_tokens: 100 }, 'claude-opus-5-5').write - 5e-6) < 1e-15, 'no TTL split: all 5-minute')
+  assert.ok(Math.abs(request({ cache_read_input_tokens: 100 }, 'claude-opus-5-5').write - 5e-6) < 1e-15, 'no write at all: the 5-minute price')
+})
+
+test('a session whose first request carries no context replays as it was', () => {
+  const s = [{ ...growing(1)[0], context: 0, cost: 0 }, ...growing(3)]
+  const r = replay(s, 1_000_000)
+  assert.equal(r.compactions, 0)
+  assert.ok(Math.abs(r.replayed - r.real) < 1e-12)
+  assert.equal(r.peak, 50_000)
+})

@@ -142,8 +142,9 @@ rest is in [the docs](https://tokendoctor.localix.ai/docs/keepalive).
 | `/tokendoctor [name] [value]` | Shows, explains or changes a setting, with no model call. |
 | `/tokendoctor undo [n]` | Lists every change tokendoctor made and puts one back. |
 
-Nothing leaves your machine: the only network call is to two public pages of Claude Code's docs,
-once a day. It never switches your models on its own.
+Nothing leaves your machine. tokendoctor itself fetches two public pages of Claude Code's docs, once
+a day; with keepalive on, its pings go to the model through Claude Code like any message of yours.
+It never switches your models on its own.
 
 ## Documentation
 

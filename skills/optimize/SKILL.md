@@ -36,7 +36,7 @@ The tokendoctor tools wait behind ToolSearch: load `mcp__tokendoctor__metrics`,
    2% on Haiku 5.5 and Sonnet 5.5), and a recall test found no detail the summary lost. Offer it only
    as a separate choice, to someone who says summaries lose what they need, and say that a model may
    now and then read an elided file again. If the audit has `slide-blocked-by-guard`, the slide will
-   not run on this login until `tokendoctor-org-install` is run (one `sudo` command): say so before
+   not run on this login until `tokendoctor-org-install` is run (it prints `sudo` commands to run): say so before
    turning it on.
    **The cache keepalive.** `tokendoctor.keepalive: true` sends a one-word fork shortly before the
    main conversation's one-hour prompt cache expires, so a pause does not end in a rewrite of the

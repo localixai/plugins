@@ -1,7 +1,7 @@
 {
   "name": "tokendoctor",
   "displayName": "tokendoctor",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
   "author": {
     "name": "rsaryev"

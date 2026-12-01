@@ -33,6 +33,17 @@ export function explain(entry: Entry, merged: Record<string, unknown>, findings:
 export function complete(text: string, start: number, token: string, findings: Finding[]): Suggestion[]
 export function unknown(name: string): string
 export type Change = { key: string; before?: unknown; after?: unknown }
-export type JournalEntry = { at: string; path: string; scope: string; changes: Change[]; backup: string | null }
+export type JournalEntry = {
+  at: string
+  /** The file changed; absent on a group, whose parts each name theirs. */
+  path?: string
+  scope: string
+  changes: Change[]
+  backup?: string | null
+  /** 'file' for a file written or removed, 'group' for one fix's changes in several files. */
+  kind?: 'file' | 'group'
+  action?: string
+  parts?: JournalEntry[]
+}
 export function nameOf(path: string): string
 export function undoList(journal: JournalEntry[]): string

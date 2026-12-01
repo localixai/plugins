@@ -74,7 +74,10 @@ test('a transcript read from disk counts the same as the whole rows and keeps no
   writeFileSync(main, [...ROWS.map((r) => JSON.stringify(r)), 'not json', 'null', '42', '[1]', ''].join('\n'))
   writeFileSync(sub, SUB.map((r) => JSON.stringify(r)).join('\n') + '\n')
   const rows = readRows(main)
-  assert.equal(rows.length, ROWS.length, 'every object is a row, so a row after a compaction mark stays where it was')
+  // The prompt, the attachment and the blob are read by no report and are not kept; the first line with a time is.
+  assert.equal(rows.length, ROWS.length - 3)
+  assert.equal(rows[0].type, 'queue-operation')
+  assert.ok(rows.every((r) => r.type === 'queue-operation' || r.type === 'cost-state' || r.subtype || r.isCompactSummary || r.message.usage || r.message.content.length))
   assert.deepEqual(analyzeSession(rows, [{ type: 'Explore', rows: readRows(sub) }]), analyzeSession(ROWS, [{ type: 'Explore', rows: SUB }]))
   const s = analyzeSession(rows)
   assert.equal(s.compactions[0].rereads, 1)
@@ -141,5 +144,34 @@ test('a transcript longer than the longest string Node makes is read, by every r
   assert.equal(JSON.parse(replay.stdout).sessions, 1)
   const d = collect(dir, { days: 1 })
   assert.equal(d.sessions[0].requests, 3)
+  rmSync(dir, { recursive: true })
+})
+
+test('a pause carries its session through a transcript read from disk, so the keepalive replay keys by session', async () => {
+  const { loadSessions } = await import('../lib/sessions.mjs')
+  const { replay } = await import('../lib/keepalive.mjs')
+  const dir = tmp()
+  const project = join(dir, 'projects', '-x-proj')
+  mkdirSync(project, { recursive: true })
+  // Two sessions, each with one 1h-cache request of a 250K context and the next one six hours later.
+  const hour = (id, h) => JSON.stringify({ type: 'assistant', sessionId: id, uuid: `${id}-${h}`, timestamp: new Date(Date.UTC(2026, 9, 1, h)).toISOString(), message: { id: `${id}-${h}`, model: 'claude-opus-5-5', usage: { input_tokens: 10, cache_read_input_tokens: 250_000, cache_creation_input_tokens: 1000, cache_creation: { ephemeral_1h_input_tokens: 1000 }, output_tokens: 5 } } })
+  writeFileSync(join(project, 'a.jsonl'), `${hour('A', 0)}\n${hour('A', 6)}\n`)
+  writeFileSync(join(project, 'b.jsonl'), `${hour('B', 0)}\n${hour('B', 6)}\n`)
+  const sessions = loadSessions(dir)
+  const pauses = sessions.flatMap((s) => s.pauses)
+  assert.deepEqual([...new Set(pauses.map((p) => p.session))].sort(), ['A', 'B'])
+  // What one session's long pause allowed must not raise another's: a null key shared by all did.
+  assert.ok(replay(pauses).pings < replay(pauses.map((p) => ({ ...p, session: null }))).pings)
+  rmSync(dir, { recursive: true })
+})
+
+test('a transcript read from disk keeps tool calls and results, a compaction and its summary, and drops the prompts', () => {
+  const dir = tmp()
+  const file = join(dir, 's.jsonl')
+  writeFileSync(file, ROWS.map((r) => JSON.stringify(r)).join('\n'))
+  const rows = readRows(file)
+  assert.ok(rows.every((r) => !r.message?.content?.some?.((b) => b.type === 'text' || b.type === 'thinking')), 'no text or thinking blocks')
+  assert.ok(!rows.some((r) => r.type === 'attachment' || r.type === 'api-request-blob'))
+  assert.equal(rows.filter((r) => r.message?.content?.some?.((b) => b.type === 'tool_result')).length, 3)
   rmSync(dir, { recursive: true })
 })

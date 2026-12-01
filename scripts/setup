@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Wires this clone's git hooks (LS-GATE-3): pre-commit runs the fast static checks, pre-push the
+# default check with the tests. Run once after cloning; `npm install` runs it through `prepare`.
+set -eu
+cd "$(dirname "$0")/.."
+git config core.hooksPath .githooks
+echo "setup: git hooks from .githooks/"

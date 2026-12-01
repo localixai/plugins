@@ -5,14 +5,23 @@
 // Usage: tokendoctor-replay [--days <n>] [--project <dir>] [--window <n>[,<n>...]] [--json]
 import { configDir } from '../lib/collect.mjs'
 import { leftAfterCompaction, replay, request } from '../lib/replay.mjs'
+import { daysOption, optionValue, windowsOption } from '../lib/options.mjs'
 import { loadUsage } from '../lib/sessions.mjs'
 
 const args = process.argv.slice(2)
-const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
-const days = Number(value('--days') ?? 30)
-const windows = (value('--window') ?? '200000,300000,400000,600000').split(',').map((w) => Number(w.replace(/k$/i, '000')))
+let days
+let windows
+let project
+try {
+  days = daysOption(args, 30)
+  windows = windowsOption(args, '200000,300000,400000,600000')
+  project = optionValue(args, '--project')
+} catch (e) {
+  console.error(e.message)
+  process.exit(2)
+}
 
-const sessions = loadUsage(configDir(), { days, project: value('--project') })
+const sessions = loadUsage(configDir(), { days, project })
 const all = sessions.reduce((n, s) => n + s.agents, 0)
 const rows = windows.map((window) => {
   const t = { window, sessions: sessions.length, touched: 0, compactions: 0, real: 0, replayed: 0, agents: all }
@@ -24,7 +33,8 @@ const rows = windows.map((window) => {
     t.compactions += r.compactions
     if (r.compactions) t.touched++
   }
-  t.saved = (t.real - t.replayed) / (t.real + t.agents)
+  // Nothing to compare where there is no cost at all.
+  t.saved = t.real + t.agents > 0 ? (t.real - t.replayed) / (t.real + t.agents) : 0
   return t
 })
 

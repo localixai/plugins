@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import type { ContextCategory, On, SessionCompacted, SessionContextBreakdown, SessionMessage } from 'claude-code'
-import { calibrate } from '../hooks/window'
+import type { ContextCategory, On, SessionCompacted, SessionContextBreakdown, SessionMessage, ToolUseSummary } from 'claude-code'
+import { calibrate, dedupe } from '../hooks/window'
 
 const MARKER = 'elided by tokendoctor to save context'
 const THRESHOLD = 387_000
@@ -302,4 +302,53 @@ test('the estimate learns what Claude Code adds back, as a moving average', asyn
   expect(calibrate(80_000, 120_000)).toBe(94_000)
   expect(calibrate(10_000, -50_000)).toBe(0)
   expect(calibrate(undefined, 900_000)).toBe(200_000)
+})
+
+// Forty reads with `head` after the prompt, then Claude Code's last answer still running: `call` in
+// flight while four sibling reads of 30,000 characters came back, 30K tokens that push it out of the
+// tail. At 390K the forty free less than asked, so everything outside the tail goes.
+function inFlight(call: ToolUseSummary, head: SessionMessage[] = []): SessionMessage[] {
+  const [prompt, ...rest] = conversation(40)
+  return [prompt!, ...head, ...rest, { role: 'assistant', text: 'Writing it while reading four more', toolUses: [call], handle: 'h-pending' }, ...[1, 2, 3, 4].flatMap(k => read(`s${k}`, `/src/s${k}.py`, 30_000))]
+}
+const answer = (call: ToolUseSummary): SessionMessage[] => [
+  { role: 'assistant', text: '', toolUses: [call], handle: `h-${call.tool_use_id}` },
+  { role: 'user', text: '', toolUses: [], toolResults: [{ tool_use_id: call.tool_use_id, text: 'ok', isError: false }], handle: `h-r-${call.tool_use_id}` },
+]
+const HEREDOC = `cat > /tmp/notes.txt <<'EOF'\n${'a line of the file\n'.repeat(200)}EOF`
+const callOf = (ms: readonly SessionMessage[], id: string) => ms.flatMap(m => m.toolUses).find(u => u.tool_use_id === id)!
+
+// TD-014: the engine hands over calls still in flight, and a message handed back is rebuilt from its
+// blocks, so an input elided there is what runs.
+test('a call still in flight keeps its input word for word, an answered one is elided', { options: { slide: true } }, async ($, on) => {
+  const messages = inFlight({ tool_use_id: 'pending', tool: 'Bash', input: { command: HEREDOC } }, answer({ tool_use_id: 'ran', tool: 'Bash', input: { command: HEREDOC } }))
+  usage(on, messages, 390_000)
+  on('session.compact', () => SUMMARY)
+  const out = (await $.session.compact({ trigger: 'auto', messages })).messages!
+  expect(callOf(out, 'pending').input.command).toBe(HEREDOC)
+  expect(callOf(out, 'ran').input.command).toBe(`[${MARKER}]`)
+})
+
+test('what a subagent was told stays, sent or still in flight', { options: { slide: true } }, async ($, on) => {
+  const messages = inFlight({ tool_use_id: 'pending', tool: 'SendMessage', input: { to: 'w', message: 'y'.repeat(2_000) } }, answer({ tool_use_id: 'sent', tool: 'SendMessage', input: { to: 'w', message: 'x'.repeat(2_000) } }))
+  usage(on, messages, 390_000)
+  on('session.compact', () => SUMMARY)
+  const out = (await $.session.compact({ trigger: 'auto', messages })).messages!
+  expect([callOf(out, 'pending').input.message, callOf(out, 'sent').input.message]).toEqual(['y'.repeat(2_000), 'x'.repeat(2_000)])
+})
+
+test('the same words typed twice are two prompts: neither is dropped', async () => {
+  const said = (role: 'user' | 'assistant', text: string): SessionMessage => ({ role, text, toolUses: [] })
+  const messages = [said('user', 'fix the bug'), said('assistant', 'Plan A. Proceed?'), said('user', 'yes'), said('assistant', 'Now B. Proceed?'), said('user', 'yes')]
+  expect(dedupe(messages)).toEqual(messages)
+})
+
+test('a notice Claude Code adds inside a turn does not start one: the card counts the prompts it removed', { options: { slide: true } }, async ($, on) => {
+  const notice: SessionMessage = { role: 'user', text: '<system-reminder>The todo list changed.</system-reminder>', toolUses: [] }
+  const messages = talk(46).flatMap((m, i) => (i % 4 === 2 ? [m, notice] : [m]))
+  usage(on, messages, 390_000)
+  on('session.compact', () => SUMMARY)
+  const out = (await $.session.compact({ trigger: 'auto', messages })).messages!
+  const kept = out.filter(m => /(^|\n\n)step \d+:/.test(m.text)).length
+  expect(out[0]!.text.startsWith(`[tokendoctor removed the ${46 - kept} oldest turns`)).toBe(true)
 })

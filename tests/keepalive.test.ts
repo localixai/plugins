@@ -14,7 +14,15 @@ const usage = (read: number, write = 0, ttl: '1h' | '5m' = '1h'): TurnUsage => (
 })
 const answered = (read: number, write = 0): ModelForkResult => ({ isAnswered: true, text: 'ok', usage: usage(read, write) })
 
-type World = { forks: number[]; fork: (n: number) => ModelForkResult; model: string; settings: unknown; limits: number; usage: TurnUsage; during?: () => Promise<void> }
+type World = { forks: number[]; fork: (n: number) => ModelForkResult; model: string; settings: unknown; limits: number; usage: TurnUsage; during?: () => Promise<void>; interrupt?: Interrupt }
+/** Something the person does while the plugin waits on the engine: run once, the first time it asks `at`. */
+type Interrupt = { at: 'settings.read' | 'session.usage'; run: () => Promise<unknown> }
+async function interrupted(w: World, at: Interrupt['at']) {
+  const i = w.interrupt
+  if (i?.at !== at) return
+  w.interrupt = undefined
+  await i.run()
+}
 
 // The engine beneath the plugin: settings, the model, the store, plan limits, the turn's request and
 // the fork, each answered from `w`, which a test changes as it goes.
@@ -22,10 +30,10 @@ function world(on: On, over: Partial<World> = {}) {
   const clock = mock.clock(on, { now: 0 })
   mock.store(on)
   const w: World = { forks: [], fork: () => answered(300_000), model: MODEL, settings: ON, limits: 10, usage: usage(0, 300_000), ...over }
-  on('settings.read', () => ({ value: w.settings as Record<string, unknown> }))
+  on('settings.read', async () => (await interrupted(w, 'settings.read'), { value: w.settings as Record<string, unknown> }))
   on('session.model', () => ({ value: w.model }))
   on('session.id', () => ({ value: 's1' }))
-  on('session.usage', () => ({
+  on('session.usage', async () => (await interrupted(w, 'session.usage'), {
     value: {
       startedAt: 0,
       context: { tokens: 300_000, window: 1_000_000 },
@@ -151,4 +159,29 @@ test('a fork whose own request runs through the turn hooks is not taken for the 
   w.usage = usage(300_000)
   await clock.advance(10 * H)
   expect(w.forks).toEqual([54 * MIN, 108 * MIN, 162 * MIN, 216 * MIN])
+})
+
+test('a turn that starts while the pings are planned after the last one leaves no pause behind', async ($, on) => {
+  const { clock, w } = world(on)
+  // The person's next turn starts while the plugin reads its settings at the end of the first.
+  w.interrupt = { at: 'settings.read', run: () => $.turn.start({ text: 'go', turnId: 't2' }) }
+  await turn($, w, usage(0, 300_000), 1)
+  await clock.advance(60 * MIN)
+  // That turn ends an hour later with a request of its own: its pause is the one the pings keep.
+  w.usage = usage(300_000)
+  const stream = $.turn.step({ turnId: 't2', index: 0, model: MODEL, messageCount: 2 })
+  for await (const _ of stream);
+  await stream.result
+  await $.turn.complete({ turnId: 't2', answer: 'done', durationMs: 1, isAborted: false, usage: w.usage, reason: 'answer' })
+  await clock.advance(2 * H)
+  expect(w.forks.slice(0, 1)).toEqual([114 * MIN])
+})
+
+test('a turn that starts while a ping is checked stops it before the fork', async ($, on) => {
+  const { clock, w } = world(on)
+  await turn($, w, usage(0, 300_000), 1)
+  // The person's next turn starts while the ping reads the plan limits.
+  w.interrupt = { at: 'session.usage', run: () => $.turn.start({ text: 'go', turnId: 't2' }) }
+  await clock.advance(2 * H)
+  expect(w.forks).toEqual([])
 })

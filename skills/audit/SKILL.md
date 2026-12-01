@@ -18,11 +18,14 @@ Audit the Claude Code configuration for the current project (or `$ARGUMENTS` if 
    not measure savings, so state no percentages. Point to `/usage` (usage breakdown and
    recommendations) and `/context` (what is loaded now) for measuring.
 4. Say which findings have an automatic fix (those with a `fixes` list) and offer
-   `/tokendoctor fix <finding-id>` for them. Never edit files from this skill.
+   `/tokendoctor fix <finding-id>` for them; `/tokendoctor undo` puts any fix back. A fix marked
+   `inPlace` changes the value in the file where it was found, so it cannot be moved to another
+   scope. Never edit files from this skill.
 5. Review what Claude is told to do, not only how it is configured: read this project's memory
    (`~/.claude/projects/<project path with / as ->/memory/`, its `MEMORY.md` and the files it
-   lists) and the instruction files (`~/.claude/CLAUDE.md`, `~/.claude/rules/`, the project's
-   `CLAUDE.md` and `.claude/rules/`). Use your own judgment: point out anything there that makes
+   lists) and the instruction files `facts.instructionFiles` lists: the files that load at launch,
+   such as `~/.claude/CLAUDE.md`, `CLAUDE.local.md`, the project's `CLAUDE.md`, `AGENTS.md` when
+   Claude Code reads it, `.claude/rules/` files without `paths:`, and what they import). Use your own judgment: point out anything there that makes
    Claude spend more than the work needs, contradicts the settings or another instruction, is stale,
    or is unsafe to keep. Quote `file:line` and say how to rewrite it. Where an instruction is
    plainly the person's own choice, show what it costs and leave the choice to them.

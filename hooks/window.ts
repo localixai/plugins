@@ -26,8 +26,11 @@ const MIN_TAIL = 4
 const CHARS_PER_TOKEN = 4
 export const MARKER = 'elided by tokendoctor to save context'
 
-/** Tool results that cannot be had again by calling the tool: never elided. */
-const KEEP = new Set(['Agent', 'Task', 'AskUserQuestion', 'ExitPlanMode', 'EnterPlanMode', 'TodoWrite'])
+/**
+ * Tools whose result cannot be had again by calling the tool, or whose input is the only record of what
+ * was asked (SendMessage: what a subagent was told): never elided.
+ */
+const KEEP = new Set(['Agent', 'Task', 'SendMessage', 'AskUserQuestion', 'ExitPlanMode', 'EnterPlanMode', 'TodoWrite'])
 /** Tools that write a file: what they wrote is on disk, and a read before them is stale. */
 const WRITERS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit'])
 
@@ -54,14 +57,18 @@ export type Slide = {
 export function slide(messages: readonly SessionMessage[], need: number, tokensPerChar = 1 / CHARS_PER_TOKEN, least = need): Slide | null {
   const calls = new Map<string, Call>()
   for (const m of messages) for (const u of m.toolUses) calls.set(u.tool_use_id, { tool: u.tool, input: u.input })
-  const stale = staleReads(messages)
+  // A call is done only once its result follows it: the engine also hands over calls still in flight,
+  // and a message handed back without a handle is rebuilt from its blocks, so an input elided there
+  // would be what runs (TD-014).
+  const done = answered(messages)
+  const stale = staleReads(messages, done)
 
-  const elided = messages.map(m => elide(m, calls))
+  const elided = messages.map(m => elide(m, calls, done))
   const saving = messages.map((m, i) => (elided[i] ? (chars(m) - chars(elided[i]!)) * tokensPerChar : 0))
   // 0: a read made stale by a later read or edit of the same file; 1: what an edit wrote; 2: the rest.
   const rank = messages.map(m => {
     if (m.toolResults?.some(r => stale.has(r.tool_use_id))) return 0
-    if (m.toolUses.some(u => WRITERS.has(u.tool))) return 1
+    if (m.toolUses.some(u => WRITERS.has(u.tool) && done.has(u.tool_use_id))) return 1
     return 2
   })
 
@@ -105,14 +112,16 @@ export function slide(messages: readonly SessionMessage[], need: number, tokensP
 
 /**
  * `messages` without their oldest turns, enough to free `need` tokens: a turn starts at a prompt the
- * person typed, so no call is parted from its result. What the turns held, the prompts, the files read
+ * person typed with every call before it answered before it, so no call is parted from its result and
+ * none in flight goes. What the turns held, the prompts, the files read
  * and changed, goes on a card at the head of the first prompt kept. Where the turns before `end` do
  * not free `need` (what stays includes what no slide can free: the system prompt, what Claude Code
  * attaches), all of them go if that frees `least`; else null.
  */
 export function evict(messages: SessionMessage[], need: number, tokensPerChar: number, end: number, least = need) {
   if (need <= 0) return { messages, turns: 0, freed: 0 }
-  const starts = messages.map((m, i) => (i > 0 && i < end && isPrompt(m) ? i : -1)).filter(i => i > 0)
+  const closed = settled(messages)
+  const starts = messages.map((m, i) => (i > 0 && i < end && closed[i] && isPrompt(m) ? i : -1)).filter(i => i > 0)
   let removed = 0
   let best: { messages: SessionMessage[]; turns: number; freed: number } | null = null
   for (const [n, cut] of starts.entries()) {
@@ -126,9 +135,62 @@ export function evict(messages: SessionMessage[], need: number, tokensPerChar: n
   return best && best.freed >= least ? best : null
 }
 
-/** A prompt the person typed: a user message with words and no tool result. */
+/**
+ * Words the person typed: a user message with no tool result. Notices Claude Code adds as user
+ * messages (a finished task, a command's output, a reminder) are not their words.
+ */
+function typed(m: SessionMessage) {
+  return m.role === 'user' && !m.toolResults?.length && m.text.trim().length > 0 && !/^<(task-notification|local-command|system-reminder)/.test(m.text.trim())
+}
+
+/** A prompt a turn starts at: words the person typed, not an earlier card. */
 function isPrompt(m: SessionMessage) {
-  return m.role === 'user' && !m.toolResults?.length && m.text.trim().length > 0 && !m.text.startsWith(`[${CARD}`)
+  return typed(m) && !m.text.startsWith(`[${CARD}`)
+}
+
+/**
+ * For each index: whether every call before it has its result before it too. A call with no result
+ * anywhere counts only while it may still be running: once a response ends after a prompt typed after
+ * it, the API has moved past its response, so it is lost (a crash, a cut transcript) and no result
+ * will come. A response ends at an assistant row with no call and no call after it before the next
+ * typed prompt. Not any assistant row: one response's parallel calls are rows of their own, results
+ * between, and a prompt queued while a response runs is written among its rows.
+ */
+function settled(messages: readonly SessionMessage[]) {
+  const results = new Set(messages.flatMap(m => (m.toolResults ?? []).map(r => r.tool_use_id)))
+  // The last prompt with an ended response after it: a call before it with no result is lost.
+  let prompt = -1
+  let ending = -1
+  let answered = -1
+  messages.forEach((m, i) => {
+    if (typed(m)) {
+      answered = Math.max(answered, ending)
+      ending = -1
+      prompt = i
+    } else if (m.role === 'assistant' && prompt >= 0) ending = m.toolUses.length ? -1 : prompt
+  })
+  answered = Math.max(answered, ending)
+  const open = new Set<string>()
+  return messages.map((m, i) => {
+    const clear = open.size === 0
+    for (const u of m.toolUses) if (results.has(u.tool_use_id) || i > answered) open.add(u.tool_use_id)
+    for (const r of m.toolResults ?? []) open.delete(r.tool_use_id)
+    return clear
+  })
+}
+
+/**
+ * The ids of calls whose result stands in a message after the call's: the calls that have run. A lost
+ * call (see `settled`) is not among them: its input stays, as no result says what came of it.
+ */
+function answered(messages: readonly SessionMessage[]) {
+  const at = new Map<string, number>()
+  messages.forEach((m, i) => m.toolUses.forEach(u => at.set(u.tool_use_id, i)))
+  const done = new Set<string>()
+  messages.forEach((m, i) => {
+    for (const r of m.toolResults ?? []) if ((at.get(r.tool_use_id) ?? i) < i) done.add(r.tool_use_id)
+  })
+  return done
 }
 
 const CARD = 'tokendoctor removed'
@@ -136,9 +198,7 @@ const CARD = 'tokendoctor removed'
 /** What removed turns held, in a few lines: what the person asked, which files were read and changed. */
 function card(removed: readonly SessionMessage[], turns: number) {
   const short = (t: string) => (t.length > 160 ? `${t.slice(0, 157).trimEnd()}...` : t).replace(/\s+/g, ' ')
-  // What the person typed; notices Claude Code adds as user messages (a finished task, a command's
-  // output) are not their words.
-  const prompts = removed.filter(m => m.role === 'user' && !m.toolResults?.length && m.text.trim() && !/^<(task-notification|local-command|system-reminder)/.test(m.text.trim()))
+  const prompts = removed.filter(typed)
   // A prompt that carries an earlier card: that card's first line stands for the turns it removed.
   const asked = prompts.flatMap(m => {
     if (!m.text.startsWith(`[${CARD}`)) return [short(m.text)]
@@ -186,21 +246,17 @@ export function calibrate(previous: number | undefined, seen: number) {
 }
 
 /**
- * The conversation without the copies Claude Code may hand back after earlier compactions. A tool
- * call or result is kept once by its id; a message without one is dropped when the same one stands
- * among the few just before it.
+ * The conversation without the copies Claude Code may hand back after earlier compactions: a message
+ * whose every tool call and result was seen already, by id, which the API never reuses. A message
+ * with none is always kept: the same words twice ("yes", "go on") are two prompts as often as one
+ * copied, and a prompt dropped here is gone for good, while a copy kept costs only its tokens.
  */
 export function dedupe(messages: readonly SessionMessage[]): SessionMessage[] {
   const ids = new Set<string>()
   const out: SessionMessage[] = []
-  const recent: string[] = []
   for (const m of messages) {
     const own = [...m.toolUses.map(u => u.tool_use_id), ...(m.toolResults ?? []).map(r => `r:${r.tool_use_id}`)]
-    const key = `${m.role}\u0000${m.text}\u0000${own.join(',')}`
-    const copy = own.length ? own.every(id => ids.has(id)) : recent.includes(key)
-    recent.push(key)
-    if (recent.length > 8) recent.shift()
-    if (copy) continue
+    if (own.length && own.every(id => ids.has(id))) continue
     for (const id of own) ids.add(id)
     out.push(m)
   }
@@ -220,8 +276,8 @@ function readsOf(u: { tool: string; input: Record<string, unknown> }): string[] 
 /** One file named twice: the same path, or a relative one (a Bash print) that ends the other. */
 const sameFile = (a: string, b: string) => a === b || a.endsWith(`/${b.replace(/^\.\//, '')}`) || b.endsWith(`/${a.replace(/^\.\//, '')}`)
 
-/** The results of reads whose every file is read again or changed by a later call. */
-function staleReads(messages: readonly SessionMessage[]) {
+/** The results of reads whose every file is read again or changed by a later call that has run. */
+function staleReads(messages: readonly SessionMessage[], done: ReadonlySet<string>) {
   const stale = new Set<string>()
   const later: string[] = []
   const seen = (file: string) => later.some(f => sameFile(f, file))
@@ -229,6 +285,7 @@ function staleReads(messages: readonly SessionMessage[]) {
     for (const u of [...messages[i]!.toolUses].reverse()) {
       const reads = readsOf(u)
       if (reads.length && reads.every(seen)) stale.add(u.tool_use_id)
+      if (!done.has(u.tool_use_id)) continue
       later.push(...reads)
       const file = WRITERS.has(u.tool) ? fileOf(u.input) : undefined
       if (file) later.push(file)
@@ -245,8 +302,11 @@ function rebuild(m: SessionMessage): SessionMessage {
   return { role: m.role, text: m.text, toolUses, toolResults }
 }
 
-/** The message with its large tool outputs and arguments elided, or null when nothing in it is worth it. */
-function elide(m: SessionMessage, calls: Map<string, Call>): SessionMessage | null {
+/**
+ * The message with its large tool outputs and arguments elided, or null when nothing in it is worth it.
+ * An argument goes only from a call in `done`: one still in flight runs with what it is handed.
+ */
+function elide(m: SessionMessage, calls: Map<string, Call>, done: ReadonlySet<string>): SessionMessage | null {
   if (m.role === 'user' && m.toolResults?.length) {
     let changed = false
     const toolResults = m.toolResults.map(r => {
@@ -263,7 +323,7 @@ function elide(m: SessionMessage, calls: Map<string, Call>): SessionMessage | nu
     let changed = false
     const toolUses = m.toolUses.map(u => {
       const plain = { tool_use_id: u.tool_use_id, tool: u.tool, input: u.input }
-      if (KEEP.has(u.tool)) return plain
+      if (KEEP.has(u.tool) || !done.has(u.tool_use_id)) return plain
       const input: Record<string, unknown> = {}
       let large = false
       for (const [key, value] of Object.entries(u.input)) {

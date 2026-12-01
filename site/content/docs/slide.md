@@ -24,7 +24,7 @@ Or `tokendoctor-set tokendoctor.slide true --write`, or pick it in `/tokendoctor
 
 On a Team or Enterprise login, and on machines with managed settings, Claude Code seats its built-in guard, `cc-plugin-sec-default`, ahead of the mods you install, and it sends compaction past them: the slide cannot run, and the audit (`slide-blocked-by-guard`) and `/tokendoctor slide` say so.
 
-`tokendoctor-org-install` installs tokendoctor as the machine's own mod, which runs after the guard: a root-owned copy in the system folder and `managed-settings.d/50-tokendoctor.json` with `appendPlugins`. It is a dry run first, then one `sudo` command; `--uninstall` undoes it.
+`tokendoctor-org-install` installs tokendoctor as the machine's own mod, which runs after the guard: a root-owned copy in the system folder and `managed-settings.d/50-tokendoctor.json` with `appendPlugins`. It is a dry run first, then the `sudo` commands it prints, to read and run yourself; `--uninstall` undoes it.
 
 ```sh
 tokendoctor-org-install [--write] [--uninstall]

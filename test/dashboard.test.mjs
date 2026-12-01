@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { collect, render } from '../lib/dashboard.mjs'
+import { collect, dashboardTarget, render, writeDashboard } from '../lib/dashboard.mjs'
+import { localDayBack } from '../lib/requests.mjs'
 
 function config() {
   const dir = mkdtempSync(join(tmpdir(), 'td-dash-'))
@@ -111,4 +112,102 @@ test("collect counts a forked transcript's copied responses once, and leaves asi
   assert.equal(d.ownTotals, 1, "the fork's copy of Claude Code's total is not its own")
   assert.deepEqual(d.sessions.map((s) => s.requests).sort(), [1, 2])
   rmSync(dir, { recursive: true })
+})
+
+test('a compaction summary line that also carries "usage" and "assistant" fields still counts as a summary', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'td-dash-sum-'))
+  try {
+    const project = join(dir, 'projects', '-x-proj')
+    mkdirSync(project, { recursive: true })
+    const at = (m) => new Date(Date.UTC(2026, 9, 1, 10, m)).toISOString()
+    const resp = (id, m) => JSON.stringify({ type: 'assistant', uuid: id, timestamp: at(m), message: { id, model: 'claude-opus-5-5', usage: { input_tokens: 10, cache_read_input_tokens: 300_000, output_tokens: 20 } } })
+    writeFileSync(join(project, 's.jsonl'), [
+      resp('m1', 0),
+      JSON.stringify({ type: 'system', subtype: 'compact_boundary', uuid: 'b1', timestamp: at(1), compactMetadata: { trigger: 'auto', preTokens: 300_000 } }),
+      // What the line carries beyond the summary is not for the reader to guess: any such key sent it down the response path.
+      JSON.stringify({ type: 'user', isCompactSummary: true, uuid: 's1', timestamp: at(1), relayed: { usage: {}, role: 'assistant' }, message: { content: 'x'.repeat(3000) } }),
+      resp('m2', 2),
+    ].join('\n'))
+    const rows = collect(dir).rows
+    assert.equal(rows.reduce((n, r) => n + r.at(-1).summaries, 0), 1)
+    assert.ok(rows.reduce((n, r) => n + r.at(-1).usd.hidden, 0) > 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a period of n days starts n-1 calendar days back, also across a clock change', () => {
+  const zone = process.env.TZ
+  const now = Date.now
+  process.env.TZ = 'America/New_York'
+  const dir = mkdtempSync(join(tmpdir(), 'td-dash-dst-'))
+  try {
+    // 00:30 on March 9, the morning after the clocks went forward: 29 days of 24 hours back is still February 7.
+    const clock = Date.parse('2026-03-09T04:30:00Z')
+    assert.equal(localDayBack(29, clock), '2026-02-08')
+    const project = join(dir, 'projects', '-x-proj')
+    mkdirSync(project, { recursive: true })
+    const resp = (id, ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { id, model: 'claude-opus-5-5', usage: { input_tokens: 10, output_tokens: 20 } } })
+    writeFileSync(join(project, 's.jsonl'), [resp('a', '2026-02-07T17:00:00Z'), resp('b', '2026-02-08T17:00:00Z')].join('\n'))
+    Date.now = () => clock
+    assert.deepEqual([...new Set(collect(dir, { days: 30 }).rows.map((r) => r[0]))], ['2026-02-08'])
+  } finally {
+    Date.now = now
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the dashboard names Mythos beside the other models', () => {
+  const page = readFileSync(new URL('../templates/dashboard.html', import.meta.url), 'utf8')
+  assert.match(page, /MODEL_ORDER = \[[^\]]*'mythos'/)
+  assert.match(page, /mythos: 'Mythos'/)
+})
+
+test('the page is written only as a .html file inside tokendoctor\'s folder, to a file and folder only this user reads', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'td-dash-out-'))
+  const outside = join(dir, 'outside')
+  try {
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'zshrc'), 'precious')
+    const folder = join(dir, 'tokendoctor')
+    mkdirSync(folder)
+    // Refused: outside the folder, not .html, the folder itself, and links in the way.
+    for (const out of [join(outside, 'zshrc'), join(outside, 'x.html'), join(folder, '..', 'x.html'), join(folder, 'dashboard.txt'), folder, join(folder, '.html', '..')]) {
+      assert.throws(() => dashboardTarget(dir, out), /--out/, out)
+    }
+    symlinkSync(join(outside, 'zshrc'), join(folder, 'link.html'))
+    assert.throws(() => writeDashboard(dir, join(folder, 'link.html'), 'x'), /not a plain file/)
+    symlinkSync(outside, join(folder, 'sub'))
+    assert.throws(() => writeDashboard(dir, join(folder, 'sub', 'x.html'), 'x'), /link/)
+    assert.equal(readFileSync(join(outside, 'zshrc'), 'utf8'), 'precious')
+    assert.deepEqual(readdirSync(outside), ['zshrc'])
+    // Allowed: the default, and a name in the folder; an older, wider file is narrowed.
+    const target = writeDashboard(dir, undefined, '<html>')
+    assert.equal(target, join(folder, 'dashboard.html'))
+    assert.equal(statSync(target).mode & 0o777, 0o600)
+    assert.equal(statSync(folder).mode & 0o777, 0o700)
+    writeFileSync(join(folder, 'wide.html'), 'old')
+    chmodSync(join(folder, 'wide.html'), 0o644)
+    writeDashboard(dir, join(folder, 'wide.html'), 'new')
+    assert.equal(readFileSync(join(folder, 'wide.html'), 'utf8'), 'new')
+    assert.equal(statSync(join(folder, 'wide.html')).mode & 0o777, 0o600)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the CLI refuses an --out outside the folder and leaves that file as it was', async () => {
+  const { spawnSync } = await import('node:child_process')
+  const dir = mkdtempSync(join(tmpdir(), 'td-dash-cli-'))
+  try {
+    writeFileSync(join(dir, 'zshrc'), 'precious')
+    const r = spawnSync('node', [new URL('../bin/tokendoctor-dashboard', import.meta.url).pathname, '--out', join(dir, 'zshrc')], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--out takes a .html file inside/)
+    assert.equal(readFileSync(join(dir, 'zshrc'), 'utf8'), 'precious')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

@@ -54,3 +54,16 @@ test('tokendoctor-set dry-runs, then writes with a backup into a sandbox config'
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('values follow the docs: the advisor takes fable, opus, sonnet or an id; output and window ranges are clamped ranges', () => {
+  for (const v of ['opus', 'sonnet', 'fable', 'claude-opus-5-5']) assert.equal(tunableOp('advisorModel', v).value, v)
+  for (const v of ['haiku', 'best', 'opusplan', 'default', 'opus[1m]']) assert.throws(() => tunableOp('advisorModel', v), /not a valid value/, v)
+  for (const v of ['default', 'opusplan']) assert.throws(() => tunableOp('env.CLAUDE_CODE_SUBAGENT_MODEL', v), /not a valid value/, v)
+  assert.equal(tunableOp('env.CLAUDE_CODE_SUBAGENT_MODEL', 'inherit').value, 'inherit')
+  assert.throws(() => tunableOp('model', 'haiku[1m]'), /not a valid value/)
+  assert.throws(() => tunableOp('bashOutputMaxChars', 150000), /not a valid value/)
+  assert.throws(() => tunableOp('bashOutputMaxChars', 2000), /not a valid value/)
+  assert.equal(tunableOp('bashOutputMaxChars', 128000).value, 128000)
+  for (const v of ['200', '5k', '400k', '2000000']) assert.throws(() => tunableOp('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', v), /not a valid value/, v)
+  assert.equal(tunableOp('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', 400000).value, '400000')
+})

@@ -68,6 +68,6 @@ On the benchmark's day of work (Haiku 5.5, a 100K window): a slide takes under a
 - If your sessions rarely pass 400K tokens, the window won't help.
 - A summary that lands just before you finish can cost more than it saves.
 - Your models, effort and the work itself move the number.
-- On a Team or Enterprise login, the slide needs one `sudo` install.
+- On a Team or Enterprise login, the slide needs an install with `sudo` (`tokendoctor-org-install` prints the commands).
 
 So tokendoctor shows you yours first: `/tokendoctor:sessions` replays your own sessions at smaller windows before anything changes. See [Your sessions](sessions.md).
