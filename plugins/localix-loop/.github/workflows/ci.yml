@@ -1,5 +1,6 @@
-# The plugin's tests on both Node versions it supports, and the site's build, on every push to main
-# and every pull request. Publishing the site is site.yml's.
+# The plugin's tests on every push to main and every pull request, and the site's build on a pull
+# request. On a push to main site.yml builds the site once, checks it and publishes it, so the build
+# is not run twice for the same commit.
 name: CI
 
 on:
@@ -29,6 +30,7 @@ jobs:
           node -e "for (const f of ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
 
   site:
+    if: github.event_name == 'pull_request'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
     timeout-minutes: 10
     defaults:

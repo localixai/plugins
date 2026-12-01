@@ -2,7 +2,7 @@
 # publishes what it built to Cloudflare Pages, project localix-loop. Publishing needs two
 # repository secrets, CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
 # CLOUDFLARE_ACCOUNT_ID; until both are set the run only checks. Nothing here runs for a pull
-# request: ci.yml builds the site there.
+# request: ci.yml builds the site there, and only there, as this is the one build of a push.
 name: site
 
 on:
