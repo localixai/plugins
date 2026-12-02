@@ -256,3 +256,26 @@ test('a period counts only what happened in it, also of a session that started b
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the text reports end with the support line once, and JSON carries none', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tokendoctor-support-'))
+  try {
+    const proj = join(dir, 'projects', '-p')
+    mkdirSync(proj, { recursive: true })
+    const row = { ...turn(0, u(1000, 100)), timestamp: new Date().toISOString() }
+    writeFileSync(join(proj, 's1.jsonl'), JSON.stringify(row))
+    const env = { PATH: process.env.PATH, HOME: dir, CLAUDE_CONFIG_DIR: dir }
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugin', 'bin')
+    for (const name of ['tokendoctor-sessions', 'tokendoctor-replay']) {
+      const text = spawnSync(process.execPath, [join(root, name)], { encoding: 'utf8', env })
+      assert.equal(text.status, 0, text.stderr)
+      const lines = text.stdout.trimEnd().split('\n')
+      assert.match(lines.at(-1), /buymeacoffee\.com\/localix/, name)
+      assert.equal(text.stdout.split('buymeacoffee.com/localix').length, 2, name)
+      const json = spawnSync(process.execPath, [join(root, name), '--json'], { encoding: 'utf8', env })
+      assert.doesNotMatch(json.stdout, /buymeacoffee/, name)
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

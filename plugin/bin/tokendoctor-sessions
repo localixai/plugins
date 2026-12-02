@@ -4,6 +4,7 @@
 import { configDir } from '../lib/collect.mjs'
 import { trend } from '../lib/history.mjs'
 import { loadSessions, localDay, summarize } from '../lib/sessions.mjs'
+import { SUPPORT_LINE } from '../lib/support.mjs'
 
 const args = process.argv.slice(2)
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
@@ -65,4 +66,5 @@ if (args.includes('--json')) {
   console.log(`Thinking: ${pct(t.thinking, t.output)} of output tokens\n`)
   for (const f of findings) console.log(`[${f.severity}] ${f.id}: ${f.title}\n  ${f.detail}\n  ${f.doc}\n`)
   if (!findings.length) console.log('No findings.')
+  console.log(SUPPORT_LINE)
 }

@@ -15,15 +15,16 @@
 
 <p align="center">
   <a href="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml"><img src="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version" alt="Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version&color=black" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> &bull;
-  <a href="https://tokendoctor.localix.ai/docs">Docs</a> &bull;
-  <a href="https://tokendoctor.localix.ai">Website</a> &bull;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> ·
+  <a href="https://tokendoctor.localix.ai/docs">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://tokendoctor.localix.ai">tokendoctor.localix.ai</a>
 </p>
 
 <p align="center">
@@ -135,7 +136,7 @@ once a day. It never switches your models on its own.
     It changes nothing about the call.
   - The three tools answer the optimize skill. `set_setting` asks you before it writes anything.
 
-## Privacy and support
+## Privacy
 
 tokendoctor has no server and no account. From your transcripts it reads only the numbers: models,
 times, token usage, tool calls by name and the size of each result. Message text is dropped as it
@@ -144,9 +145,7 @@ dashboard, the list of changes for undo, and a copy of the two docs pages. The n
 skill shows Claude stay in your session, like the rest of it. The
 [privacy page](https://tokendoctor.localix.ai/privacy) lists every file.
 
-- Questions and bugs: [GitHub issues](https://github.com/localixai/tokendoctor/issues).
-- A security problem: report it privately, as [SECURITY.md](SECURITY.md) says.
-- Privacy: [privacy@localix.ai](mailto:privacy@localix.ai).
+Questions about privacy: [privacy@localix.ai](mailto:privacy@localix.ai).
 
 ## Documentation
 
@@ -157,6 +156,17 @@ skill shows Claude stay in your session, like the rest of it. The
 logins), the commands from a shell, the [measurements](https://tokendoctor.localix.ai/docs/proof)
 and the [limits](https://tokendoctor.localix.ai/docs/limits). To work on tokendoctor itself, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+tokendoctor is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
+- Questions and bugs: [GitHub issues](https://github.com/localixai/tokendoctor/issues).
+- A security problem: report it privately, as [SECURITY.md](SECURITY.md) says.
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md): the rules and the checks. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
 
 ## License
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A quiet support line ends the reports you ask for:** `tokendoctor-sessions` and
+  `tokendoctor-replay` (and the sessions skill's answer) close with one line about buying the lab a
+  coffee. Never in a hook, a JSON output or an error.
 - **Your permission rules decide on tokendoctor's tools.** The hooks module no longer answers
   `allow` for its own tools: the optimize skill allows the two reading ones, and a change still
   runs only after you pick Apply in tokendoctor's dialog.
