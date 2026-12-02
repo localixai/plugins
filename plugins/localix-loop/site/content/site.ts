@@ -10,7 +10,7 @@ const DESCRIPTION =
 const site: SiteConfig = {
   name: 'localix-loop',
   // The family's pattern, "<Product>: <its line>".
-  title: 'localix-loop: the agent loop where done means proven',
+  title: 'localix-loop: an agent loop for Claude Code where "done" means proven',
   description: DESCRIPTION,
   url: URL,
   github: GITHUB,

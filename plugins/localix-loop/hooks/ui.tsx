@@ -10,6 +10,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { LoopStep, LoopView } from '../types'
 
 const PANE = 'localix-loop'
+// The lab's support line: one muted line at the foot of the panel a person opens, nowhere else.
+const SUPPORT = 'localix-loop is free and made by a small lab without investors. If it saves you time, you can buy us a coffee: https://buymeacoffee.com/localix'
 
 /** The iteration in progress while the loop runs; the last one finished once it has ended. */
 function running(loop: LoopView): number {
@@ -148,6 +150,8 @@ export const register: Register = (on) => {
         <Box flexDirection="column">
           <Text dimColor>No loop in this session.</Text>
           <Text dimColor>Start one with /localix-loop:start &lt;goal&gt;.</Text>
+          <Text> </Text>
+          <Text dimColor>{SUPPORT}</Text>
         </Box>
       )
     }
@@ -188,6 +192,8 @@ export const register: Register = (on) => {
             {step.score === undefined ? '' : ` ${score(step.score)}`}
           </Text>
         ))}
+        <Text> </Text>
+        <Text dimColor>{SUPPORT}</Text>
       </Box>
     )
   })

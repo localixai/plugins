@@ -84,6 +84,7 @@ test('without a loop the pane says how to start one, on every surface', async ($
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /No loop/ }))?.text).toBe('No loop in this session.')
+    expect((await ui.find({ type: 'Text', text: /buymeacoffee/ }))?.text).toContain('buymeacoffee.com/localix')
     await ui.unmount()
   }
 })
@@ -104,6 +105,7 @@ test('a tool call shows the loop in the status line and the pane; nothing opens 
     expect((await ui.find({ type: 'Text', text: /login test suite/ }))?.text).toBe('The login test suite passes')
     expect((await ui.find({ type: 'Text', text: /^iteration/ }))?.text).toBe('iteration 4 of 30 · kept 2 · rolled back 1')
     expect((await ui.find({ type: 'Text', text: /^#2/ }))?.text).toBe('#2 ✓ kept 5')
+    expect((await ui.find({ type: 'Text', text: /buymeacoffee/ }))?.text).toContain('buymeacoffee.com/localix')
     await ui.unmount()
   }
 })

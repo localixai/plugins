@@ -252,5 +252,8 @@ export function report({ id, state, config, journal }) {
     '',
     ...journal.map((entry) => `- ${entryLine(entry)}`),
     '',
+    // The lab's support line: once, last, in the report a person reads (never in the brief).
+    'localix-loop is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).',
+    '',
   ].join('\n')
 }

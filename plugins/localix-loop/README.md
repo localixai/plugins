@@ -15,16 +15,16 @@
 
 <p align="center">
   <a href="https://github.com/localixai/localix-loop/actions/workflows/ci.yml"><img src="https://github.com/localixai/localix-loop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-blue?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> &bull;
-  <a href="https://loop.localix.ai/docs">Docs</a> &bull;
-  <a href="https://loop.localix.ai">Website</a> &bull;
-  <a href="bench/README.md">Quality bench</a> &bull;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> ·
+  <a href="https://loop.localix.ai/docs">Docs</a> ·
+  <a href="bench/README.md">Quality bench</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://loop.localix.ai">loop.localix.ai</a>
 </p>
 
 <p align="center">
@@ -134,6 +134,10 @@ subagents, long runs), [the commands](https://loop.localix.ai/docs/commands), [q
 ## Support
 
 localix-loop is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md): the rules (L1 to L7) and the checks. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
 
 ## License
 

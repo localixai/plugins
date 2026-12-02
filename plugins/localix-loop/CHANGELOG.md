@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A quiet support line:** the report a loop writes when it ends (`REPORT.md`) closes with one
+  line about buying the lab a coffee, and so does the foot of the `/localix-loop` panel, muted. Not
+  in the brief, the Stop hook's messages, the status line or a notification.
 - **A general fix at the visible target is progress.** When the visible checks were all passing and
   hidden checks still failed, the brief asked for a general solution, but a general solution scores
   no higher on the visible checks, so the judge rolled it back as a tie, every time: such a loop

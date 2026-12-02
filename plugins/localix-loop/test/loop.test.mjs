@@ -85,6 +85,9 @@ test('the loop ends as done only when the scorekeeper says so', () => {
     const loop = status({ cwd: dir, sessionId: S })
     assert.equal(loop.state.status, 'done')
     assert.ok(existsSync(loop.paths.report))
+    const report = readFileSync(loop.paths.report, 'utf8').trimEnd().split('\n')
+    assert.match(report.at(-1), /^localix-loop is free and made by a small lab without investors\. .*\[buy us a coffee\]\(https:\/\/buymeacoffee\.com\/localix\)\.$/)
+    assert.equal(report.filter((line) => line.includes('buymeacoffee')).length, 1)
     assert.equal(judge({ cwd: dir, sessionId: S, lastMessage: '' }), null, 'a finished loop judges nothing')
   } finally {
     remove(dir)
