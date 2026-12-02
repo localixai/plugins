@@ -15,16 +15,16 @@
 
 <p align="center">
   <a href="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml"><img src="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version" alt="Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-blue?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version&color=black" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> &bull;
-  <a href="https://tokendoctor.localix.ai/docs">Docs</a> &bull;
-  <a href="https://tokendoctor.localix.ai">Website</a> &bull;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="#install">Install</a> ·
+  <a href="https://tokendoctor.localix.ai/docs">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://tokendoctor.localix.ai">tokendoctor.localix.ai</a>
 </p>
 
 <p align="center">
@@ -159,6 +159,13 @@ and the [limits](https://tokendoctor.localix.ai/docs/limits). To work on tokendo
 ## Support
 
 tokendoctor is free and made by a small lab without investors. If it saves you tokens, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
+- Questions and bugs: [GitHub issues](https://github.com/localixai/tokendoctor/issues).
+- A security problem: report it privately, as [SECURITY.md](SECURITY.md) says.
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md): the rules and the checks. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
 
 ## License
 
