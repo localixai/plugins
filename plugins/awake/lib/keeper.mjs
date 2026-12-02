@@ -106,6 +106,16 @@ export function status(dir, env = process.env, now = Date.now()) {
   return why ? `Not held: ${why}` : 'Not held: no agent has worked recently.'
 }
 
+/** The lab's support line, the last line of `awake status` once; never in the hook or an error. */
+const SUPPORT =
+  'awake is free and made by a small lab without investors. If it saves you time, you can buy us a coffee: https://buymeacoffee.com/localix'
+
+/** What `awake status` prints: the status, then the support line unless the hold was refused. */
+export function report(dir, env = process.env, now = Date.now()) {
+  const text = status(dir, env, now)
+  return !keeper(dir) && failure(dir) ? text : `${text}\n${SUPPORT}`
+}
+
 function startHolder(argv, env) {
   const child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'ignore', 'pipe'], env })
   // What it says while starting is the reason when it is refused; afterwards nothing is read.
@@ -140,7 +150,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     if (command === 'launch') await launch(dir)
     else if (command === 'run') await run(dir)
-    else console.log(status(dir))
+    else console.log(report(dir))
   } catch (error) {
     log(dir, `${command}: ${error?.stack ?? error}`)
     process.exitCode = 1

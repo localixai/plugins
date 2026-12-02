@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- **`awake status` ends with one quiet line about buying the lab a coffee.** Not in the hook, which
+  still prints nothing, nor in the status line, nor when the hold was refused.
+
 ## 0.3.0
 
 - **Work that sends no event keeps the computer awake too,** in Claude Code: a model turn still

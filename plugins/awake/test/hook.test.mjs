@@ -39,13 +39,15 @@ function world({ seconds = 2, inhibit } = {}) {
       return null
     }
   }
-  const status = () => spawnSync(AWAKE, ['status'], { env, encoding: 'utf8' }).stdout.trim()
+  // `awake status` in full, and its first line, which says whether the computer is held.
+  const report = () => spawnSync(AWAKE, ['status'], { env, encoding: 'utf8' }).stdout.trim()
+  const status = () => report().split('\n')[0]
   // The holder of a keeper, while it runs.
   const holderOf = (keeper) => {
     const pattern = linux ? `tail --pid=${keeper}` : `${bin}/caffeinate`
     return spawnSync('pgrep', ['-f', pattern], { encoding: 'utf8' }).stdout.trim()
   }
-  return { dir, env, starts, pid, status, holderOf }
+  return { dir, env, starts, pid, status, report, holderOf }
 }
 
 function hook(env, input = '{"hook_event_name":"PreToolUse","session_id":"s","cwd":"/"}') {
@@ -108,6 +110,21 @@ test(
     assert.equal(w.starts().length, 2, 'the next sign of work starts a new keeper')
   },
 )
+
+test('awake status ends with the support line once; a refused hold has none', { skip: !supported }, async () => {
+  const support = /^awake is free and made by a small lab without investors\. If it saves you time, you can buy us a coffee: https:\/\/buymeacoffee\.com\/localix$/
+  const idle = world({ seconds: 3 })
+  assert.match(idle.report().split('\n').at(-1), support, 'quiet')
+  hook(idle.env)
+  await sleep(500)
+  const held = idle.report()
+  assert.match(held.split('\n').at(-1), support, 'held')
+  assert.equal(held.split('buymeacoffee').length, 2)
+  const refused = world({ inhibit: '#!/bin/sh\necho "Failed to inhibit: Access denied" >&2\nexit 1\n' })
+  hook(refused.env)
+  await sleep(800)
+  assert.doesNotMatch(refused.report(), /buymeacoffee/, 'an error carries no line')
+})
 
 test(
   'a killed keeper takes its hold along, and the next hook replaces it',

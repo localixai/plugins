@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="awake">
+  </picture>
+</p>
+
 <h1 align="center">awake</h1>
 
 <p align="center">
@@ -8,6 +15,13 @@
   A Claude Code plugin. The computer does not sleep while the agent runs a turn, a command<br>
   or a build in the background, and your sleep settings return 15 minutes after it goes quiet.<br>
   A line under the prompt shows how long that is.
+</p>
+
+<p align="center">
+  <a href="https://github.com/localixai/awake/actions/workflows/ci.yml"><img src="https://github.com/localixai/awake/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-black" alt="macOS and Linux">
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
@@ -121,6 +135,10 @@ Environment variables, in your shell or under `env` in Claude Code's `settings.j
 ## Support
 
 awake is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md): the rules and the checks.
 
 ## License
 
