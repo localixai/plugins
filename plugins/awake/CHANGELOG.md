@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1
+## Unreleased
 
 - **`awake status` ends with one quiet line about buying the lab a coffee.** Not in the hook, which
   still prints nothing, nor in the status line, nor when the hold was refused.
