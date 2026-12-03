@@ -63,9 +63,8 @@ They run on macOS and Linux and need Node.js 20 or newer. Each one lives in its 
 claude plugin marketplace update localix-lab
 ```
 
-If you installed one of them before it moved here, from `localixai/tokendoctor`, `localixai/awake`
-or `localixai/localix-loop`, you don't need to do anything: your marketplace keeps its name and
-updates come from this repository.
+If you installed tokendoctor before it moved here, from `localixai/tokendoctor`, you don't need to
+do anything: your marketplace keeps its name and updates come from this repository.
 
 ## Support
 

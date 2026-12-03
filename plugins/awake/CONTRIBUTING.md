@@ -31,11 +31,23 @@ the pull request.
 
 ## Sending a change
 
-- One change a pull request, with its tests. A change raises `version` in both manifests and
-  `package.json`, with its entry in [CHANGELOG.md](CHANGELOG.md).
+- One change a pull request, with its tests and its entry under **Unreleased** in
+  [CHANGELOG.md](CHANGELOG.md). The version moves only at a release (below).
 - Commits in the repository's style (a short sentence, a prefix such as `ci:` where it fits),
   English only.
 - The checks pass before review; a hook is never skipped.
+
+## Releases
+
+From the hub's root, on an up-to-date `main`:
+
+```sh
+scripts/release.mjs awake <version> --push
+```
+
+It bumps the version in `package.json` and `.claude-plugin/plugin.json` together, turns
+**Unreleased** into that version, runs the checks, commits, tags `awake-v<version>` and pushes; the
+tag's workflow publishes the GitHub release from the changelog. `--dry` shows what it would do.
 
 By contributing you agree that your work is licensed under the project's licence
 ([LICENSE](LICENSE)).

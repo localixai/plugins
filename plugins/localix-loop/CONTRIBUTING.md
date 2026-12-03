@@ -33,10 +33,19 @@ runs `npm run sim` again and keeps its result; the real bench runs only localix-
 
 ## The site
 
-`site/` is loop.localix.ai. `npm run check` in it before a push that touches it; a push to `main`
-publishes it.
+The site is the hub's `site/`: this plugin's page is https://plugins.localix.ai/localix-loop (from
+`site/content/products/localix-loop.ts`), its docs `site/content/docs/localix-loop/`. `npm run check` in `site/`
+before a push that touches it; a push to `main` publishes it.
 
 ## Releases
 
-Bump `version` in `package.json` and `.claude-plugin/plugin.json` together and move the changelog's
-**Unreleased** under that version, then tag `v<version>`.
+From the hub's root, on an up-to-date `main`, after writing what changed under the changelog's
+**Unreleased**:
+
+```sh
+scripts/release.mjs localix-loop <version> --push
+```
+
+It bumps the version in `package.json` and `.claude-plugin/plugin.json` together, turns
+**Unreleased** into that version, runs the checks, commits, tags `localix-loop-v<version>` and pushes; the
+tag's workflow publishes the GitHub release from the changelog. `--dry` shows what it would do.

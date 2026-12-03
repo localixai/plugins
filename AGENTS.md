@@ -12,12 +12,13 @@ read it before changing that plugin.
 | `.claude-plugin/marketplace.json` | The marketplace: one entry per plugin, its source `./plugins/<name>` |
 | `plugins/tokendoctor/` | tokendoctor; guide `plugins/tokendoctor/AGENTS.md` (rules T1–T15) |
 | `plugins/awake/` | awake, also an Agent Plugins core package; guide `plugins/awake/AGENTS.md` |
-| `plugins/localix-loop/` | localix-loop; guide `plugins/localix-loop/AGENTS.md` (rules L1–L7). Its old site is in `site/` there until the hub's site takes its pages |
+| `plugins/localix-loop/` | localix-loop; guide `plugins/localix-loop/AGENTS.md` (rules L1–L7) |
 | `scripts/check` | The hub's one entry point: the marketplace, then each plugin's own checks |
 | `scripts/check-marketplace.mjs` | Every entry's folder holds a plugin of that name with the same description |
+| `scripts/release.mjs` | A plugin's release: bump, changelog, check, commit, tag `<name>-v<version>`, push |
 | `.githooks/` | pre-commit `scripts/check --fast`, pre-push `scripts/check`; `plugins/tokendoctor/scripts/setup` wires them |
-| `.github/workflows/` | `ci.yml` (the marketplace and one job per plugin), `site.yml` (the site) |
-| `site/` | The site (tokendoctor.localix.ai today; plugins.localix.ai next) |
+| `.github/workflows/` | `ci.yml` (the marketplace and one job per plugin), `site.yml` (the site), `release.yml` (a plugin's GitHub release from its tag) |
+| `site/` | plugins.localix.ai: the hub, a page per plugin (`content/products/`), the docs (`content/docs/<plugin>/`). Its guide is `site/README.md` |
 | `assets/` | The lab's bird for the README |
 
 ## Commands
@@ -29,6 +30,7 @@ read it before changing that plugin.
 | `scripts/check <name>…` | Only these plugins. |
 | `claude plugin validate .` | The marketplace as Claude Code reads it. |
 | `claude --plugin-dir plugins/<name>` | A plugin's working tree in a real session, without installing it. |
+| `scripts/release.mjs <name> <version> --push` | Release one plugin (`--dry` first). |
 
 ## Rules
 
@@ -37,5 +39,5 @@ read it before changing that plugin.
 | H1 (LS-GATE-1) | **One entry point.** `scripts/check` runs by hand, in the hooks and in CI; a plugin with its own `scripts/check` gets the same mode, any other runs `npm test`. | `.github/workflows/ci.yml`, `.githooks/` |
 | H2 | **The marketplace is the one list.** A plugin is in the hub when it has a folder under `plugins/` and an entry in `marketplace.json` whose description is its `plugin.json`'s word for word; the README's table lists the same plugins. | `scripts/check-marketplace.mjs`; the README by review |
 | H3 | **A plugin stays its own product.** Its code, tests, guide, changelog and version live in its folder; it reads nothing from another plugin's folder. A change touches one plugin, or the hub alone. | review |
-| H4 | **A release is per plugin.** Bump the plugin's version, move its changelog's Unreleased under it, tag `<name>-v<version>` (tokendoctor's tags before the move are `v*`). People update with `claude plugin marketplace update localix-lab`. | review |
-| H5 | **Installs from before the move keep working.** People who added `localixai/tokendoctor`, `localixai/awake` or `localixai/localix-loop` keep their marketplace's old name and get updates from here; never rename a plugin. | review |
+| H4 | **A release is per plugin, by `scripts/release.mjs` only.** It moves both manifests' version and the changelog's Unreleased together and tags `<name>-v<version>`; `release.yml` publishes the GitHub release from that changelog section, never by hand. tokendoctor's tags before the move are `v*`, each with a `tokendoctor-v*` beside it that holds the release. | `scripts/release.mjs verify` in `release.yml` |
+| H5 | **tokendoctor's installs from before the move keep working.** People who added `localixai/tokendoctor` keep that marketplace's name (`tokendoctor`) and get updates from here through GitHub's redirect: never rename a plugin, never create a repository named `tokendoctor`. The other plugins were never announced from their old repositories, which are deleted. | review |
