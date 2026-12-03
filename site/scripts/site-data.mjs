@@ -31,19 +31,33 @@ export function releases(text) {
     });
 }
 
-/** Under `root`: each docs page's title (its first heading) by its file's name without `.md`,
- *  the changelog's five latest releases, and the files read, for the dev server to watch. */
+/** The markdown files under `dir`, at any depth, as paths relative to it. */
+const markdown = (dir, under = '') =>
+  readdirSync(join(dir, under), { withFileTypes: true }).flatMap((entry) => {
+    const path = under ? `${under}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) return markdown(dir, path);
+    return entry.name.endsWith('.md') ? [path] : [];
+  });
+
+/** Under `root` (the site): each docs page's title (its first heading) by its path under
+ *  content/docs without `.md`, each product's five latest releases from the changelog of its
+ *  folder under the repository's plugins/, and the files read, for the dev server to watch. */
 export function siteData(root) {
   const docs = join(root, 'content/docs');
-  const changelog = join(root, 'CHANGELOG.md');
-  const names = readdirSync(docs).filter((name) => name.endsWith('.md'));
+  const plugins = join(root, '../plugins');
+  const names = markdown(docs);
   const titles = {};
   for (const name of names) {
     titles[name.slice(0, -3)] = /^#\s+(.+)$/m.exec(readFileSync(join(docs, name), 'utf8'))?.[1]?.replace(/`/g, '').trim() ?? name;
   }
+  const changelogs = existsSync(plugins)
+    ? readdirSync(plugins)
+        .map((id) => [id, join(plugins, id, 'CHANGELOG.md')])
+        .filter(([, file]) => existsSync(file))
+    : [];
   return {
-    files: [...names.map((name) => join(docs, name)), changelog],
+    files: [...names.map((name) => join(docs, name)), ...changelogs.map(([, file]) => file)],
     titles,
-    releases: existsSync(changelog) ? releases(readFileSync(changelog, 'utf8')).slice(0, 5) : [],
+    releases: Object.fromEntries(changelogs.map(([id, file]) => [id, releases(readFileSync(file, 'utf8')).slice(0, 5)])),
   };
 }

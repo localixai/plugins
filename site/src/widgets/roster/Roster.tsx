@@ -1,15 +1,18 @@
-import { DOCS, DOCS_NAV, DOC_TITLES, LANDING } from '@/shared/config';
+import { DOCS, DOCS_NAV, DOC_TITLES, usePage } from '@/shared/config';
 import { SectionHead } from '@/shared/ui';
 import './Roster.css';
 
 const count = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 
 /** The docs as an index: a column for each group of content/docs/nav.ts, a row for each of its
- *  pages, numbered. Drawn when the landing's content has `docs`. */
+ *  pages, numbered; on a product's page, its own groups only. Drawn when the landing's content
+ *  has `docs`. */
 export function Roster() {
-  const docs = LANDING.docs;
-  if (!docs) return null;
-  const total = DOCS_NAV.groups.reduce((sum, group) => sum + group.pages.length, 0);
+  const { landing, product } = usePage();
+  const docs = landing.docs;
+  const groups = DOCS_NAV.groups.filter((group) => !product || group.product === product.id);
+  if (!docs || groups.length === 0) return null;
+  const total = groups.reduce((sum, group) => sum + group.pages.length, 0);
   return (
     <section className="roster wrap" aria-labelledby="roster-title">
       <SectionHead
@@ -22,7 +25,7 @@ export function Roster() {
         }
       />
       <div className="roster-columns">
-        {DOCS_NAV.groups.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="reveal">
             <h3 className="label">{group.title}</h3>
             <ul>

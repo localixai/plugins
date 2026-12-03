@@ -8,7 +8,7 @@ const ROOT = 'content/docs/';
 const UNLISTED = DOCS_NAV.unlisted;
 
 /** The docs' markdown, read when the site is built (and on each request in dev). */
-const FILES = import.meta.glob<string>('../../../content/docs/*.md', {
+const FILES = import.meta.glob<string>('../../../content/docs/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -33,11 +33,12 @@ export type DocPage = {
 type Draft = Omit<DocPage, 'html' | 'markdown'> & { body: string; text: string };
 
 const problems: string[] = [];
-/** A page's name is its address: lower-case words joined by hyphens. */
-const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** A page's name is its address: lower-case words joined by hyphens, under at most one folder
+ *  (a product's docs, `tokendoctor/slide`). */
+const NAME = /^([a-z0-9]+(-[a-z0-9]+)*\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
 const listed = DOCS_NAV.groups.flatMap((group) => group.pages);
 for (const slug of new Set(listed)) {
-  if (!NAME.test(slug)) problems.push(`${ROOT}${slug}.md: a page's name is lower-case words joined by hyphens`);
+  if (!NAME.test(slug)) problems.push(`${ROOT}${slug}.md: a page's name is lower-case words joined by hyphens, in at most one folder`);
   if (listed.indexOf(slug) !== listed.lastIndexOf(slug)) problems.push(`${ROOT}${slug}.md: listed twice in nav.ts`);
 }
 const drafts: Draft[] = DOCS_NAV.groups.flatMap((group) =>

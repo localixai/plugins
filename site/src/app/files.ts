@@ -1,15 +1,15 @@
 import { GROUPS, PAGES, SOLO_PAGES } from '@/entities/doc';
-import { DOCS, DOCS_NAV, SITE as CONFIG } from '@/shared/config';
+import { DOCS, DOCS_NAV, PRODUCTS, SITE as CONFIG } from '@/shared/config';
 
 const SITE = CONFIG.url;
 const INDEX = DOCS_NAV.index;
 
-/** sitemap.xml: the landing, the docs' index and every page when the site has docs, and the pages
+/** sitemap.xml: the landing, each product's page, the docs' index and every page when the site has docs, and the pages
  *  of content/pages. A sitemap lists only addresses that answer 200: a site without docs has no
  *  /docs. */
 export function sitemap(): string {
   const docs = PAGES.length > 0 ? [DOCS, ...PAGES.map((page) => page.route)] : [];
-  const urls = ['/', ...docs, ...SOLO_PAGES.map((page) => page.route)]
+  const urls = ['/', ...PRODUCTS.map((product) => product.route), ...docs, ...SOLO_PAGES.map((page) => page.route)]
     .map((route) => `  <url>\n    <loc>${SITE}${route === '/' ? '/' : route}</loc>\n    <changefreq>weekly</changefreq>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;

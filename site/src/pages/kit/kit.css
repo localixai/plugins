@@ -209,3 +209,8 @@
   position: relative;
   top: 0;
 }
+
+/* A product card at the width the row gives it on a laptop. */
+.kit-product {
+  max-width: 34rem;
+}

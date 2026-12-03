@@ -1,14 +1,14 @@
 // A site's pages outside the docs: a markdown file in content/pages is a page at the site's root
 // (content/pages/privacy.md is /privacy), with the bar and the footer and no docs menu. They take
 // the docs' standard for a page's shape, and are not in the docs' menu, search or llms.txt.
-import { DOCS } from '@/shared/config';
+import { DOCS, PRODUCTS } from '@/shared/config';
 import { cut } from './describe';
 import { read, render, type Heading } from './markdown';
 
 const ROOT = 'content/pages/';
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Addresses the site already has. */
-const TAKEN = new Set([DOCS.slice(1), 'kit', 'index', '404']);
+const TAKEN = new Set([DOCS.slice(1), 'kit', 'index', '404', ...PRODUCTS.map((product) => product.route.slice(1))]);
 
 const FILES = import.meta.glob<string>('../../../content/pages/*.md', {
   query: '?raw',

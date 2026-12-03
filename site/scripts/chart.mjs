@@ -85,7 +85,7 @@ ${[BEFORE, AFTER].map((m) => `  <line x1="${f(x(m.from))}" x2="${f(x(m.to))}" y1
 `;
 
 // The landing's card shows it from public/, the proof page from the docs' assets.
-for (const path of ['public/context-chart.svg', 'content/docs/assets/context-chart.svg']) {
+for (const path of ['public/context-chart.svg', 'content/docs/tokendoctor/assets/context-chart.svg']) {
   writeFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), svg);
   console.log(`wrote ${path}`);
 }

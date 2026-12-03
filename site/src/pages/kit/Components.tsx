@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { renderMarkdown } from '@/entities/doc';
 import { consentMarkup } from '@/features/consent';
 import { InstallCommand } from '@/features/install-command';
-import { SITE } from '@/shared/config';
+import { PRODUCTS, SITE } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action, Check, Coffee, Copy, GitHubIcon, Panel, SectionHead } from '@/shared/ui';
 import { LoopCard } from '@/widgets/loop';
+import { ProductCard } from '@/widgets/products';
 import { BLOCKS, CARD, CONSENT, ONE_WAY, PROSE, THREE_WAYS } from './samples';
 
 /** A component shown as it is: its name, where it lives, when to use it, and the thing itself. */
@@ -71,6 +72,14 @@ export function Components() {
       <Specimen id="card" title="Card" from="widgets/loop" note="A claim and what shows it. On the landing the cards stack: each sticks under the bar while the next slides over it, where the window is tall enough for a whole card.">
         <LoopCard card={CARD} />
       </Specimen>
+
+      {PRODUCTS[0] && (
+        <Specimen id="product" title="Product card" from="widgets/products" note="A product of the site, in the landing's row: what shows it, what it is, its line, and the way to its own page. The row runs sideways; scrolling the page holds it in the window and moves it along.">
+          <div className="kit-product">
+            <ProductCard product={PRODUCTS[0]} />
+          </div>
+        </Specimen>
+      )}
 
       <Specimen id="section-head" title="Section heading" from="shared/ui" note="Each section of the landing opens with one: its heading, and at the right a short aside, a count, a line or a link, set as a label.">
         <SectionHead id="section-head-sample" title="A section" aside={<p className="label">An aside</p>} />

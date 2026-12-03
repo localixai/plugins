@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /kit
-Disallow: /og-card.html
-Sitemap: https://loop.localix.ai/sitemap.xml

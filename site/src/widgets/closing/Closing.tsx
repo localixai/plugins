@@ -1,4 +1,4 @@
-import { LANDING } from '@/shared/config';
+import { usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action, SectionHead } from '@/shared/ui';
 import './Closing.css';
@@ -6,7 +6,7 @@ import './Closing.css';
 /** The page's end: how to start, in numbered steps, then where to go. The first link is the
  *  filled action. The bar's action lands here (`#start`). */
 export function Closing() {
-  const { title, aside, steps, links } = LANDING.closing;
+  const { title, aside, steps, links } = usePage().landing.closing;
   return (
     <section id="start" className="closing wrap" aria-labelledby="closing-title">
       <SectionHead id="closing-title" title={title} aside={aside && <p className="label">{aside}</p>} />

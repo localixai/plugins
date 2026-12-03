@@ -1,29 +1,57 @@
 import type { DocsConfig } from '@/shared/config';
 
 // The docs' table of contents. Every markdown file under content/docs is a page listed here, in
-// a group, or is named under `unlisted` with why: a file in neither fails the build. The pages
-// are the README's reference, arranged to be read: keep the two saying the same.
+// a group, or is named under `unlisted` with why: a file in neither fails the build. Each plugin's
+// docs are its folder (/docs/<plugin>/<page>), its groups marked with its id, so its own page
+// lists them; they are its README's reference, arranged to be read: keep the two saying the same.
 const docs: DocsConfig = {
   index: {
-    title: 'tokendoctor docs',
+    title: 'Localix Lab plugins docs',
     description:
-      'Install tokendoctor, replay your past sessions to see what each change would have saved, fix only what pays, and undo any change.',
+      'Install the plugins from the localix-lab marketplace, then everything about each: tokendoctor, awake and localix-loop.',
   },
   groups: [
     {
-      title: 'Start',
+      title: 'tokendoctor: Start',
       blurb: 'Install it, and see your own number first.',
-      pages: ['getting-started', 'sessions'],
+      pages: ['tokendoctor/getting-started', 'tokendoctor/sessions'],
+      product: 'tokendoctor',
     },
     {
-      title: 'Fix',
+      title: 'tokendoctor: Fix',
       blurb: 'The checks, the settings, the slide, the cache keepalive, and the way back.',
-      pages: ['audit', 'settings', 'slide', 'keepalive', 'undo'],
+      pages: ['tokendoctor/audit', 'tokendoctor/settings', 'tokendoctor/slide', 'tokendoctor/keepalive', 'tokendoctor/undo'],
+      product: 'tokendoctor',
     },
     {
-      title: 'Reference',
+      title: 'tokendoctor: Reference',
       blurb: 'Every command, the measurements, and what it does not do.',
-      pages: ['commands', 'proof', 'limits'],
+      pages: ['tokendoctor/commands', 'tokendoctor/proof', 'tokendoctor/limits'],
+      product: 'tokendoctor',
+    },
+    {
+      title: 'awake',
+      blurb: 'Install it, see what it holds, and what it does not.',
+      pages: ['awake/getting-started', 'awake/settings', 'awake/limits'],
+      product: 'awake',
+    },
+    {
+      title: 'localix-loop: Start',
+      blurb: 'Install it, and start a loop.',
+      pages: ['localix-loop/getting-started', 'localix-loop/definition'],
+      product: 'localix-loop',
+    },
+    {
+      title: 'localix-loop: Inside',
+      blurb: 'The judge, the guard, the examiner, the hidden checks.',
+      pages: ['localix-loop/how-it-works', 'localix-loop/commands'],
+      product: 'localix-loop',
+    },
+    {
+      title: 'localix-loop: Measured',
+      blurb: 'Quality, not minutes: what reaches you, and what it does not do.',
+      pages: ['localix-loop/quality', 'localix-loop/limits'],
+      product: 'localix-loop',
     },
   ],
   unlisted: {},

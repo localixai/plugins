@@ -4,17 +4,25 @@ import { PAGES, SOLO_PAGES } from '@/entities/doc';
 import { DocsLayout, SoloLayout } from '@/pages/docs';
 import { KitPage } from '@/pages/kit';
 import { LandingPage } from '@/pages/landing';
-import { DOCS, DOCS_NAV, SITE } from '@/shared/config';
+import { DOCS, DOCS_NAV, PRODUCTS, PageProvider, SITE, pageAt } from '@/shared/config';
 import { head } from './head';
 
 const HEAD = '<!--docs:head-->';
 const BODY = '<!--docs:body-->';
 
-/** The landing as HTML, for the build to put into dist/index.html. */
-export function render(): string {
+/** The landings: the site's at `/`, then each product's page. */
+export const LANDING_ROUTES = ['/', ...PRODUCTS.map((product) => product.route)];
+
+/** The landing at `route` as HTML, for the build to put into its page (dist/index.html for `/`,
+ *  dist/<product>.html for a product's). */
+export function render(route = '/'): string {
+  const page = pageAt(route);
+  if (!page) throw new Error(`No landing at ${route}`);
   return renderToString(
     <StrictMode>
-      <LandingPage />
+      <PageProvider page={page}>
+        <LandingPage />
+      </PageProvider>
     </StrictMode>,
   );
 }
@@ -42,6 +50,10 @@ export function renderKit(template: string): string {
   return template.replace(HEAD, () => meta).replace(BODY, () => body);
 }
 
+/** Whose docs a page is part of, for its title: its group's product, else the site. Two products'
+ *  pages of one name ("Limits") then have titles of their own. */
+const owner = (group: string) => DOCS_NAV.groups.find((one) => one.title === group)?.product ?? SITE.name;
+
 /** A docs route, or a page of content/pages, as a whole document: `template` (docs.html, as
  *  built or as written) with the page's head and body in its two marks. Undefined for a route that
  *  is no page. */
@@ -59,7 +71,7 @@ export function renderDocsPage(route: string, template: string): string | undefi
   }
   const index = DOCS_NAV.index;
   const meta = page
-    ? { title: `${page.title} · ${SITE.name} docs`, headline: page.title, description: page.description, route, markdown: `${route}.md` }
+    ? { title: `${page.title} · ${owner(page.group)} docs`, headline: page.title, description: page.description, route, markdown: `${route}.md` }
     : { title: index.title, headline: index.title, description: index.description, route };
   const body = renderToStaticMarkup(<DocsLayout page={page} />);
   // Replaced by functions: a `$&` in a page is text, not a pattern.

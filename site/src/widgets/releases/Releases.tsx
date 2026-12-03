@@ -1,4 +1,4 @@
-import { LANDING, RELEASES } from '@/shared/config';
+import { RELEASES, usePage } from '@/shared/config';
 import { SectionHead } from '@/shared/ui';
 import './Releases.css';
 
@@ -10,8 +10,10 @@ const readable = (date: string) =>
  *  the left, what it brings, and how much it lists under that. Drawn when the landing's content
  *  has `releases` and the changelog has one. */
 export function Releases() {
-  const releases = LANDING.releases;
-  if (!releases || RELEASES.length === 0) return null;
+  const { landing, product } = usePage();
+  const releases = landing.releases;
+  const list = (product && RELEASES[product.id]) ?? [];
+  if (!releases || list.length === 0) return null;
   return (
     <section className="releases wrap" aria-labelledby="releases-title">
       <SectionHead
@@ -26,7 +28,7 @@ export function Releases() {
         }
       />
       <ol>
-        {RELEASES.map((release) => (
+        {list.map((release) => (
           <li key={release.version} className="reveal">
             <p className="releases-when">
               <span className="releases-version">v{release.version}</span>

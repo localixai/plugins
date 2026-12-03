@@ -1,5 +1,5 @@
-# Checks site/ (tokendoctor.localix.ai: the landing and the docs) on every change to it on main, and
-# publishes what it built to Cloudflare Pages, project token-doctor. Publishing needs two
+# Checks site/ (plugins.localix.ai: the hub, each plugin's page and the docs) on every change to it
+# on main, and publishes what it built to Cloudflare Pages, project localix-plugins. Publishing needs two
 # repository secrets, CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
 # CLOUDFLARE_ACCOUNT_ID; until both are set the run only checks. Nothing here runs for a pull
 # request: ci.yml builds the site there, and only there, as this is the one build of a push.
@@ -10,8 +10,8 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      # The landing's releases are read from it (site/CHANGELOG.md links to it).
-      - 'plugins/tokendoctor/CHANGELOG.md'
+      # Each plugin's page lists its releases from its changelog.
+      - 'plugins/*/CHANGELOG.md'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -53,4 +53,4 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.161.0'
           workingDirectory: site
-          command: pages deploy dist --project-name=token-doctor --branch=main
+          command: pages deploy dist --project-name=localix-plugins --branch=main

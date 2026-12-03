@@ -1,33 +1,31 @@
 import type { SiteConfig } from '@/shared/config';
 
-// What the site knows about itself: the product's name, where the site is published, the
-// repository, how the plugin is installed.
-const GITHUB = 'https://github.com/localixai/tokendoctor';
-const URL = 'https://tokendoctor.localix.ai';
+// What the site knows about itself: the hub's name, where it is published, the repository, how
+// the marketplace is added. Each plugin's own page is content/products/<plugin>.ts.
+const GITHUB = 'https://github.com/localixai/plugins';
+const URL = 'https://plugins.localix.ai';
 const DESCRIPTION =
-  'The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.';
+  'Localix Lab’s plugins for Claude Code in one marketplace: tokendoctor, awake and localix-loop. Add it once, then install the ones you want.';
 
 const site: SiteConfig = {
-  name: 'tokendoctor',
-  // The family's pattern, "<Product>: <its line>"; 38% is what the README and bench/ support.
-  title: 'tokendoctor: the same Claude Code for up to 38% less',
+  name: 'Localix Lab plugins',
+  title: 'Localix Lab plugins: tokendoctor, awake and localix-loop for Claude Code',
   description: DESCRIPTION,
   url: URL,
   github: GITHUB,
-  // The site is a folder of the plugin's repository, not a repository of its own.
+  // The site is a folder of the plugins' repository.
   sourceDir: 'site',
-  // Both, one after the other: the marketplace, then the plugin from it.
-  install: [['Claude Code', 'claude plugin marketplace add localixai/tokendoctor\nclaude plugin install tokendoctor@tokendoctor']],
+  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins']],
   image: {
     path: '/og.png',
     width: 2400,
     height: 1260,
-    alt: 'tokendoctor auditing a Claude Code setup in a terminal: two errors, a warning and two notes, then a dry-run fix',
+    alt: 'Plugins for Claude Code: the localix-lab marketplace added and tokendoctor, awake and localix-loop installed from it in a terminal',
   },
   bar: {
     links: [
+      { label: 'Plugins', href: '/#products' },
       { label: 'Docs', href: '/docs' },
-      { label: 'Changelog', href: `${GITHUB}/blob/main/CHANGELOG.md` },
       { label: 'GitHub', href: GITHUB },
     ],
     action: { label: 'Install', href: '/#start' },
@@ -35,33 +33,18 @@ const site: SiteConfig = {
   maker: { label: 'Localix Lab', href: 'https://localix.ai' },
   support: { label: 'Buy us a coffee', href: 'https://buymeacoffee.com/localix' },
   footer: {
-    note: 'tokendoctor is MIT-licensed and open source.',
+    note: 'Every plugin here is MIT-licensed and open source.',
     links: [
+      { label: 'tokendoctor', href: '/tokendoctor' },
+      { label: 'awake', href: '/awake' },
+      { label: 'localix-loop', href: '/localix-loop' },
       { label: 'Docs', href: '/docs' },
       { label: 'GitHub', href: GITHUB },
-      { label: 'Changelog', href: `${GITHUB}/blob/main/CHANGELOG.md` },
     ],
   },
-  // The landing's WebSite gets these: what it is, beyond a page about it.
+  // The landing's WebSite gets these: who makes it, in what language.
   jsonLd: {
-    mainEntity: {
-      '@type': 'SoftwareApplication',
-      '@id': `${URL}/#app`,
-      name: 'tokendoctor',
-      applicationCategory: 'DeveloperApplication',
-      applicationSubCategory: 'Claude Code plugin',
-      operatingSystem: 'macOS, Linux, Windows',
-      url: `${URL}/`,
-      description: DESCRIPTION,
-      image: `${URL}/og.png`,
-      screenshot: `${URL}/dashboard.webp`,
-      license: 'https://opensource.org/licenses/MIT',
-      isAccessibleForFree: true,
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      codeRepository: GITHUB,
-      sameAs: [GITHUB],
-      author: { '@type': 'Person', name: 'rsaryev', url: 'https://github.com/rsaryev' },
-    },
+    publisher: { '@type': 'Organization', name: 'Localix Lab', url: 'https://localix.ai' },
     inLanguage: 'en',
   },
   // Usage statistics: Google Analytics 4, only after a visitor's yes (the lab's one property).

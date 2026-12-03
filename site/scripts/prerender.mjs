@@ -28,13 +28,17 @@ const sheet = /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">
 const styles = new Map();
 for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(1)}`, 'utf8'));
 if (styles.size === 0) throw new Error('dist/index.html links no stylesheet to inline');
-await writeFile(
-  page,
-  html
-    .replace(head, () => ssr.landingHead())
-    .replace(sheet, (_, href) => `<style>${styles.get(href).trim()}</style>`)
-    .replace(mount, () => `<div id="root">${ssr.render()}</div>`),
-);
+// Every landing from the one built page: the site's into index.html, a product's into
+// <product>.html, which Pages serves at /<product>.
+for (const route of ssr.LANDING_ROUTES) {
+  await writeFile(
+    route === '/' ? page : `${dist}${route.slice(1)}.html`,
+    html
+      .replace(head, () => ssr.landingHead(route))
+      .replace(sheet, (_, href) => `<style>${styles.get(href).trim()}</style>`)
+      .replace(mount, () => `<div id="root">${ssr.render(route)}</div>`),
+  );
+}
 
 const missing = [...ssr.REPO_FILES].filter((path) => !existsSync(repo + path));
 if (missing.length > 0) {

@@ -1,4 +1,4 @@
-import { SITE } from '@/shared/config';
+import { SITE, pageAt, type SiteConfig } from '@/shared/config';
 import { escapeHtml } from '@/shared/lib/html';
 
 export type Meta = {
@@ -11,17 +11,21 @@ export type Meta = {
   kind: 'website' | 'article';
   /** A docs page's markdown, for a reader that would rather have it (an assistant, a crawler). */
   markdown?: string;
+  /** Its link preview's card, when it is not the site's. */
+  image?: SiteConfig['image'];
+  /** Its structured data, when it is not the site's own or an article's. */
+  data?: Record<string, unknown>;
 };
 
-const IMAGE = `${SITE.url}${SITE.image.path}`;
-const IMAGE_TYPE = /\.jpe?g$/i.test(SITE.image.path) ? 'image/jpeg' : 'image/png';
-
 /** A page's own head: its title, description, canonical URL, link previews and what it is. */
-export function head({ title, headline, description, route, kind, markdown }: Meta): string {
+export function head({ title, headline, description, route, kind, markdown, image = SITE.image, data: own }: Meta): string {
   const url = `${SITE.url}${route}`;
-  const [t, d, alt] = [escapeHtml(title), escapeHtml(description), escapeHtml(SITE.image.alt)];
-  const data =
-    kind === 'website'
+  const picture = `${SITE.url}${image.path}`;
+  const pictureType = /\.jpe?g$/i.test(image.path) ? 'image/jpeg' : 'image/png';
+  const [t, d, alt] = [escapeHtml(title), escapeHtml(description), escapeHtml(image.alt)];
+  const data = own
+    ? { '@context': 'https://schema.org', ...own }
+    : kind === 'website'
       ? { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, description, url, ...SITE.jsonLd }
       : {
           '@context': 'https://schema.org',
@@ -42,20 +46,34 @@ export function head({ title, headline, description, route, kind, markdown }: Me
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:title" content="${t}">`,
     `<meta property="og:description" content="${d}">`,
-    `<meta property="og:image" content="${IMAGE}">`,
-    `<meta property="og:image:type" content="${IMAGE_TYPE}">`,
-    `<meta property="og:image:width" content="${SITE.image.width ?? 1200}">`,
-    `<meta property="og:image:height" content="${SITE.image.height ?? 630}">`,
+    `<meta property="og:image" content="${picture}">`,
+    `<meta property="og:image:type" content="${pictureType}">`,
+    `<meta property="og:image:width" content="${image.width ?? 1200}">`,
+    `<meta property="og:image:height" content="${image.height ?? 630}">`,
     `<meta property="og:image:alt" content="${alt}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${t}">`,
     `<meta name="twitter:description" content="${d}">`,
-    `<meta name="twitter:image" content="${IMAGE}">`,
+    `<meta name="twitter:image" content="${picture}">`,
     `<meta name="twitter:image:alt" content="${alt}">`,
     `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
   ].join('\n  ');
 }
 
-/** The landing's head. */
-export const landingHead = () =>
-  head({ title: SITE.title, headline: SITE.title, description: SITE.description, route: '/', kind: 'website' });
+/** A landing's head: the site's at `/`, a product's at its route (a page of the site about one
+ *  product, its structured data that product). */
+export function landingHead(route = '/'): string {
+  const product = pageAt(route)?.product;
+  if (!product) return head({ title: SITE.title, headline: SITE.title, description: SITE.description, route: '/', kind: 'website' });
+  const { title, description, image, jsonLd } = product;
+  const url = `${SITE.url}${route}`;
+  const data = {
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url,
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: `${SITE.url}/` },
+    ...(jsonLd && { mainEntity: jsonLd }),
+  };
+  return head({ title, headline: title, description, route, kind: 'website', image: image ?? SITE.image, data });
+}

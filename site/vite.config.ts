@@ -24,6 +24,13 @@ function pages(): Plugin {
         if (route === '/' || (/\.\w+$/.test(route) && !made) || route.startsWith('/@')) return next();
         void (async () => {
           const entry = await server.ssrLoadModule(ENTRY);
+          // A product's page is the landing's page, its head and words its own.
+          if ((entry.LANDING_ROUTES as string[]).includes(route)) {
+            const page = (await server.ssrLoadModule('/index.html?raw')).default as string;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(await server.transformIndexHtml(route, page));
+            return;
+          }
           if (made && route.endsWith('.md')) {
             const page = (entry.markdownPages() as Array<{ file: string; text: string }>).find((one) => `/${one.file}` === route);
             if (!page) return next();
@@ -57,7 +64,9 @@ function pages(): Plugin {
     async transformIndexHtml(html, ctx) {
       if (!ctx.server || !html.includes('<!--app:head-->')) return html;
       const entry = await ctx.server.ssrLoadModule(ENTRY);
-      return html.replace('<!--app:head-->', () => entry.landingHead() as string);
+      const route = (ctx.originalUrl ?? ctx.path).split(/[?#]/)[0]?.replace(/(.)\/$/, '$1') ?? '/';
+      const known = (entry.LANDING_ROUTES as string[]).includes(route);
+      return html.replace('<!--app:head-->', () => entry.landingHead(known ? route : '/') as string);
     },
   };
 }

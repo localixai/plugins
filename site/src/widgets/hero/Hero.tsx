@@ -1,15 +1,17 @@
 import { Film } from '@/features/film';
 import { InstallCommand } from '@/features/install-command';
-import { LANDING, SITE } from '@/shared/config';
+import { SITE, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action } from '@/shared/ui';
 import './Hero.css';
 
-/** The landing, one screen: what the product is on the left, a real run of it on the right. */
+/** The landing, one screen: what the product is on the left, a real run of it on the right; with
+ *  no run to show, the words alone, and what follows comes up under them. */
 export function Hero() {
-  const { title, lede, links, under, film } = LANDING.hero;
+  const { landing, product } = usePage();
+  const { title, lede, links, under, film } = landing.hero;
   return (
-    <section className="hero wrap">
+    <section className="hero wrap" data-solo={film ? undefined : true}>
       <div className="hero-copy">
         <h1>
           {title.before && <>{title.before} </>}
@@ -33,7 +35,7 @@ export function Hero() {
             ))}
           </p>
         ) : (
-          <InstallCommand tabs={SITE.install} />
+          <InstallCommand tabs={product?.install ?? SITE.install} />
         )}
         <p className="hero-under">{rich(under)}</p>
       </div>

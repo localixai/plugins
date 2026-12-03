@@ -82,6 +82,17 @@
 }
 .hero .hero-under { animation-delay: 60ms; }
 .hero .hero-demo { animation-delay: 120ms; }
+/* No run to show: the words alone, as wide as they read well, and no screen of their own. */
+@media (min-width: 60rem) {
+  .hero[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-block: clamp(4rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem);
+  }
+}
+.hero[data-solo] .hero-copy {
+  max-width: 46rem;
+}
 @keyframes rise {
   from { opacity: 0; transform: translateY(10px); }
 }

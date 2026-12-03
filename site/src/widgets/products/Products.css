@@ -1,0 +1,222 @@
+/* The products as a row of black cards on the page's lighter ground, as the landing's other cards
+   are: the still on top in the terminal's frame, the words, then the way to the product's site.
+   The row scrolls sideways and runs to the window's edges; its first card stands on the page's
+   column (`--inset`, the room `.wrap` leaves at each side), and a card snaps to it. A phone
+   holds one card with the next at its edge, a tablet one and most of the next, a laptop two and a
+   part of the third: a few plugins still make a row that runs on, and a recording reads. The
+   section is a container, so its widths leave a scrollbar out. */
+.products {
+  --gap: clamp(1rem, 2vw, 1.5rem);
+  --inset: max(var(--gutter), (100cqw - 96rem) / 2);
+  --column: calc(100cqw - 2 * var(--inset));
+  container-type: inline-size;
+  padding-block: clamp(1rem, 3vw, 2rem) 0;
+  scroll-margin-top: var(--bar);
+}
+/* Held while the page moves the row along: the section is made taller by the row's length, and
+   the heading with the row stays in the window meanwhile. The row then follows the page, and a
+   swipe of its own moves the page with it, so it does not snap. */
+.products-pin[data-pinned] > .products-stick {
+  position: sticky;
+}
+.products-pin[data-pinned] .products-row {
+  scroll-snap-type: none;
+}
+.products-row {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--inset);
+  padding-inline: var(--inset);
+  padding-block: 0.25rem;
+  scrollbar-width: none;
+  /* A card leaving the column fades into the side it leaves by, only where there is more. */
+  --fade-back: 0px;
+  --fade-on: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--black) var(--fade-back),
+    var(--black) calc(100% - var(--fade-on)),
+    transparent
+  );
+}
+.products-row::-webkit-scrollbar {
+  display: none;
+}
+.products-row[data-back] {
+  --fade-back: var(--inset);
+}
+.products-row[data-on] {
+  --fade-on: var(--inset);
+}
+.products-row > .product {
+  flex: 0 0 auto;
+  width: min(calc(var(--column) - 2.5rem), 26rem);
+  scroll-snap-align: start;
+}
+@media (min-width: 40rem) {
+  .products-row > .product {
+    width: calc((var(--column) - var(--gap)) * 0.72);
+  }
+}
+@media (min-width: 64rem) {
+  .products-row > .product {
+    width: calc((var(--column) - var(--gap)) * 0.46);
+  }
+}
+.product {
+  flex: 0 0 auto;
+  width: min(calc(var(--column) - 2.5rem), 26rem);
+  scroll-snap-align: start;
+}
+@media (min-width: 40rem) {
+  .products-row > .product {
+    width: calc((var(--column) - var(--gap)) * 0.72);
+  }
+}
+@media (min-width: 64rem) {
+  .products-row > .product {
+    width: calc((var(--column) - var(--gap)) * 0.46);
+  }
+}
+/* The arrows by the heading: hairline circles, as the actions' pills are; a finger swipes. */
+.products-arrows {
+  display: none;
+  gap: 0.5rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .products-arrows {
+    display: flex;
+  }
+}
+.products-arrows button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--white);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+.products-arrows button:hover:not(:disabled) {
+  border-color: var(--white);
+}
+.products-arrows button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.products-arrows button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.products-arrows svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.product {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  scroll-margin-top: calc(var(--bar) + 1rem);
+}
+.product-shot {
+  display: block;
+  margin: clamp(0.75rem, 1.6vw, 1rem) clamp(0.75rem, 1.6vw, 1rem) 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+/* A recording keeps the stills' shape, so the three cards' words start on one line. */
+.product-film {
+  aspect-ratio: 16 / 10;
+  background: var(--panel);
+}
+.product-shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+  transition: transform 600ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .product-shot:hover img {
+    transform: scale(1.02);
+  }
+}
+.product-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(1.15rem, 2.2vw, 1.6rem);
+}
+.product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.product-meta .label {
+  color: var(--muted);
+}
+/* A product's stage, when it is not simply a product: its name in the label's own type, on the
+   right, with nothing around it. */
+.product-stage {
+  color: var(--soft);
+}
+.product h3 {
+  margin: 0.7rem 0 0;
+  font: 600 clamp(1.4rem, 1.1rem + 1vw, 1.75rem) / 1.1 var(--display);
+  letter-spacing: -0.03em;
+}
+.product-title {
+  margin: 0.35rem 0 0;
+  color: var(--white);
+  font: 500 1rem / 1.4 var(--text);
+}
+.product-text {
+  margin: 0.85rem 0 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+.product-text code {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--white);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+/* The way on: pushed to the card's foot, so the row's actions stand level, as wide as the card. */
+.product-go {
+  margin: auto 0 0;
+  padding-top: 1.75rem;
+}
+.product-go .action {
+  gap: 0.5rem;
+  width: 100%;
+}
+.product-go .action svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  transition: transform 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .product-go .action:hover svg {
+    transform: translateX(2px);
+  }
+}

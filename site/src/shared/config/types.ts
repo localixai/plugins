@@ -61,7 +61,9 @@ export type SiteConfig = {
 export type DocsConfig = {
   /** The index at /docs. */
   index: { title: string; description: string };
-  groups: { title: string; blurb: string; pages: string[] }[];
+  /** A group's pages are paths under content/docs without `.md`: `<product>/<name>` for a product's
+   *  own docs. `product` is the id of the product the group belongs to, whose page lists it. */
+  groups: { title: string; blurb: string; pages: string[]; product?: string }[];
   /** Markdown under content/docs that is no page, and why: any other file there must be in a
    *  group, so a new doc is never left off the site unnoticed. */
   unlisted: Record<string, string>;
@@ -104,12 +106,41 @@ export type LandingContent = {
   };
   /** The cards, one sliding over another under their heading. `aside` is the short line at the
    *  heading's right. */
-  loop: { title: string; aside?: string; cards: Card[] };
+  loop?: { title: string; aside?: string; cards: Card[] };
   /** The docs as columns, a column a group of content/docs/nav.ts, a row a page. */
   docs?: { title: string };
+  /** The products as a row under the hero, each a card with the way to its own page; the cards
+   *  are content/products. `aside` is the short line at the heading's right. */
+  products?: { title: string; aside?: string };
   /** The latest releases, read from CHANGELOG.md; `more` is the link at the heading's right. */
   releases?: { title: string; more?: NavLink };
   /** The page's end: how to start, in numbered steps, and where to go; the first link is the
    *  filled action. Its address on the page is `#start`. */
   closing: { title: string; aside?: string; steps: { title: string; text: string }[]; links: NavLink[] };
+};
+
+/** A product of the site, with a page of its own at `route`: content/products/<id>.ts. `id` is its
+ *  folder under the repository's plugins/ (its changelog) and under content/docs (its docs). */
+export type ProductPage = {
+  id: string;
+  route: string;
+  name: string;
+  /** What kind of thing it is and where it runs, a small label on its card. */
+  kind: string;
+  /** Its page's <title> and link preview's. */
+  title: string;
+  /** Its line, the card's title. */
+  line: string;
+  /** One or two sentences: the meta description and the link preview. */
+  description: string;
+  /** The card's words under its line, when the description would repeat the line. */
+  text?: string;
+  install: SiteConfig['install'];
+  /** Its link preview's card; the site's when it has none. */
+  image?: SiteConfig['image'];
+  /** What its card shows: a recorded terminal session under public/, or a still. */
+  shot: { film: string; label: string } | { src: string; alt: string; width: number; height: number };
+  landing: LandingContent;
+  /** schema.org data for its page. */
+  jsonLd?: Record<string, unknown>;
 };
