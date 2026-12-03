@@ -147,7 +147,7 @@ export function summarize(sessions) {
         (kept.early ? `, and in ${kept.early} you came back within the hour, when the cache was warm anyway. ` : '. ') +
         'tokendoctor.keepalive sends a one-word fork of the conversation shortly before its one-hour cache expires, ' +
         'for contexts of 200K and more, and never on a cache that may be cold: `/tokendoctor keepalive on`.',
-      doc: 'https://tokendoctor.localix.ai/docs/keepalive',
+      doc: 'https://plugins.localix.ai/docs/tokendoctor/keepalive',
     })
   }
 

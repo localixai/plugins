@@ -22,9 +22,9 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="https://tokendoctor.localix.ai/docs">Docs</a> ·
+  <a href="https://plugins.localix.ai/docs/tokendoctor">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://tokendoctor.localix.ai">tokendoctor.localix.ai</a>
+  <a href="https://plugins.localix.ai/tokendoctor">plugins.localix.ai/tokendoctor</a>
 </p>
 
 <p align="center">
@@ -129,7 +129,7 @@ It is off by default because it rarely pays much. Over my last 30 days (41 sessi
 breaks longer than 54 minutes would have come back to a warm cache: $26.21 of rewrites saved for
 $5.51 of pings, 1.6% of the month. In 12 the pings ran out before I came back, and in 2 I was back
 within the hour anyway. `/tokendoctor:sessions` runs the same replay over your own breaks. The
-rest is in [the docs](https://tokendoctor.localix.ai/docs/keepalive).
+rest is in [the docs](https://plugins.localix.ai/docs/tokendoctor/keepalive).
 
 ## Commands
 
@@ -148,12 +148,12 @@ It never switches your models on its own.
 
 ## Documentation
 
-**[tokendoctor.localix.ai/docs](https://tokendoctor.localix.ai/docs)** has the rest: the
-[38 checks](https://tokendoctor.localix.ai/docs/audit), every
-[setting](https://tokendoctor.localix.ai/docs/settings),
-[how the slide works](https://tokendoctor.localix.ai/docs/slide) (and Team and Enterprise
-logins), [the cache keepalive](https://tokendoctor.localix.ai/docs/keepalive), the commands from a shell, the [measurements](https://tokendoctor.localix.ai/docs/proof)
-and the [limits](https://tokendoctor.localix.ai/docs/limits). To work on tokendoctor itself, see
+**[plugins.localix.ai/docs/tokendoctor](https://plugins.localix.ai/docs/tokendoctor)** has the rest: the
+[38 checks](https://plugins.localix.ai/docs/tokendoctor/audit), every
+[setting](https://plugins.localix.ai/docs/tokendoctor/settings),
+[how the slide works](https://plugins.localix.ai/docs/tokendoctor/slide) (and Team and Enterprise
+logins), [the cache keepalive](https://plugins.localix.ai/docs/tokendoctor/keepalive), the commands from a shell, the [measurements](https://plugins.localix.ai/docs/tokendoctor/proof)
+and the [limits](https://plugins.localix.ai/docs/tokendoctor/limits). To work on tokendoctor itself, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support

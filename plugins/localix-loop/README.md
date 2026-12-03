@@ -21,10 +21,10 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="https://loop.localix.ai/docs">Docs</a> ·
+  <a href="https://plugins.localix.ai/docs/localix-loop">Docs</a> ·
   <a href="bench/README.md">Quality bench</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://loop.localix.ai">loop.localix.ai</a>
+  <a href="https://plugins.localix.ai/localix-loop">plugins.localix.ai/localix-loop</a>
 </p>
 
 <p align="center">
@@ -125,11 +125,11 @@ pre-commit hooks never stop an unattended run.
 
 ## Documentation
 
-**[loop.localix.ai/docs](https://loop.localix.ai/docs)** has the rest:
-[the definition file](https://loop.localix.ai/docs/definition) and every field,
-[how it works](https://loop.localix.ai/docs/how-it-works) (the judge, the guard, hidden checks, the brief, the
-subagents, long runs), [the commands](https://loop.localix.ai/docs/commands), [quality](https://loop.localix.ai/docs/quality) and
-[the limits](https://loop.localix.ai/docs/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
+**[plugins.localix.ai/docs/localix-loop](https://plugins.localix.ai/docs/localix-loop)** has the rest:
+[the definition file](https://plugins.localix.ai/docs/localix-loop/definition) and every field,
+[how it works](https://plugins.localix.ai/docs/localix-loop/how-it-works) (the judge, the guard, hidden checks, the brief, the
+subagents, long runs), [the commands](https://plugins.localix.ai/docs/localix-loop/commands), [quality](https://plugins.localix.ai/docs/localix-loop/quality) and
+[the limits](https://plugins.localix.ai/docs/localix-loop/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
 
 ## Support
 

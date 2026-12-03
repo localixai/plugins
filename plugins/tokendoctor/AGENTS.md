@@ -2,7 +2,7 @@
 
 A Claude Code plugin from Localix Lab: it replays a person's past sessions to show what each change
 would have saved, applies only what they pick with a diff they approve, and puts any change back. Everything runs on their machine; the plugin
-sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`), site https://tokendoctor.localix.ai.
+sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`), page https://plugins.localix.ai/tokendoctor.
 
 ## Layout
 
@@ -20,7 +20,7 @@ sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`
 | `config/` | Data the checks read: `layers.json`, `size-baseline.json`, `periodic-timers.json` |
 | `../../.githooks/` | The hub's hooks: pre-commit and pre-push run the hub's `scripts/check`, which runs this one; wired by `scripts/setup` |
 | `bench/` | The benchmark: real Claude Code on fixed tasks, scored by acceptance tests |
-| `../../site/` | The hub's site, tokendoctor.localix.ai until plugins.localix.ai replaces it |
+| `../../site/` | The hub's site, plugins.localix.ai: this plugin's page and docs are there |
 | `llx/` | Not this repository: an ignored clone of another one, kept beside the work |
 
 ## Commands
