@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Our plugins for Claude Code, in one marketplace. Add it once, then install the ones you want.
+  tokendoctor, awake and localix-loop from Localix Lab. Add the marketplace once, then install the ones you want.
 </p>
 
 <p align="center">
