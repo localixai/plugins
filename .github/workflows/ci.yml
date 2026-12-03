@@ -59,9 +59,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         node: [20, 22]
-    # macOS goes to the lab's own Mac while the organisation's variable MACOS_RUNNER names it
-    # (JSON, e.g. ["self-hosted","macOS","ARM64"]); without it, and for a fork, to GitHub's.
-    runs-on: ${{ (matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork) && fromJSON('["self-hosted", "Linux", "X64"]') || (matrix.os == 'macos-latest' && !github.event.pull_request.head.repo.fork && vars.MACOS_RUNNER) && fromJSON(vars.MACOS_RUNNER) || matrix.os }}
+        # Both Node versions on Linux; GitHub's Mac, the slowest runner, takes one, for what is
+        # macOS's own (caffeinate), not again for what Linux already checks on each Node.
+        exclude:
+          - os: macos-latest
+            node: 20
+    runs-on: ${{ (matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork) && fromJSON('["self-hosted", "Linux", "X64"]') || matrix.os }}
     timeout-minutes: 10
     defaults:
       run:
