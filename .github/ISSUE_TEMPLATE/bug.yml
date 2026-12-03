@@ -1,7 +1,17 @@
 name: Something is wrong
-description: A report that counts wrong, a check that misreads your setup, a change that did not apply or undo
+description: A plugin does something it should not, or does not do what it says
 labels: [bug]
 body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Which plugin
+      options:
+        - tokendoctor
+        - awake
+        - localix-loop
+    validations:
+      required: true
   - type: textarea
     id: ran
     attributes:
@@ -19,8 +29,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: tokendoctor and Claude Code versions
-      placeholder: tokendoctor 0.6.0, Claude Code 2.4.1
+      label: The plugin's and Claude Code's versions, and the OS
+      placeholder: awake 0.3.0, Claude Code 2.1.334, macOS 26
     validations:
       required: true
   - type: dropdown

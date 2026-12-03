@@ -9,6 +9,16 @@
       "name": "tokendoctor",
       "source": "./plugins/tokendoctor",
       "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick."
+    },
+    {
+      "name": "awake",
+      "source": "./plugins/awake",
+      "description": "Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet."
+    },
+    {
+      "name": "localix-loop",
+      "source": "./plugins/localix-loop",
+      "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest."
     }
   ]
 }
