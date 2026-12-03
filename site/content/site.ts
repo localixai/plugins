@@ -9,7 +9,7 @@ const DESCRIPTION =
 
 const site: SiteConfig = {
   name: 'Localix Lab plugins',
-  title: 'Localix Lab plugins: Claude Code plugins in one marketplace',
+  title: 'Localix Lab plugins: one marketplace for our Claude Code plugins',
   description: DESCRIPTION,
   url: URL,
   github: GITHUB,

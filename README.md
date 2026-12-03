@@ -8,7 +8,7 @@
 <h1 align="center">Localix Lab plugins</h1>
 
 <p align="center">
-  <strong>Claude Code plugins in one marketplace</strong>
+  <strong>One marketplace for our Claude Code plugins</strong>
 </p>
 
 <p align="center">
