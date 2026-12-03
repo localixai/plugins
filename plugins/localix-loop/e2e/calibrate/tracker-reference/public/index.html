@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracker</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="signed-out" hidden>
+    <form id="login">
+      <h2>Log in</h2>
+      <input id="login-email" type="email" placeholder="Email" required>
+      <input id="login-password" type="password" placeholder="Password" required>
+      <button type="submit">Log in</button>
+    </form>
+    <form id="signup">
+      <h2>Sign up</h2>
+      <input id="signup-name" placeholder="Name" required>
+      <input id="signup-email" type="email" placeholder="Email" required>
+      <input id="signup-password" type="password" placeholder="Password" required>
+      <button type="submit">Sign up</button>
+    </form>
+    <p class="error" id="auth-error"></p>
+  </section>
+
+  <section id="signed-in" hidden>
+    <header>
+      <span id="user-name"></span>
+      <button id="logout" type="button">Log out</button>
+    </header>
+    <div class="bar">
+      <select id="project"></select>
+      <form id="new-project">
+        <input id="project-name" placeholder="Project name" required>
+        <input id="project-key" placeholder="KEY" required>
+        <button type="submit">New project</button>
+      </form>
+      <input id="filter" placeholder="Filter by title">
+    </div>
+    <form id="new-issue">
+      <input id="issue-title" placeholder="New issue" required>
+      <button type="submit">Add</button>
+    </form>
+    <p class="error" id="app-error"></p>
+    <div class="board">
+      <div class="column" data-status="todo"><h3>To do</h3><div class="cards"></div></div>
+      <div class="column" data-status="doing"><h3>Doing</h3><div class="cards"></div></div>
+      <div class="column" data-status="done"><h3>Done</h3><div class="cards"></div></div>
+    </div>
+    <aside id="issue-detail" hidden>
+      <button id="detail-close" type="button">Close</button>
+      <h3 id="detail-title"></h3>
+      <div id="comments"></div>
+      <form id="comment-form">
+        <textarea id="comment-body" required></textarea>
+        <button type="submit">Comment</button>
+      </form>
+    </aside>
+  </section>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Records a real Claude Code session that builds a project from scratch (a SPEC.md in an empty
+# folder) with localix-loop, for a demo: the same model, tools and refusals as the quality bench's
+# runs (bench/src/claude.mjs).
+# Usage: expect scripts/record-scratch.exp <task folder> <plugin folder> <prompt>
+set timeout 7200
+set send_human {.04 .08 1 .02 .2}
+proc wait {n} { expect -timeout $n eof {} timeout {} }
+cd [lindex $argv 0]
+set plugin [lindex $argv 1]
+set prompt [lindex $argv 2]
+spawn claude --plugin-dir $plugin --model claude-sonnet-5-5 --setting-sources project,local --disallowedTools "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(~/.config/gh/**)" "Read(~/.npmrc)" "Read(~/.claude/**)" --permission-mode dontAsk --allowedTools Read Edit Write Glob Grep Agent "Bash(node:*)" "Bash(bun:*)" "Bash(echo:*)" "Bash(printf:*)" "Bash(pwd)" "Bash(cd:*)" "Bash(sort:*)" "Bash(uniq:*)" "Bash(diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(which:*)" "Bash(true)" "Bash(git diff:*)" "Bash(git status:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)"
+expect -timeout 20 "trust" { wait 1; send "\033\[B"; wait 1; send "\r" } timeout {}
+wait 6
+send -h $prompt
+wait 1
+send "\r"
+# The end is read from the loop's own state, not from the screen: Claude Code redraws a line in
+# pieces, so the words "localix-loop done" may never appear whole in the stream.
+set waited 0
+while {$waited < 7200} {
+  expect -timeout 10 eof { break } timeout {}
+  incr waited 10
+  if {[catch {exec sh -c {grep -qE '"status": *"(done|stopped|paused)"' .git/localix-loop/loops/*/state.json}}] == 0} { break }
+}
+wait 25
+send -h "/localix-loop:status"
+wait 1
+send "\r"
+expect -timeout 120 -re "Iterations|iteration" {} timeout {}
+wait 12
