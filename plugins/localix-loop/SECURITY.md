@@ -13,6 +13,6 @@ or what is protected, past both, is a security problem.
 ## Reporting a problem
 
 Report it privately, not in an issue:
-[open a security advisory](https://github.com/localixai/localix-loop/security/advisories/new).
+[open a security advisory](https://github.com/localixai/plugins/security/advisories/new).
 Say what you ran, on which version, and what the agent was able to do that the loop should have
 stopped. The latest release is the one that gets the fix.

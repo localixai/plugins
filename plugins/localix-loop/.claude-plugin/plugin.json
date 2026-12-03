@@ -17,6 +17,6 @@
   ],
   "icon": "./.claude-plugin/icon.png",
   "homepage": "https://loop.localix.ai",
-  "repository": "https://github.com/localixai/localix-loop",
+  "repository": "https://github.com/localixai/plugins",
   "types": "./types/index.d.ts"
 }

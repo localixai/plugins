@@ -1,6 +1,6 @@
 # Getting help
 
-- **A question or a bug:** [open an issue](https://github.com/localixai/tokendoctor/issues/new/choose).
+- **A question or a bug:** [open an issue](https://github.com/localixai/plugins/issues/new/choose).
   The forms ask for what is needed to answer the first time.
 - **A security problem:** privately, as [SECURITY.md](SECURITY.md) says.
 - **Anything else:** support@localix.ai.

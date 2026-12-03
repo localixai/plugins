@@ -2,7 +2,7 @@
 
 A plugin from Localix Lab that keeps the computer awake while an agent works and lets it sleep once
 the agent goes quiet. It loads in Claude Code and in any client of the Agent Plugins core. GitHub
-`localixai/awake`.
+`localixai/plugins` (folder `plugins/awake`).
 
 ## How it works
 

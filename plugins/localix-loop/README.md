@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/localix-loop/actions/workflows/ci.yml"><img src="https://github.com/localixai/localix-loop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
@@ -50,8 +50,8 @@ extends the tests instead of replacing them, so a new change can't quietly break
 ## Install
 
 ```bash
-claude plugin marketplace add localixai/localix-loop
-claude plugin install localix-loop@localix-loop
+claude plugin marketplace add localixai/plugins
+claude plugin install localix-loop@localix-lab
 ```
 
 Restart Claude Code, then in a git repository (an empty folder needs only `git init`):

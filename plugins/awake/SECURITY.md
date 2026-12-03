@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report it privately through
-[GitHub's security advisories](https://github.com/localixai/awake/security/advisories/new),
+[GitHub's security advisories](https://github.com/localixai/plugins/security/advisories/new),
 never in a public issue. Say what an attacker can do and how to reproduce it. You will get an
 answer within a week; a fix goes out as a patch release with credit to you, unless you prefer
 otherwise.

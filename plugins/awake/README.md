@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/awake/actions/workflows/ci.yml"><img src="https://github.com/localixai/awake/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-black" alt="macOS and Linux">
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
@@ -49,8 +49,8 @@ awake starts and stops the hold itself, going by what the agent does.
 In Claude Code:
 
 ```bash
-claude plugin marketplace add localixai/awake
-claude plugin install awake@awake
+claude plugin marketplace add localixai/plugins
+claude plugin install awake@localix-lab
 ```
 
 The same folder is also an [Agent Plugins](https://agent-plugins.org) package (`plugin.json` and

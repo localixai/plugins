@@ -2,13 +2,13 @@
 
 A Claude Code plugin from Localix Lab: it replays a person's past sessions to show what each change
 would have saved, applies only what they pick with a diff they approve, and puts any change back. Everything runs on their machine; the plugin
-sends nothing anywhere. GitHub `localixai/tokendoctor`, site https://tokendoctor.localix.ai.
+sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`), site https://tokendoctor.localix.ai.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `.claude-plugin/` | `plugin.json` (the plugin), `marketplace.json` (this repo is its own marketplace), the icon |
+| `.claude-plugin/` | `plugin.json` (the plugin) and the icon; the marketplace is the hub's, `../../.claude-plugin/marketplace.json` |
 | `skills/` | The slash commands: `sessions`, `optimize`, `audit`, `apply`, `dashboard` |
 | `bin/` | `tokendoctor-*` commands the skills and hooks call; each is a thin entry into `lib/` |
 | `lib/` | Everything that counts and decides: transcripts, replay, rules, the audit's docs, apply, undo |
@@ -18,9 +18,9 @@ sends nothing anywhere. GitHub `localixai/tokendoctor`, site https://tokendoctor
 | `tests/` | The hooks module's tests (`npm run test:mod`, through `claude plugin test`) |
 | `scripts/` | `check` (the entry point), its checks (`check-*.mjs`), `setup`, the pinned tools (`tools.sh`), `docs-check.mjs`, `test-mod.mjs` |
 | `config/` | Data the checks read: `layers.json`, `size-baseline.json`, `periodic-timers.json` |
-| `.githooks/` | pre-commit (`scripts/check --fast`) and pre-push (`scripts/check`), wired by `scripts/setup` |
+| `../../.githooks/` | The hub's hooks: pre-commit and pre-push run the hub's `scripts/check`, which runs this one; wired by `scripts/setup` |
 | `bench/` | The benchmark: real Claude Code on fixed tasks, scored by acceptance tests |
-| `site/` | tokendoctor.localix.ai |
+| `../../site/` | The hub's site, tokendoctor.localix.ai until plugins.localix.ai replaces it |
 | `llx/` | Not this repository: an ignored clone of another one, kept beside the work |
 
 ## Commands
@@ -67,5 +67,5 @@ checks it; "review" means nothing does yet.
 ## Releasing
 
 Bump `version` in `package.json` and `.claude-plugin/plugin.json` together (`scripts/check` fails while they differ), run `scripts/check --all`, move the changelog's
-**Unreleased** under the version, commit "release x.y.z: ...", tag `vx.y.z` and push. A person
-updates with `claude plugin marketplace update tokendoctor`.
+**Unreleased** under the version, commit "release x.y.z: ...", tag `tokendoctor-vx.y.z` and push. A person
+updates with `claude plugin marketplace update localix-lab`.

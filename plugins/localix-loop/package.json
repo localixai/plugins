@@ -17,5 +17,5 @@
     "sim": "node bench/sim/run.mjs"
   },
   "homepage": "https://loop.localix.ai",
-  "repository": "github:localixai/localix-loop"
+  "repository": "github:localixai/plugins"
 }

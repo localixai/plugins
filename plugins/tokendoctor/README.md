@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml"><img src="https://github.com/localixai/tokendoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/tokendoctor?label=version&color=black" alt="Version"></a>
+  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/plugins?filter=tokendoctor-v*&label=version&color=black" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
@@ -59,8 +59,8 @@ have saved you ([more below](#keep-the-cache-warm-through-a-break)).
 ## Install
 
 ```bash
-claude plugin marketplace add localixai/tokendoctor
-claude plugin install tokendoctor@tokendoctor
+claude plugin marketplace add localixai/plugins
+claude plugin install tokendoctor@localix-lab
 ```
 
 Restart Claude Code and run `/tokendoctor:sessions` to see what your last 30 days would have cost
@@ -160,7 +160,7 @@ and the [limits](https://tokendoctor.localix.ai/docs/limits). To work on tokendo
 
 tokendoctor is free and made by a small lab without investors. If it saves you tokens, you can [buy us a coffee](https://buymeacoffee.com/localix).
 
-- Questions and bugs: [GitHub issues](https://github.com/localixai/tokendoctor/issues).
+- Questions and bugs: [GitHub issues](https://github.com/localixai/plugins/issues).
 - A security problem: report it privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Contributing
