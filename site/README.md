@@ -2,7 +2,7 @@
 
 plugins.localix.ai: the page of Localix Lab's Claude Code plugins, a page for each of them and
 their docs, as a folder of the plugins' repository. It was made from the
-[llx-sitekit](https://github.com/rsaryev/llx-sitekit) template and keeps the template's layout, so
+llx-sitekit template and keeps the template's layout, so
 [AGENTS.md](AGENTS.md) here holds for every change in this folder. The pages AGENTS.md points to
 (`structure.md`, `writing-docs.md` and the rest) are the template's own docs, in its repository.
 
