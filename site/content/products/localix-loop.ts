@@ -14,28 +14,31 @@ const DESCRIPTION =
 const ui = (...lines: Line[]): Block => ({ ui: lines });
 const terminal = (blocks: Block[], label: string): Media => ({ kind: 'terminal', blocks, label });
 
+/** The judge on the primes task: the first card, and the plugin's card on the hub's row. */
+const JUDGE: Media = terminal(
+  [
+    ui(
+      [['dim', 'countPrimes(20_000_000), ms, lower is better · target 12']],
+      [['', '']],
+      [['dim', '#0  '], ['', 'baseline     '], ['', '368.1']],
+      [['dim', '#1  '], ['ok', 'kept         '], ['', ' 64.6']],
+      [['dim', '#2  '], ['ok', 'kept         '], ['', ' 22.2']],
+      [['dim', '#3  '], ['bad', 'rolled back  '], ['', ' 22.6  '], ['dim', 'not better than 22.2']],
+      [['dim', '#4  '], ['ok', 'kept         '], ['', ' 11.0']],
+      [['', '']],
+      [['hi', 'localix-loop done: '], ['', 'the target is reached. Score 368.1 → 11.']],
+    ),
+  ],
+  'A loop on countPrimes: 368 ms at the start, kept at 64.6 and 22.2, a turn at 22.6 rolled back as no better, then 11 ms and done',
+);
+
 const CARDS: Card[] = [
   {
     tag: 'Judge',
     title: 'The loop runs the scorekeeper',
     text: 'Claude ends its turn; a Stop hook with no model in it runs your scorekeeper, keeps the change only if it beats the best so far, and rolls it back otherwise. Done is when the score says so.',
     links: [{ href: `${DOCS}/how-it-works`, label: 'How it works' }],
-    media: terminal(
-      [
-        ui(
-          [['dim', 'countPrimes(20_000_000), ms, lower is better · target 12']],
-          [['', '']],
-          [['dim', '#0  '], ['', 'baseline     '], ['', '368.1']],
-          [['dim', '#1  '], ['ok', 'kept         '], ['', ' 64.6']],
-          [['dim', '#2  '], ['ok', 'kept         '], ['', ' 22.2']],
-          [['dim', '#3  '], ['bad', 'rolled back  '], ['', ' 22.6  '], ['dim', 'not better than 22.2']],
-          [['dim', '#4  '], ['ok', 'kept         '], ['', ' 11.0']],
-          [['', '']],
-          [['hi', 'localix-loop done: '], ['', 'the target is reached. Score 368.1 → 11.']],
-        ),
-      ],
-      'A loop on countPrimes: 368 ms at the start, kept at 64.6 and 22.2, a turn at 22.6 rolled back as no better, then 11 ms and done',
-    ),
+    media: JUDGE,
   },
   {
     tag: 'Guard',
@@ -165,7 +168,7 @@ const product: ProductPage = {
     height: 1260,
     alt: 'localix-loop in a terminal: each iteration scored by the loop itself, kept when it beats the best, rolled back when it does not',
   },
-  shot: { film: '/films/localix-loop.cast', label: FILM },
+  shot: JUDGE,
   landing,
   jsonLd: {
     '@type': 'SoftwareApplication',

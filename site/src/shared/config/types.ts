@@ -103,6 +103,8 @@ export type LandingContent = {
     under: string;
     /** A recorded terminal session (asciinema v3) under public/, and what it shows, in words. */
     film?: { src: string; label: string };
+    /** What shows it when there is no recording: a drawn terminal or a picture. */
+    media?: Media;
   };
   /** The cards, one sliding over another under their heading. `aside` is the short line at the
    *  heading's right. */
@@ -138,8 +140,8 @@ export type ProductPage = {
   install: SiteConfig['install'];
   /** Its link preview's card; the site's when it has none. */
   image?: SiteConfig['image'];
-  /** What its card shows: a recorded terminal session under public/, or a still. */
-  shot: { film: string; label: string } | { src: string; alt: string; width: number; height: number };
+  /** What its card shows: what it printed, drawn (light enough for a row that moves), or a still. */
+  shot: Media;
   landing: LandingContent;
   /** schema.org data for its page. */
   jsonLd?: Record<string, unknown>;

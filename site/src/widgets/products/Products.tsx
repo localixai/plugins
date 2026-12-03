@@ -1,20 +1,17 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Film } from '@/features/film';
+import { type CSSProperties, useEffect, useRef } from 'react';
+import { MediaView } from '@/features/media';
 import { PRODUCTS, type ProductPage, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action, ChevronRight, SectionHead } from '@/shared/ui';
 import './Products.css';
 
-/** The products as a row that runs sideways, each a card: a recording or a still of it, what it
- *  is, and the way to its own page, where it is installed and documented. The row runs to the
- *  window's edges, its first card on the page's column: a wide window holds three, a phone one
- *  with the next showing at its edge. Scrolling the page down holds the heading and the row in the
- *  window and moves the row along to its last card, then the page goes on; the section is as much
- *  taller as the row is longer, so a step of the wheel or a finger moves both alike. The row is
- *  swiped sideways too, and then the page follows it, so both ways lead to the same place and the
- *  page's scroll stays the one place the row is at. Where holding cannot be (motion reduced, a
- *  window too short to hold the row, a row that fits) the row is only swiped. The way on sits at
- *  the card's foot, so the cards' actions stand on one line. */
+/** The products as a row of cards, each with what it printed or a still, what it is, and the way
+ *  to its own page. With a mouse or a trackpad the section is as much taller as the row is longer:
+ *  scrolling the page holds the heading and the row in the window and slides the row along to its
+ *  last card, then the page goes on. The page's scroll is the one place the row is at: a sideways
+ *  swipe of a trackpad scrolls the page, which moves the row, so the two never pull against each
+ *  other. With a finger, a reduced motion or a window too short to hold it, the row is swiped on
+ *  its own and snaps to its cards. */
 export function Products() {
   const products = usePage().landing.products;
   if (!products) return null;
@@ -23,73 +20,96 @@ export function Products() {
 
 type RowProps = { title: string; aside?: string | undefined; items: ProductPage[] };
 
+/** Where the browser moves the row itself, from the page's scroll, off the main thread. */
+const TIMELINE = typeof CSS !== 'undefined' && CSS.supports('animation-timeline', 'scroll()');
+
 function Row({ title, aside, items }: RowProps) {
   const pin = useRef<HTMLDivElement>(null);
   const stick = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  // Which way there is more to see, for the row's fading edges; none before the script runs.
-  const [more, setMore] = useState({ back: false, on: false });
+  const track = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const [outer, inner, el] = [pin.current, stick.current, row.current];
-    if (!outer || !inner || !el) return;
+    const [outer, inner, el, line] = [pin.current, stick.current, row.current, track.current];
+    if (!outer || !inner || !el || !line) return;
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     let travel = 0;
-    let top = 0;
+    let start = 0;
     let pinned = false;
     let frame = 0;
-    // Where the row's own swipe last put the page: a page scroll that lands there is that swipe,
-    // and is not written back over the row while its own scroll is still gliding on.
-    let swiped = Number.NaN;
+    let edges = '';
 
-    // How far the page has passed the held part's start; the row is at that, within its length.
-    const passed = () => top - outer.getBoundingClientRect().top;
-    const along = () => Math.min(travel, Math.max(0, passed()));
-    // The page's scroll, through the held part's height, is the row's scroll along it.
+    // The row's fading edges, written only when they change: where there is more to see.
+    const fade = (back: boolean, on: boolean) => {
+      const now = `${back ? 'b' : ''}${on ? 'o' : ''}`;
+      if (now === edges) return;
+      edges = now;
+      el.toggleAttribute('data-back', back);
+      el.toggleAttribute('data-on', on);
+    };
+    // Held: how far along the page's scroll has moved the row, 0 to 1.
+    const along = () => Math.min(1, Math.max(0, (scrollY - start) / travel));
     const follow = () => {
       frame = 0;
-      if (!pinned || Math.abs(scrollY - swiped) <= 1) return;
+      if (!pinned) return;
       const at = along();
-      if (Math.abs(el.scrollLeft - at) > 1) el.scrollLeft = at;
+      if (!TIMELINE) line.style.transform = `translate3d(${-at * travel}px, 0, 0)`;
+      fade(at > 0.002, at < 0.998);
     };
-    const measure = () => {
-      const end = el.scrollWidth - el.clientWidth;
-      setMore({ back: el.scrollLeft > 1, on: el.scrollLeft < end - 1 });
-      // A swipe along the row moves the page to where its scroll puts the row there, so the row
-      // stays where it was swiped to; the move `follow` makes lands where the page already is.
-      if (pinned && Math.abs(el.scrollLeft - along()) > 1) {
-        swiped = scrollY + el.scrollLeft - passed();
-        scrollTo({ top: swiped, behavior: 'instant' });
-      }
+    const swiped = () => {
+      if (!pinned) fade(el.scrollLeft > 1, el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
     };
     const layout = () => {
-      travel = el.scrollWidth - el.clientWidth;
+      const style = getComputedStyle(el);
+      const room = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      travel = line.offsetWidth + room - el.clientWidth;
       const held = inner.offsetHeight;
-      pinned = travel > 1 && held <= innerHeight && !still.matches;
+      pinned = fine.matches && !still.matches && travel > 1 && held <= innerHeight;
       // Held in the middle of the window, or at its top when it nearly fills it.
-      top = pinned ? Math.max(0, (innerHeight - held) / 2) : 0;
+      const top = pinned ? Math.max(0, (innerHeight - held) / 2) : 0;
       outer.toggleAttribute('data-pinned', pinned);
       outer.style.height = pinned ? `${held + travel}px` : '';
       inner.style.top = pinned ? `${top}px` : '';
-      follow();
-      measure();
+      start = outer.getBoundingClientRect().top + scrollY - top;
+      // The page's scroll over which the row slides, for the browser's own timeline.
+      outer.style.setProperty('--along-start', `${start}px`);
+      outer.style.setProperty('--along-end', `${start + travel}px`);
+      outer.style.setProperty('--travel', `${travel}px`);
+      if (!pinned) line.style.transform = '';
+      if (pinned) follow();
+      else swiped();
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(follow);
+      if (pinned && !frame) frame = requestAnimationFrame(follow);
+    };
+    // A sideways swipe of a trackpad (or a shifted wheel) over the held row scrolls the page.
+    const onWheel = (event: WheelEvent) => {
+      if (!pinned) return;
+      const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+      if (Math.abs(sideways) <= Math.abs(event.shiftKey ? event.deltaX : event.deltaY)) return;
+      event.preventDefault();
+      scrollBy({ top: sideways, behavior: 'instant' });
     };
 
     layout();
-    el.addEventListener('scroll', measure, { passive: true });
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', layout);
+    el.addEventListener('scroll', swiped, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    fine.addEventListener('change', layout);
     still.addEventListener('change', layout);
+    // What is above the row can change its height (fonts, pictures): its start moves with it.
     const sized = new ResizeObserver(layout);
-    sized.observe(el);
+    sized.observe(document.body);
+    sized.observe(line);
     return () => {
       cancelAnimationFrame(frame);
-      el.removeEventListener('scroll', measure);
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', layout);
+      el.removeEventListener('scroll', swiped);
+      el.removeEventListener('wheel', onWheel);
+      fine.removeEventListener('change', layout);
       still.removeEventListener('change', layout);
       sized.disconnect();
     };
@@ -102,10 +122,12 @@ function Row({ title, aside, items }: RowProps) {
           <div className="wrap">
             <SectionHead id="products-title" title={title} aside={aside && <p className="label">{aside}</p>} />
           </div>
-          <div ref={row} className="products-row" data-back={more.back || undefined} data-on={more.on || undefined}>
-            {items.map((product, at) => (
-              <ProductCard key={product.id} product={product} at={at} />
-            ))}
+          <div ref={row} className="products-row">
+            <div ref={track} className="products-track">
+              {items.map((product, at) => (
+                <ProductCard key={product.id} product={product} at={at} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -113,22 +135,14 @@ function Row({ title, aside, items }: RowProps) {
   );
 }
 
-/** One product's card. `at` is its place in the row, so the cards come in one after another. A
- *  still leads to the product's page too; it is left out of the keyboard's stops, the action being
- *  the one. */
+/** One product's card. `at` is its place in the row, so the cards come in one after another. */
 export function ProductCard({ product, at = 0 }: { product: ProductPage; at?: number }) {
   const { id, name, kind, line, description, text, shot, route } = product;
   return (
     <article id={id} className="product reveal" style={{ '--stagger': `${at * 80}ms` } as CSSProperties} aria-labelledby={`${id}-name`}>
-      {'film' in shot ? (
-        <div className="product-shot product-film">
-          <Film src={shot.film} label={shot.label} />
-        </div>
-      ) : (
-        <a className="product-shot" href={route} tabIndex={-1} aria-hidden="true">
-          <img src={shot.src} alt="" width={shot.width} height={shot.height} loading={at === 0 ? 'eager' : 'lazy'} decoding="async" />
-        </a>
-      )}
+      <div className="product-shot" data-kind={shot.kind}>
+        <MediaView media={shot} title={name} link={false} />
+      </div>
       <div className="product-body">
         <div className="product-meta">
           <p className="label">{kind}</p>

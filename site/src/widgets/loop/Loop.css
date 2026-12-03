@@ -66,19 +66,6 @@
   min-width: 0;
 }
 /* A picture or a clip: whole, at the card's width, in the terminal's frame. */
-.loop-shot {
-  display: block;
-  overflow: hidden;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.loop-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .loop-card-plain .loop-text h3 + p {
   max-width: 44em;
 }

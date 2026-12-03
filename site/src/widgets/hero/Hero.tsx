@@ -1,4 +1,4 @@
-import { Film } from '@/features/film';
+import { Film, MediaView } from '@/features/media';
 import { InstallCommand } from '@/features/install-command';
 import { SITE, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
@@ -9,9 +9,9 @@ import './Hero.css';
  *  no run to show, the words alone, and what follows comes up under them. */
 export function Hero() {
   const { landing, product } = usePage();
-  const { title, lede, links, under, film } = landing.hero;
+  const { title, lede, links, under, film, media } = landing.hero;
   return (
-    <section className="hero wrap" data-solo={film ? undefined : true}>
+    <section className="hero wrap" data-solo={film || media ? undefined : true}>
       <div className="hero-copy">
         <h1>
           {title.before && <>{title.before} </>}
@@ -39,10 +39,16 @@ export function Hero() {
         )}
         <p className="hero-under">{rich(under)}</p>
       </div>
-      {film && (
+      {film ? (
         <figure className="hero-demo">
           <Film src={film.src} label={film.label} />
         </figure>
+      ) : (
+        media && (
+          <figure className="hero-demo hero-media">
+            <MediaView media={media} title={title.rest} />
+          </figure>
+        )
       )}
     </section>
   );

@@ -19,26 +19,48 @@ const shell = (text: string): Block => ({ lang: 'shell', text });
 const ui = (...lines: Line[]): Block => ({ ui: lines });
 const terminal = (blocks: Block[], label: string): Media => ({ kind: 'terminal', blocks, label });
 
+/** The replay of the author's last 45 days: the first card, and the plugin's card on the hub's row. */
+const REPLAY: Media = terminal(
+  [
+    shell('$ tokendoctor-replay --days 45'),
+    ui(
+      [['hi', '334 sessions'], ['', ' in the last 45 days. Had Claude Code compacted at a smaller window:']],
+      [['', '   200K   '], ['ok', '15.5%'], ['', ' of all cost saved  '], ['dim', '(111 sessions affected, 861 compactions more)']],
+      [['', '   300K   '], ['ok', '14.7%'], ['', ' of all cost saved  '], ['dim', '(88 sessions affected, 364 compactions more)']],
+      [['', '   400K   '], ['ok', '11.1%'], ['', ' of all cost saved  '], ['dim', '(69 sessions affected, 175 compactions more)']],
+      [['', '   600K   '], ['ok', '7.3%'], ['', '  of all cost saved  '], ['dim', '(41 sessions affected, 61 compactions more)']],
+      [['dim', 'An estimate: it cannot see the work a model does again after a summary.']],
+    ),
+  ],
+  'The replay of the author’s last 45 days: 334 sessions; compacting at 200K would have saved 15.5% of all cost, at 400K 11.1%',
+);
+
+/** The same replay for the hub's card, its lines cut to the card's width: the counts in brackets
+ *  are left out and the first line is broken in two. */
+const REPLAY_SHORT: Media = terminal(
+  [
+    shell('$ tokendoctor-replay --days 45'),
+    ui(
+      [['hi', '334 sessions'], ['', ' in the last 45 days.']],
+      [['', 'Had Claude Code compacted at a smaller window:']],
+      [['', '   200K   '], ['ok', '15.5%'], ['', ' of all cost saved']],
+      [['', '   300K   '], ['ok', '14.7%'], ['', ' of all cost saved']],
+      [['', '   400K   '], ['ok', '11.1%'], ['', ' of all cost saved']],
+      [['', '   600K   '], ['ok', '7.3%'], ['', '  of all cost saved']],
+      [['dim', 'An estimate: it cannot see the work a model does']],
+      [['dim', 'again after a summary.']],
+    ),
+  ],
+  'The replay of the author’s last 45 days: 334 sessions; compacting at 200K would have saved 15.5% of all cost, at 400K 11.1%',
+);
+
 const CARDS: Card[] = [
   {
     tag: 'See',
     title: 'Your number first',
     text: 'Replays your own sessions at smaller windows, before anything changes: `/tokendoctor:sessions`.',
     links: [{ href: `${DOCS}/sessions`, label: 'Your sessions' }],
-    media: terminal(
-      [
-        shell('$ tokendoctor-replay --days 45'),
-        ui(
-          [['hi', '334 sessions'], ['', ' in the last 45 days. Had Claude Code compacted at a smaller window:']],
-          [['', '   200K   '], ['ok', '15.5%'], ['', ' of all cost saved  '], ['dim', '(111 sessions affected, 861 compactions more)']],
-          [['', '   300K   '], ['ok', '14.7%'], ['', ' of all cost saved  '], ['dim', '(88 sessions affected, 364 compactions more)']],
-          [['', '   400K   '], ['ok', '11.1%'], ['', ' of all cost saved  '], ['dim', '(69 sessions affected, 175 compactions more)']],
-          [['', '   600K   '], ['ok', '7.3%'], ['', '  of all cost saved  '], ['dim', '(41 sessions affected, 61 compactions more)']],
-          [['dim', 'An estimate: it cannot see the work a model does again after a summary.']],
-        ),
-      ],
-      'The replay of the author’s last 45 days: 334 sessions; compacting at 200K would have saved 15.5% of all cost, at 400K 11.1%',
-    ),
+    media: REPLAY,
   },
   {
     tag: 'Look',
@@ -222,7 +244,7 @@ const product: ProductPage = {
     height: 1260,
     alt: 'tokendoctor auditing a Claude Code setup in a terminal: two errors, a warning and two notes, then a dry-run fix',
   },
-  shot: { film: '/films/tokendoctor.cast', label: FILM },
+  shot: REPLAY_SHORT,
   landing,
   jsonLd: {
     '@type': 'SoftwareApplication',

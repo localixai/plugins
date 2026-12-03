@@ -1,20 +1,24 @@
 import { useEffect, useRef } from 'react';
-import { Film } from '@/features/film';
+import { Film } from './Film';
 import type { Media } from '@/shared/config';
 import { Panel } from '@/shared/ui';
+import './Media.css';
 
-/** What a card shows beside its words: a drawn terminal, a picture, a clip or a recording.
- *  `title` is the card's, for a terminal that names nothing itself. */
-export function CardMedia({ media, title }: { media: Media; title: string }) {
+/** What shows a claim: a drawn terminal, a picture, a clip or a recording, in a card, a product's
+ *  card or the hero. `title` is what it belongs to, for a terminal that names nothing itself; `link`
+ *  false keeps a picture from being a link to itself, where a card around it links elsewhere. */
+export function MediaView({ media, title, link = true }: { media: Media; title: string; link?: boolean }) {
   switch (media.kind) {
     case 'terminal':
       return <Panel blocks={media.blocks} label={media.label ?? `${title}: what the terminal shows`} />;
     case 'image':
-      return (
-        // The picture itself is the link to it whole: a screenshot is read at its own size.
-        <a className="loop-shot" href={media.src} aria-label={`${media.alt} (open the picture)`}>
+      // The picture itself is the link to it whole: a screenshot is read at its own size.
+      return link ? (
+        <a className="media-shot" href={media.src} aria-label={`${media.alt} (open the picture)`}>
           <img src={media.src} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
         </a>
+      ) : (
+        <img className="media-shot" src={media.src} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
       );
     case 'video':
       return <Clip media={media} />;
@@ -43,7 +47,7 @@ function Clip({ media }: { media: Extract<Media, { kind: 'video' }> }) {
   return (
     <video
       ref={video}
-      className="loop-shot"
+      className="media-shot"
       src={media.src}
       poster={media.poster}
       width={media.width}

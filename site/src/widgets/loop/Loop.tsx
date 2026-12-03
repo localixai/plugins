@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useRef } from 'react';
 import { type Card, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { SectionHead } from '@/shared/ui';
-import { CardMedia } from './CardMedia';
+import { MediaView } from '@/features/media';
 import './Loop.css';
 
 /** The cards one after another, each held under the bar while the next slides over it; a
@@ -74,7 +74,7 @@ export function LoopCard({ card, index = 0 }: { card: Card; index?: number }) {
       </div>
       {card.media && (
         <div className="loop-media">
-          <CardMedia media={card.media} title={card.title} />
+          <MediaView media={card.media} title={card.title} />
         </div>
       )}
     </article>

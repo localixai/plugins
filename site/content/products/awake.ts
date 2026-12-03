@@ -1,4 +1,4 @@
-import type { Card, LandingContent, ProductPage } from '@/shared/config';
+import type { Card, LandingContent, Media, ProductPage } from '@/shared/config';
 
 // awake's page, /awake: its card on the hub's row and its landing. The pictures are Claude Code's
 // status line with awake installed, from the plugin's own README (plugins/awake/assets).
@@ -12,6 +12,20 @@ const WAITING = {
   width: 1652,
   height: 634,
 } as const;
+
+/** What awake and macOS printed on the author's Mac a moment after a hook marked work
+ *  (2026-12-03): the keeper, and the caffeinate it holds the computer with until it exits. The hero
+ *  of awake's page and its card on the hub's row. */
+const STATUS: Media = {
+  kind: 'terminal',
+  label: 'In a terminal: awake status says the computer is held by keeper 18952 for 898 more seconds; pgrep shows caffeinate -dims waiting on that keeper',
+  blocks: [
+    { lang: 'shell', text: '$ awake status' },
+    { ui: [[['ok', 'Awake:'], ['', ' held by keeper '], ['hi', '18952'], ['', ', 898s after the last activity.']]] },
+    { lang: 'shell', text: '$ pgrep -fl "caffeinate -dims"' },
+    { ui: [[['dim', '19052 '], ['', 'caffeinate -dims -w '], ['hi', '18952']]] },
+  ],
+};
 
 const CARDS: Card[] = [
   {
@@ -70,6 +84,7 @@ const landing: LandingContent = {
       { label: 'How to use', href: `${DOCS}/getting-started` },
     ],
     under: 'No more `caffeinate` in a spare terminal that you forget to stop.',
+    media: STATUS,
   },
   loop: { title: 'How it works', aside: 'Hold, wait, one process, status', cards: CARDS },
   docs: { title: 'Documentation' },
@@ -104,7 +119,7 @@ const product: ProductPage = {
     height: 640,
     alt: 'awake: the status line under Claude Code’s prompt while the computer is held awake',
   },
-  shot: WAITING,
+  shot: STATUS,
   landing,
   jsonLd: {
     '@type': 'SoftwareApplication',

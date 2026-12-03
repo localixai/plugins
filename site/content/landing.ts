@@ -7,6 +7,23 @@ const landing: LandingContent = {
     title: { before: 'Plugins for', chip: 'Claude Code', rest: 'from Localix Lab' },
     lede: 'Spend less on the same work, keep the computer awake while the agent runs, and call a change done only when it is checked. Add the marketplace once, then install the plugins you want.',
     under: 'Then `claude plugin install <name>@localix-lab`. Free and MIT-licensed.',
+    // What Claude Code 2.1.334 printed, adding the marketplace and installing the three from it in
+    // a fresh configuration (2026-12-03). Left out: the cache line before the first, each install's
+    // "Installing plugin" prefix, and tokendoctor's note that its three settings are not set yet.
+    media: {
+      kind: 'terminal',
+      label: 'In a terminal: the localix-lab marketplace added from localixai/plugins, then tokendoctor, awake and localix-loop installed from it',
+      blocks: [
+        { lang: 'shell', text: '$ claude plugin marketplace add localixai/plugins' },
+        { ui: [[['ok', '✔'], ['', ' Successfully added marketplace: '], ['hi', 'localix-lab'], ['dim', ' (declared in user settings)']]] },
+        { lang: 'shell', text: '$ claude plugin install tokendoctor@localix-lab' },
+        { ui: [[['ok', '✔'], ['', ' Successfully installed plugin: '], ['hi', 'tokendoctor@localix-lab'], ['dim', ' (scope: user)']]] },
+        { lang: 'shell', text: '$ claude plugin install awake@localix-lab' },
+        { ui: [[['ok', '✔'], ['', ' Successfully installed plugin: '], ['hi', 'awake@localix-lab'], ['dim', ' (scope: user)']]] },
+        { lang: 'shell', text: '$ claude plugin install localix-loop@localix-lab' },
+        { ui: [[['ok', '✔'], ['', ' Successfully installed plugin: '], ['hi', 'localix-loop@localix-lab'], ['dim', ' (scope: user)']]] },
+      ],
+    },
   },
   products: { title: 'The plugins', aside: 'Each one on its own page' },
   closing: {

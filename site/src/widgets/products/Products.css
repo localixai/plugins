@@ -1,10 +1,9 @@
 /* The products as a row of black cards on the page's lighter ground, as the landing's other cards
-   are: the still on top in the terminal's frame, the words, then the way to the product's site.
-   The row scrolls sideways and runs to the window's edges; its first card stands on the page's
-   column (`--inset`, the room `.wrap` leaves at each side), and a card snaps to it. A phone
-   holds one card with the next at its edge, a tablet one and most of the next, a laptop two and a
-   part of the third: a few plugins still make a row that runs on, and a recording reads. The
-   section is a container, so its widths leave a scrollbar out. */
+   are: what it printed or a still on top, the words, then the way to the product's page. The row
+   runs to the window's edges; its first card stands on the page's column (`--inset`, the room
+   `.wrap` leaves at each side). A phone holds one card with the next at its edge, a tablet one and
+   most of the next, a laptop two and part of the third. The section is a container, so its widths
+   leave a scrollbar out. */
 .products {
   --gap: clamp(1rem, 2vw, 1.5rem);
   --inset: max(var(--gutter), (100cqw - 96rem) / 2);
@@ -13,18 +12,8 @@
   padding-block: clamp(1rem, 3vw, 2rem) 0;
   scroll-margin-top: var(--bar);
 }
-/* Held while the page moves the row along: the section is made taller by the row's length, and
-   the heading with the row stays in the window meanwhile. The row then follows the page, and a
-   swipe of its own moves the page with it, so it does not snap. */
-.products-pin[data-pinned] > .products-stick {
-  position: sticky;
-}
-.products-pin[data-pinned] .products-row {
-  scroll-snap-type: none;
-}
+/* Swiped on its own (a finger, reduced motion, a short window): the row scrolls and snaps. */
 .products-row {
-  display: flex;
-  gap: var(--gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -52,74 +41,55 @@
 .products-row[data-on] {
   --fade-on: var(--inset);
 }
-.products-row > .product {
+.products-track {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+}
+/* Held while the page moves the row along: the section is taller by the row's length, the heading
+   and the row stay in the window, and the track slides by the page's scroll. Nothing scrolls the
+   row itself then, so the page's scroll is the one place it is at. */
+.products-pin[data-pinned] > .products-stick {
+  position: sticky;
+}
+.products-pin[data-pinned] .products-row {
+  overflow-x: clip;
+  scroll-snap-type: none;
+}
+.products-pin[data-pinned] .products-track {
+  will-change: transform;
+}
+/* Where the browser can, it slides the track from the page's scroll itself, off the main thread,
+   in step with the page; elsewhere the script writes the same transform. */
+@supports (animation-timeline: scroll()) {
+  .products-pin[data-pinned] .products-track {
+    animation: products-along linear both;
+    animation-timeline: scroll(root block);
+    animation-range: var(--along-start) var(--along-end);
+  }
+}
+@keyframes products-along {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-1 * var(--travel)), 0, 0);
+  }
+}
+.products-track > .product {
   flex: 0 0 auto;
   width: min(calc(var(--column) - 2.5rem), 26rem);
   scroll-snap-align: start;
 }
 @media (min-width: 40rem) {
-  .products-row > .product {
+  .products-track > .product {
     width: calc((var(--column) - var(--gap)) * 0.72);
   }
 }
 @media (min-width: 64rem) {
-  .products-row > .product {
+  .products-track > .product {
     width: calc((var(--column) - var(--gap)) * 0.46);
   }
-}
-.product {
-  flex: 0 0 auto;
-  width: min(calc(var(--column) - 2.5rem), 26rem);
-  scroll-snap-align: start;
-}
-@media (min-width: 40rem) {
-  .products-row > .product {
-    width: calc((var(--column) - var(--gap)) * 0.72);
-  }
-}
-@media (min-width: 64rem) {
-  .products-row > .product {
-    width: calc((var(--column) - var(--gap)) * 0.46);
-  }
-}
-/* The arrows by the heading: hairline circles, as the actions' pills are; a finger swipes. */
-.products-arrows {
-  display: none;
-  gap: 0.5rem;
-}
-@media (hover: hover) and (pointer: fine) {
-  .products-arrows {
-    display: flex;
-  }
-}
-.products-arrows button {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: none;
-  color: var(--white);
-  cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    border-color 160ms ease,
-    opacity 160ms ease;
-}
-.products-arrows button:hover:not(:disabled) {
-  border-color: var(--white);
-}
-.products-arrows button:active:not(:disabled) {
-  transform: scale(0.94);
-}
-.products-arrows button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.products-arrows svg {
-  width: 1.1rem;
-  height: 1.1rem;
 }
 .product {
   display: flex;
@@ -130,30 +100,30 @@
   background: var(--card);
   scroll-margin-top: calc(var(--bar) + 1rem);
 }
+/* What the card shows, in one frame for every kind, so the cards' words start on one line: a drawn
+   terminal fills it from its top, a still stands whole in it, so its type reads at the panels'. */
 .product-shot {
-  display: block;
+  position: relative;
   margin: clamp(0.75rem, 1.6vw, 1rem) clamp(0.75rem, 1.6vw, 1rem) 0;
   overflow: hidden;
+  aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
   border-radius: 10px;
-}
-/* A recording keeps the stills' shape, so the three cards' words start on one line. */
-.product-film {
-  aspect-ratio: 16 / 10;
   background: var(--panel);
 }
-.product-shot img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top left;
-  transition: transform 600ms var(--ease-out);
+.product-shot .panel {
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  font-size: clamp(0.66rem, 0.6rem + 0.2vw, 0.78rem);
 }
-@media (hover: hover) and (pointer: fine) {
-  .product-shot:hover img {
-    transform: scale(1.02);
-  }
+.product-shot .media-shot {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  object-fit: contain;
+  object-position: center;
 }
 .product-body {
   display: flex;
@@ -170,11 +140,6 @@
 }
 .product-meta .label {
   color: var(--muted);
-}
-/* A product's stage, when it is not simply a product: its name in the label's own type, on the
-   right, with nothing around it. */
-.product-stage {
-  color: var(--soft);
 }
 .product h3 {
   margin: 0.7rem 0 0;
