@@ -8,7 +8,7 @@
 <h1 align="center">Localix Lab plugins</h1>
 
 <p align="center">
-  <strong>Exploring what's next, and making it.</strong>
+  <strong>Claude Code plugins in one marketplace</strong>
 </p>
 
 <p align="center">
@@ -26,6 +26,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#the-plugins">The plugins</a> ·
   <a href="#updating">Updating</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://localix.ai">localix.ai</a>
 </p>
 
