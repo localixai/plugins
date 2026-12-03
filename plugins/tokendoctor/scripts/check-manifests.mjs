@@ -9,7 +9,7 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const found = []
 const pkg = read('package.json')
 const plugin = read('.claude-plugin/plugin.json')
-const market = read('.claude-plugin/marketplace.json')
+const market = read('../../.claude-plugin/marketplace.json')
 const listed = market.plugins?.find((p) => p.name === plugin.name)
 
 if (pkg.version !== plugin.version) found.push(`package.json is ${pkg.version}, plugin.json ${plugin.version}`)

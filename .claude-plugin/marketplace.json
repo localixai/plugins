@@ -1,13 +1,13 @@
 {
-  "name": "tokendoctor",
+  "name": "localix-lab",
   "owner": {
-    "name": "rsaryev"
+    "name": "Localix Lab"
   },
-  "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
+  "description": "Localix Lab's plugins for Claude Code, in one marketplace.",
   "plugins": [
     {
       "name": "tokendoctor",
-      "source": "./",
+      "source": "./plugins/tokendoctor",
       "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick."
     }
   ]

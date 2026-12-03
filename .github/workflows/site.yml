@@ -11,7 +11,7 @@ on:
     paths:
       - 'site/**'
       # The landing's releases are read from it (site/CHANGELOG.md links to it).
-      - 'CHANGELOG.md'
+      - 'plugins/tokendoctor/CHANGELOG.md'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

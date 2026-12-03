@@ -1,81 +1,54 @@
 #!/usr/bin/env bash
-# tokendoctor's one check entry point (LS-GATE-1): the same command by hand, in the git hooks and in
-# CI. Each check is a name; a failing one is named at the end with how to rerun it alone.
+# The hub's one check entry point (LS-GATE-1): the same command by hand, in the git hooks and in CI.
+# It checks the marketplace, then each plugin the marketplace lists, by that plugin's own checks.
 #
-#   scripts/check            the default, for "done": the static checks, then the Node tests
-#   scripts/check --fast     the static checks only, seconds (LS-GATE-2): the pre-commit hook
-#   scripts/check --all      the default, then Claude Code's docs (network): before a release
-#   scripts/check --claude   starts `claude`: validate and the hooks module's tests; ask first
-#   scripts/check --only NAME[,NAME]   one or more checks by name; --list prints them
+#   scripts/check                  the default, for "done": every plugin's static checks and tests
+#   scripts/check --fast           the static checks only, seconds (LS-GATE-2): the pre-commit hook
+#   scripts/check --all            the default, plus what a plugin checks before a release
+#   scripts/check [mode] NAME…     only these plugins (the marketplace is always checked)
 #
-# The shell linter and gitleaks are pinned (scripts/tools.sh) and fetched once into a cache, checked by
-# SHA-256, so the hooks, a laptop and CI's runners run the same versions.
+# A plugin with its own scripts/check gets the same mode; any other runs `npm test` (not with
+# --fast) and has its shell entry points parsed. A failing plugin is named at the end.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-. scripts/tools.sh
 
-FAST="files layers timers manifests shell secrets"
-mode=default
-only=
+mode=
+names=
 while [ $# -gt 0 ]; do
   case $1 in
-    --fast) mode=fast ;;
-    --all) mode=all ;;
-    --claude) mode=claude ;;
-    --only) only=${2:-}; shift ;;
-    --list) echo "$FAST tests docs validate mod"; exit 0 ;;
-    -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "check: unknown option $1 (--help)" >&2; exit 2 ;;
+    --fast | --all) mode=$1 ;;
+    -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "check: unknown option $1 (--help)" >&2; exit 2 ;;
+    *) names="$names $1" ;;
   esac
   shift
 done
 
-case $mode in
-  fast) plan=$FAST ;;
-  default) plan="$FAST tests" ;;
-  all) plan="$FAST tests docs" ;;
-  claude) plan="validate mod" ;;
-esac
-[ -n "$only" ] && plan=$(echo "$only" | tr ',' ' ')
+echo "== marketplace"
+node scripts/check-marketplace.mjs || exit 1
+[ -n "$names" ] || names=$(node -e "for (const p of require('./.claude-plugin/marketplace.json').plugins) console.log(p.name)")
 
-run() {
-  case $1 in
-    files) node scripts/check-files.mjs ;;
-    layers) node scripts/check-layers.mjs ;;
-    timers) node scripts/check-timers.mjs ;;
-    # The manifests parse and name one version.
-    manifests) node scripts/check-manifests.mjs ;;
-    shell)
-      bin=$(tool shellcheck) || return 1
-      "$bin" -x scripts/check scripts/setup scripts/tools.sh templates/statusline.sh .githooks/* ;;
-    # Keys and tokens by gitleaks' own rules: every commit (a shallow clone has fewer), what is
-    # staged, and the working tree's changes. A known fake goes in .gitleaksignore by fingerprint.
-    secrets)
-      bin=$(tool gitleaks) || return 1
-      for scan in "" --staged --pre-commit; do
-        # shellcheck disable=SC2086 # an empty scan is no argument
-        "$bin" git $scan --no-banner --no-color --redact --log-level warn . || return 1
-      done ;;
-    tests)
-      out=$(node --test test/*.test.mjs 2>&1)
-      status=$?
-      # Every test's line on a failure, the totals on a pass.
-      if [ $status -ne 0 ]; then printf '%s\n' "$out" | grep -v '^✔'; else printf '%s\n' "$out" | tail -n 8; fi
-      return $status ;;
-    docs) node scripts/docs-check.mjs ;;
-    validate) claude plugin validate . --strict ;;
-    mod) node scripts/test-mod.mjs ;;
-    *) echo "check: no check named $1 (--list)" >&2; return 2 ;;
-  esac
+plugin() {
+  local dir="plugins/$1"
+  [ -d "$dir" ] || { echo "check: no plugin folder $dir" >&2; return 2; }
+  if [ -x "$dir/scripts/check" ]; then
+    # shellcheck disable=SC2086 # an empty mode is no argument
+    "$dir/scripts/check" $mode
+    return
+  fi
+  for sh in "$dir"/bin/*; do
+    [ -f "$sh" ] && head -n 1 "$sh" | grep -q '^#!.*sh' && { sh -n "$sh" || return 1; }
+  done
+  [ "$mode" = --fast ] && return 0
+  (cd "$dir" && npm test --silent)
 }
 
 failed=
-for name in $plan; do
+for name in $names; do
   echo "== $name"
-  run "$name" || failed="${failed:+$failed,}$name"
+  plugin "$name" || failed="${failed:+$failed }$name"
 done
 if [ -n "$failed" ]; then
-  echo "check: failed: $failed (rerun: scripts/check --only $failed)" >&2
+  echo "check: failed: $failed (rerun: scripts/check ${mode:+$mode }$failed)" >&2
   exit 1
 fi
-echo "check: ok ($plan)"

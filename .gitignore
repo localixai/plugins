@@ -7,6 +7,6 @@ node_modules/
 llx/
 # What a benchmark run leaves besides run.json and summary.md (transcripts, events, the code it
 # wrote) stays on this machine: Claude Code writes paths and account details into it.
-bench/results/*/*/
-bench/tasks/week/.mutants*
+plugins/tokendoctor/bench/results/*/*/
+plugins/tokendoctor/bench/tasks/week/.mutants*
 .preview/

@@ -1,1 +1,1 @@
-../CHANGELOG.md
+../plugins/tokendoctor/CHANGELOG.md
