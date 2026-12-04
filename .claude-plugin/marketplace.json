@@ -19,6 +19,16 @@
       "name": "localix-loop",
       "source": "./plugins/localix-loop",
       "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest."
+    },
+    {
+      "name": "localix-twin",
+      "source": {
+        "source": "git-subdir",
+        "url": "localixai/localix-twin",
+        "path": "plugin",
+        "ref": "v0.1.0"
+      },
+      "description": "Disposable twins of a computer for agents and people: see, click, type, run and style a machine in seconds, then throw it away."
     }
   ]
 }

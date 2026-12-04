@@ -27,7 +27,8 @@ const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8'
 
 function plugins() {
   const market = JSON.parse(readFileSync(join(ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
-  return market.plugins.map((p) => p.name);
+  // Only the plugins of this repository: an external entry is released from its own.
+  return market.plugins.filter((p) => typeof p.source === 'string').map((p) => p.name);
 }
 
 /** The files that carry a plugin's version, each with the version it says. */

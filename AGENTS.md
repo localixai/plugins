@@ -9,12 +9,12 @@ read it before changing that plugin.
 
 | Path | What it is |
 | --- | --- |
-| `.claude-plugin/marketplace.json` | The marketplace: one entry per plugin, its source `./plugins/<name>` |
+| `.claude-plugin/marketplace.json` | The marketplace: one entry per plugin, its source `./plugins/<name>`, or a `git-subdir` of another Localix Lab repository pinned to a tag (localix-twin: `localixai/localix-twin`, `plugin/`) |
 | `plugins/tokendoctor/` | tokendoctor; guide `plugins/tokendoctor/AGENTS.md` (rules T1–T15) |
 | `plugins/awake/` | awake, also an Agent Plugins core package; guide `plugins/awake/AGENTS.md` |
 | `plugins/localix-loop/` | localix-loop; guide `plugins/localix-loop/AGENTS.md` (rules L1–L7) |
 | `scripts/check` | The hub's one entry point: the marketplace, then each plugin's own checks |
-| `scripts/check-marketplace.mjs` | Every entry's folder holds a plugin of that name with the same description |
+| `scripts/check-marketplace.mjs` | Every entry is a plugin of that name with the same description: a local folder, or an external source's shape and, with the sibling clone present, its manifest |
 | `scripts/release.mjs` | A plugin's release: bump, changelog, check, commit, tag `<name>-v<version>`, push |
 | `.githooks/` | pre-commit `scripts/check --fast`, pre-push `scripts/check`; `plugins/tokendoctor/scripts/setup` wires them |
 | `.github/workflows/` | `ci.yml` (the marketplace and one job per plugin), `site.yml` (the site), `release.yml` (a plugin's GitHub release from its tag) |
@@ -37,7 +37,7 @@ read it before changing that plugin.
 | Id | Rule | Checked by |
 | --- | --- | --- |
 | H1 (LS-GATE-1) | **One entry point.** `scripts/check` runs by hand, in the hooks and in CI; a plugin with its own `scripts/check` gets the same mode, any other runs `npm test`. | `.github/workflows/ci.yml`, `.githooks/` |
-| H2 | **The marketplace is the one list.** A plugin is in the hub when it has a folder under `plugins/` and an entry in `marketplace.json` whose description is its `plugin.json`'s word for word; the README's table lists the same plugins. | `scripts/check-marketplace.mjs`; the README by review |
+| H2 | **The marketplace is the one list.** A plugin is in the hub when it has an entry in `marketplace.json` whose description is its `plugin.json`'s word for word, and either a folder under `plugins/` or an external source: `git-subdir` (`url`, `path`) or `github` (`repo`) of another `localixai` repository, `ref` a tag `vX.Y.Z` or `sha` a full commit, never a branch. An external plugin is released and checked from its own repository (H3, H4 do not reach it) and its entry's `ref` moves with each of its releases. The README's table lists the same plugins. | `scripts/check-marketplace.mjs` (an external plugin's manifest is compared only where the sibling clone `../<repo>` exists; CI skips it and says so); the README by review |
 | H3 | **A plugin stays its own product.** Its code, tests, guide, changelog and version live in its folder; it reads nothing from another plugin's folder. A change touches one plugin, or the hub alone. | review |
 | H4 | **A release is per plugin, by `scripts/release.mjs` only.** It moves both manifests' version and the changelog's Unreleased together and tags `<name>-v<version>`; `release.yml` publishes the GitHub release from that changelog section, never by hand. tokendoctor's tags before the move are `v*`, each with a `tokendoctor-v*` beside it that holds the release. | `scripts/release.mjs verify` in `release.yml` |
 | H5 | **tokendoctor's installs from before the move keep working.** People who added `localixai/tokendoctor` keep that marketplace's name (`tokendoctor`) and get updates from here through GitHub's redirect: never rename a plugin, never create a repository named `tokendoctor`. The other plugins were never announced from their old repositories, which are deleted. | review |

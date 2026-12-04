@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  tokendoctor, awake and localix-loop from Localix Lab. Add the marketplace once, then install the ones you want.
+  tokendoctor, awake, localix-loop and localix-twin from Localix Lab. Add the marketplace once, then install the ones you want.
 </p>
 
 <p align="center">
@@ -53,9 +53,12 @@
 | [tokendoctor](plugins/tokendoctor) | The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick. | `claude plugin install tokendoctor@localix-lab` |
 | [awake](plugins/awake) | Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet. | `claude plugin install awake@localix-lab` |
 | [localix-loop](plugins/localix-loop) | An agent loop where "done" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest. | `claude plugin install localix-loop@localix-lab` |
+| [localix-twin](https://github.com/localixai/localix-twin) | Disposable twins of a computer for agents and people: see, click, type, run and style a machine in seconds, then throw it away. | `claude plugin install localix-twin@localix-lab` |
 
-They run on macOS and Linux and need Node.js 20 or newer. Each one lives in its own folder under
-`plugins/`, with its own README, changelog and tests.
+tokendoctor, awake and localix-loop run on macOS and Linux and need Node.js 20 or newer; each lives in
+its own folder under `plugins/`, with its own README, changelog and tests. localix-twin lives in its
+own repository, [localixai/localix-twin](https://github.com/localixai/localix-twin) ([twin.localix.ai](https://twin.localix.ai)),
+and is installed from there at the tag this marketplace pins; its twins run on a Mac.
 
 ## Updating
 

@@ -32,4 +32,6 @@ with `claude plugin marketplace update localix-lab`.
 
 A new plugin gets a folder under `plugins/`, an entry in `.claude-plugin/marketplace.json` with
 the description of its `plugin.json` word for word, and either its own `scripts/check` or an
-`npm test`. One pull request changes one plugin, unless the change is to the hub itself.
+`npm test`. One pull request changes one plugin, unless the change is to the hub itself. A plugin of
+another Localix Lab repository takes only an entry, a `git-subdir` source pinned to a release tag
+(rule H2 in `AGENTS.md`).
