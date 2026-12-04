@@ -13,19 +13,21 @@ const market = read('.claude-plugin/marketplace.json')
 const found = []
 const skipped = []
 
-/** Where the plugin's `.claude-plugin/plugin.json` is, from an entry whose source is an object. */
+/** Where the plugin's `.claude-plugin/plugin.json` is, from an entry whose source is an object;
+ * undefined, with the problem noted, when the source is not one this hub takes. */
 function external(entry) {
   const { source } = entry
   const at = (repo, path) => ({ repo, path })
+  const refused = (why) => void found.push(`${entry.name}: ${why}`)
   if (source.source === 'git-subdir' && typeof source.path === 'string') {
-    const m = /^(?:https:\/\/github\.com\/)?localixai\/([\w.-]+?)(?:\.git)?$/.exec(source.url ?? '')
-    if (!m) return found.push(`${entry.name}: the url ${source.url} is not a localixai repository`)
-    if (/(^|\/)\.\.(\/|$)|^\//.test(source.path)) return found.push(`${entry.name}: the path ${source.path} leaves the repository`)
+    const m = /^https:\/\/github\.com\/localixai\/([\w.-]+?)(?:\.git)?$/.exec(source.url ?? '')
+    if (!m) return refused(`the url ${source.url} is not a localixai repository's https address (owner/name is cloned over SSH, which fails without a key)`)
+    if (/(^|\/)\.\.(\/|$)|^\//.test(source.path)) return refused(`the path ${source.path} leaves the repository`)
     return at(m[1], source.path)
   }
   if (source.source === 'github') {
     const m = /^localixai\/([\w.-]+)$/.exec(source.repo ?? '')
-    if (!m) return found.push(`${entry.name}: the repo ${source.repo} is not a localixai repository`)
+    if (!m) return refused(`the repo ${source.repo} is not a localixai repository`)
     return at(m[1], '')
   }
   found.push(`${entry.name}: the source is not ./plugins/${entry.name}, a git-subdir (url, path) or a github (repo) source`)

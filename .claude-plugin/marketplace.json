@@ -24,7 +24,7 @@
       "name": "localix-twin",
       "source": {
         "source": "git-subdir",
-        "url": "localixai/localix-twin",
+        "url": "https://github.com/localixai/localix-twin.git",
         "path": "plugin",
         "ref": "v0.1.0"
       },
