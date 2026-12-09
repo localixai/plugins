@@ -8,3 +8,11 @@
   --radius: 12px;
 }
 */
+
+/* localix-loop's how-it-works film is a tall 4:5 picture with text in it: flowdown caps a figure
+   at 20rem high, which shrinks it past reading, so this one is let grow to its column's width. */
+.flowdown .fd-figure img[src$='/localix-loop/assets/how-it-works.gif'] {
+  max-height: none;
+  width: min(100%, 34rem);
+  height: auto;
+}

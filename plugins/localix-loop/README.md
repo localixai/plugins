@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/how-it-works.png" alt="How localix-loop works: Claude makes a change and ends its turn; a Stop hook with no model in it rejects changes to protected paths, runs the scorekeeper, keeps the change only if the score beats the best so far, and checks hidden tests before it calls the loop done" width="880">
+  <img src="docs/assets/how-it-works.gif" alt="One localix-loop run as a single line: you type the goal; a separate agent writes the tests Claude can't edit and hidden checks it never sees; after each turn a change is kept when the score is better and dropped when it is not; a stall fans out into three worktrees and the best comes back; the hidden checks pass and the loop is done" width="540">
 </p>
 
 **"Done" is a claim until something checks it.** An agent that says it is done may be right. Often

@@ -34,6 +34,20 @@ const JUDGE: Media = terminal(
 
 const CARDS: Card[] = [
   {
+    tag: 'One run',
+    title: 'From the goal to done',
+    text: 'You type the goal. A separate agent writes tests Claude can’t edit and hidden checks it never sees. After each turn the score decides: a better change is kept, a worse one is dropped. When progress stalls, three designs run in three worktrees and the best comes back. Done is when the hidden checks pass.',
+    links: [{ href: `${DOCS}/how-it-works`, label: 'How it works' }],
+    media: {
+      kind: 'video',
+      src: '/films/localix-loop-flow.mp4',
+      poster: '/films/localix-loop-flow.webp',
+      width: 1080,
+      height: 1350,
+      label: 'One localix-loop run drawn as a single line: the goal typed in Claude Code, the examiner writing the tests and the hidden checks, changes kept or dropped by the score, three worktrees when progress stalls, the hidden checks passing, done',
+    },
+  },
+  {
     tag: 'Judge',
     title: 'The loop runs the scorekeeper',
     text: 'Claude ends its turn; a Stop hook with no model in it runs your scorekeeper, keeps the change only if it beats the best so far, and rolls it back otherwise. Done is when the score says so.',
@@ -132,7 +146,7 @@ const landing: LandingContent = {
   },
   loop: {
     title: 'How it works',
-    aside: 'Judge, guard, hidden checks, designs, the next goal',
+    aside: 'One run, judge, guard, hidden checks, designs, the next goal',
     cards: CARDS,
   },
   docs: { title: 'Documentation' },

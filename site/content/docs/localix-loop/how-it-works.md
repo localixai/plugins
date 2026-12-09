@@ -2,6 +2,8 @@
 
 What happens in a turn, who decides what is kept, and how the loop keeps Claude from faking progress.
 
+![One localix-loop run as a single line: the goal, the exam a separate agent writes, the changes kept or dropped by the score, three worktrees when progress stalls, the hidden checks, done](assets/how-it-works.gif)
+
 ## The judge
 
 Claude proposes; a Stop hook with no model in it decides. When Claude ends its turn, the judge snapshots the working tree, rejects a change to a protected path unscored, runs the scorekeeper itself, keeps the change only if the score beats the best so far, and rolls it back otherwise. Then it decides whether the loop goes on and writes the next brief. Nothing Claude says moves the score or ends the loop as done.
