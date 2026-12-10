@@ -8863,883 +8863,8 @@ var require_png = __commonJS(function(exports) {
   };
 });
 
-// apps/cli/src/main.ts
-import { readdirSync } from "fs";
-import { join as join15 } from "path";
-
-// packages/core/src/snapshot.ts
-var LINE = /^(\s*)- ([a-zA-Z][\w-]*)(?: "((?:[^"\\]|\\.)*)")?(.*)$/;
-var REF = /\[ref=([\w-]+)\]/;
-function parseLine(line) {
-  const match = LINE.exec(line);
-  if (!match)
-    return;
-  const [, indent = "", role = "", quoted, rest = ""] = match;
-  const ref = REF.exec(rest)?.[1];
-  const name = quoted === undefined ? undefined : JSON.parse(`"${quoted}"`);
-  return {
-    role,
-    depth: indent.length,
-    ...name === undefined ? {} : { name },
-    ...ref === undefined ? {} : { ref }
-  };
-}
-function parseTree(snapshot) {
-  return snapshot.split(`
-`).map(parseLine).filter((node) => node !== undefined);
-}
-function lineage(snapshot, ref) {
-  const nodes = parseTree(snapshot);
-  const at = nodes.findIndex((node) => node.ref === ref);
-  const node = nodes[at];
-  if (node === undefined)
-    return;
-  const ancestors = [];
-  let depth = node.depth;
-  for (let i = at - 1;i >= 0; i--) {
-    const candidate = nodes[i];
-    if (candidate !== undefined && candidate.depth < depth) {
-      ancestors.push(candidate);
-      depth = candidate.depth;
-    }
-  }
-  return { node, ancestors };
-}
-function normalizeSnapshot(snapshot) {
-  return snapshot.split(`
-`).map((line) => line.replace(/ \[ref=[\w-]+\]/g, "").replace(/ \[cursor=\w+\]/g, "").replace(/ \[active\]/g, "").trimEnd()).filter((line) => line.length > 0).join(`
-`);
-}
-// packages/core/src/locator.ts
-var PLAIN = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
-function candidates(pointed) {
-  const own = {
-    role: pointed.role,
-    ...pointed.name === undefined || pointed.name === "" ? {} : { name: pointed.name }
-  };
-  const scoped = pointed.containers.filter((container) => !PLAIN.has(container.role) && container.name !== "").map((container) => ({ ...own, within: { role: container.role, name: container.name } }));
-  return [own, ...scoped];
-}
-function withPosition(locator, nth) {
-  return { ...locator, nth };
-}
-function describe(locator) {
-  const own = locator.name === undefined ? locator.role : `${locator.role} "${locator.name}"`;
-  const within = locator.within === undefined ? "" : ` in ${locator.within.role} "${locator.within.name}"`;
-  const nth = locator.nth === undefined ? "" : ` (match #${locator.nth + 1})`;
-  return `${own}${within}${nth}`;
-}
-// packages/core/src/checkpoint.ts
-var SAME = { ok: true };
-var VOLATILE = [
-  [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>"],
-  [/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g, "<time>"]
-];
-function maskVolatile(text) {
-  return VOLATILE.reduce((masked, [pattern, mask]) => masked.replace(pattern, mask), text);
-}
-function compareAria(expected, actual) {
-  const want = maskVolatile(normalizeSnapshot(expected)).split(`
-`);
-  const got = maskVolatile(normalizeSnapshot(actual)).split(`
-`);
-  const length = Math.max(want.length, got.length);
-  for (let i = 0;i < length; i++) {
-    if (want[i] === got[i])
-      continue;
-    const from = Math.max(0, i - 2);
-    const context = want.slice(from, i).map((line) => `    ${line}`);
-    const lines = [
-      `accessibility tree differs at line ${i + 1}:`,
-      ...context,
-      `  - ${want[i] ?? "(nothing)"}`,
-      `  + ${got[i] ?? "(nothing)"}`
-    ];
-    return { ok: false, message: lines.join(`
-`) };
-  }
-  return SAME;
-}
-function compareConsole(expected, actual) {
-  const added = actual.filter((line) => !expected.includes(line));
-  const gone = expected.filter((line) => !actual.includes(line));
-  if (added.length === 0 && gone.length === 0)
-    return SAME;
-  const lines = [
-    ...added.map((line) => `  new console error: ${line}`),
-    ...gone.map((line) => `  console error no longer seen: ${line}`)
-  ];
-  return { ok: false, message: `console differs:
-${lines.join(`
-`)}` };
-}
-function compareCheckpoint(expected, actual) {
-  if (maskVolatile(expected.url) !== maskVolatile(actual.url))
-    return { ok: false, message: `address differs: expected ${expected.url}, got ${actual.url}` };
-  const aria = compareAria(expected.aria, actual.aria);
-  if (!aria.ok)
-    return aria;
-  return compareConsole(expected.console, actual.console);
-}
-function pixelDifference(a, b, tolerance = 24) {
-  if (a.width !== b.width || a.height !== b.height)
-    return 1;
-  let differing = 0;
-  for (let i = 0;i < a.data.length; i += 4) {
-    for (let c = 0;c < 3; c++) {
-      if (Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)) > tolerance) {
-        differing++;
-        break;
-      }
-    }
-  }
-  return differing / (a.width * a.height);
-}
-// packages/core/src/personas.ts
-var PERSONAS = {
-  "first-time": {
-    id: "first-time",
-    title: "First-time user",
-    brief: "You have never seen this app. You try to do the main thing it is for, end to end, the way " + "a new user would: read what is on screen, follow links, use every visible control once, " + "and check that what the app tells you (totals, counts, messages) is true."
-  },
-  "power-user": {
-    id: "power-user",
-    title: "Impatient power user",
-    brief: "You are in a hurry and you know apps like this. You take the shortest path, change " + "quantities and amounts to large or unusual values, repeat actions, go back and forth, and " + "expect every control to respond at once. Anything that waits forever or silently does " + "nothing is a bug to you."
-  },
-  careless: {
-    id: "careless",
-    title: "Careless typist",
-    brief: "You make mistakes when you type. In every form you try empty fields, wrong formats (an " + "email without @, letters in numbers, negative numbers), very long text and odd " + "characters, and you check whether the app rejects bad input with a clear message or " + "accepts it."
-  },
-  "edge-states": {
-    id: "edge-states",
-    title: "Edge-state hunter",
-    brief: "You test the states a happy path skips. For each feature you try it empty (no items, " + "nothing selected, nothing typed) and at zero, with very long values, and with a duplicate " + "of something that exists. You go back and forth: start something, back out of it, and " + "check nothing changed that you did not confirm. You submit twice in a row, and you reload " + "(open the same address again) in the middle of a task and check what survived. Each " + "time, check that the counts, lists and messages still tell the truth."
-  },
-  phone: {
-    id: "phone",
-    title: "Phone user at 390×844",
-    viewport: { width: 390, height: 844 },
-    brief: "You use a phone with a 390×844 screen. You check that every page fits the width without " + "sideways scrolling, that text is readable and controls are reachable, and you do the main " + "task end to end on the small screen. Take a screenshot of each new page to look at it."
-  },
-  keyboard: {
-    id: "keyboard",
-    title: "Keyboard and screen-reader user",
-    brief: "You cannot use a mouse and you rely on a screen reader. Every control must have a name " + "that says what it does, every field a label, every change of state an announcement. You " + "move with Tab and Enter (the press tool) where you can, and you report controls a screen " + "reader cannot name or reach."
-  }
-};
-function findPersona(id) {
-  return Object.values(PERSONAS).find((persona) => persona.id === id);
-}
-var RULES = `How to work:
-- Call snapshot first. It shows the page as an accessibility tree; each element has a [ref=eN].
-  Act on elements by ref with click, fill, select, check and press. Refs change after every
-  action, so use the ones from the latest snapshot (every action returns a fresh one).
-- The driver records on its own, with no report from you: console errors, failed requests, links
-  to missing pages, a page wider than the screen, controls with no name, images with no alt text,
-  and loading that never ends. Tool results show them as evidence; spend your turns on what takes
-  judgment.
-- Use screenshot when how it looks matters (layout, overlap, truncation); it returns the image.
-- Use expect on an element whose presence proves a step worked (a confirmation, a total), so the
-  recorded test checks it.
-
-How to report:
-- Call report_bug once for each distinct defect, as soon as you have seen it, while the page still
-  shows it. One defect per report; never report the same defect twice.
-- Report only what is wrong: a wrong number or result, a control that does nothing, bad input
-  accepted, an error shown to the person, a step that cannot be finished, a layout that hides or
-  overlaps content. Not opinions about design or wording, not missing features the app never
-  promised.
-- Before reporting, check it: repeat the action or look again, so a slow page is not called broken.
-- title: what is wrong, in under 12 words. expected and actual: one sentence each. reproduce: the
-  steps from the start page, one action each. ref: the element the defect is about, when there
-  is one.
-
-When you are done, or close to the budget, call finish with two or three sentences on what you
-covered. Do not stop without calling finish.`;
-function personaPrompt(persona, target, budget) {
-  return [
-    `You are a software tester. Persona: ${persona.title}.`,
-    persona.brief,
-    `The app under test: ${target}. It is already open in your browser or on your screen.`,
-    `Budget: about ${budget} tool calls. Spend them on finding defects, not on re-reading.`,
-    RULES
-  ].join(`
-
-`);
-}
-// packages/contracts/src/types.ts
-var ACTIONS = [
-  "open",
-  "click",
-  "fill",
-  "press",
-  "select",
-  "check",
-  "back",
-  "expect"
-];
-var DRIVERS = ["web", "macos"];
-var COLOR_SCHEMES = ["dark", "light", "no-preference"];
-var SEVERITIES = ["critical", "major", "minor", "cosmetic"];
-var DETECTORS = [
-  "console-error",
-  "failed-request",
-  "broken-link",
-  "overflow",
-  "unnamed-control",
-  "missing-alt",
-  "stuck-loading"
-];
-var KINDS = ["reported", ...DETECTORS];
-var SOURCES = ["persona", "detected"];
-var SOURCE_OF = {
-  reported: "persona",
-  "console-error": "detected",
-  "failed-request": "detected",
-  "broken-link": "detected",
-  overflow: "detected",
-  "unnamed-control": "detected",
-  "missing-alt": "detected",
-  "stuck-loading": "detected"
-};
-// packages/contracts/src/parse.ts
-class Invalid extends Error {
-}
-var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-function object(value, path) {
-  if (!isObject(value))
-    throw new Invalid(`${path}: expected an object`);
-  return value;
-}
-function text(value, path) {
-  if (typeof value !== "string")
-    throw new Invalid(`${path}: expected a string`);
-  return value;
-}
-function optionalText(value, path) {
-  return value === undefined ? undefined : text(value, path);
-}
-function count(value, path) {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
-    throw new Invalid(`${path}: expected a whole number`);
-  return value;
-}
-function oneOf(set, value, path) {
-  const found = set.find((item) => item === value);
-  if (found === undefined)
-    throw new Invalid(`${path}: expected one of ${set.join(", ")}`);
-  return found;
-}
-function locator(value, path) {
-  const raw = object(value, path);
-  const name = optionalText(raw["name"], `${path}.name`);
-  const nth = raw["nth"] === undefined ? undefined : count(raw["nth"], `${path}.nth`);
-  const within = raw["within"] === undefined ? undefined : {
-    role: text(object(raw["within"], `${path}.within`)["role"], `${path}.within.role`),
-    name: text(object(raw["within"], `${path}.within`)["name"], `${path}.within.name`)
-  };
-  return {
-    role: text(raw["role"], `${path}.role`),
-    ...name === undefined ? {} : { name },
-    ...within === undefined ? {} : { within },
-    ...nth === undefined ? {} : { nth }
-  };
-}
-function checkpoint(value, path) {
-  const raw = object(value, path);
-  const console2 = raw["console"];
-  if (!Array.isArray(console2))
-    throw new Invalid(`${path}.console: expected a list`);
-  const screenshot = optionalText(raw["screenshot"], `${path}.screenshot`);
-  return {
-    url: text(raw["url"], `${path}.url`),
-    aria: text(raw["aria"], `${path}.aria`),
-    console: console2.map((line, at) => text(line, `${path}.console[${at}]`)),
-    ...screenshot === undefined ? {} : { screenshot }
-  };
-}
-function step(value, path) {
-  const raw = object(value, path);
-  const given = optionalText(raw["value"], `${path}.value`);
-  return {
-    action: oneOf(ACTIONS, raw["action"], `${path}.action`),
-    ...raw["locator"] === undefined ? {} : { locator: locator(raw["locator"], `${path}.locator`) },
-    ...given === undefined ? {} : { value: given },
-    checkpoint: checkpoint(raw["checkpoint"], `${path}.checkpoint`)
-  };
-}
-function target(value, path) {
-  const raw = object(value, path);
-  const viewport = object(raw["viewport"], `${path}.viewport`);
-  const twin = optionalText(raw["twin"], `${path}.twin`);
-  const prepare = optionalText(raw["prepare"], `${path}.prepare`);
-  return {
-    driver: oneOf(DRIVERS, raw["driver"], `${path}.driver`),
-    address: text(raw["address"], `${path}.address`),
-    ...twin === undefined ? {} : { twin },
-    ...prepare === undefined ? {} : { prepare },
-    ...raw["fresh"] === true ? { fresh: true } : {},
-    viewport: {
-      width: count(viewport["width"], `${path}.viewport.width`),
-      height: count(viewport["height"], `${path}.viewport.height`)
-    },
-    ...raw["colorScheme"] === undefined ? {} : { colorScheme: oneOf(COLOR_SCHEMES, raw["colorScheme"], `${path}.colorScheme`) }
-  };
-}
-function parseFlow(value) {
-  try {
-    const raw = object(value, "flow");
-    if (raw["format"] !== "test-anything/flow@1")
-      throw new Invalid("flow.format: expected test-anything/flow@1");
-    const steps = raw["steps"];
-    if (!Array.isArray(steps))
-      throw new Invalid("flow.steps: expected a list");
-    return {
-      ok: true,
-      value: {
-        format: "test-anything/flow@1",
-        name: text(raw["name"], "flow.name"),
-        persona: text(raw["persona"], "flow.persona"),
-        target: target(raw["target"], "flow.target"),
-        steps: steps.map((item, at) => step(item, `flow.steps[${at}]`))
-      }
-    };
-  } catch (error) {
-    if (error instanceof Invalid)
-      return { ok: false, error: error.message };
-    throw error;
-  }
-}
-// packages/core/src/words.ts
-var STOP = new Set([
-  "the",
-  "a",
-  "an",
-  "is",
-  "on",
-  "in",
-  "of",
-  "to",
-  "and",
-  "or",
-  "with",
-  "when",
-  "not",
-  "no",
-  "does",
-  "for",
-  "at",
-  "it"
-]);
-function words(text) {
-  return new Set(text.toLowerCase().split(/[^a-z0-9$@]+/).filter((word) => word.length > 1 && !STOP.has(word)));
-}
-
-// packages/core/src/repeat.ts
-var SPOKEN = {
-  "console-error": ["console", "error", "errors", "exception", "typeerror", "throws", "crash"],
-  "failed-request": [
-    "request",
-    "requests",
-    "network",
-    "fetch",
-    "missing",
-    "failed",
-    "fails",
-    "404"
-  ],
-  "broken-link": ["link", "links", "broken", "missing", "exist", "found", "404"],
-  overflow: ["sideways", "horizontal", "horizontally", "overflow", "overflows", "wider", "scroll"],
-  "unnamed-control": ["accessible", "label", "unlabeled", "unlabelled", "name", "screen", "aria"],
-  "missing-alt": ["alt", "alternative"],
-  "stuck-loading": ["loading", "load", "loads", "spinner", "forever", "never", "stuck", "hangs"]
-};
-var PAGE_WIDE = new Set(["overflow"]);
-var GENERIC = new Set(["get", "post", "put", "patch", "delete", "html", "json", "js", "css"]);
-var ROLE_WORDS = {
-  textbox: ["field", "input", "box", "textbox", "email", "search"],
-  combobox: ["select", "dropdown", "combobox", "menu"],
-  button: ["button", "icon", "toggle"],
-  checkbox: ["checkbox", "check", "tick"],
-  link: ["link"],
-  img: ["image", "picture", "photo", "logo", "img"]
-};
-var isDetector = (kind) => DETECTORS.some((one) => one === kind);
-function topic(found, kind) {
-  const spoken = new Set(SPOKEN[kind]);
-  return [...words(found.subject ?? "")].filter((word) => !spoken.has(word) && !GENERIC.has(word) && !/^\d+$/.test(word)).flatMap((word) => [word, ...ROLE_WORDS[word] ?? []]);
-}
-function repeatsDetection(report, found) {
-  const kind = found.kind;
-  if (!isDetector(kind))
-    return false;
-  const title = words(report.title);
-  if (!SPOKEN[kind].some((word) => title.has(word)))
-    return false;
-  const mine = report.place.locator;
-  const theirs = found.place.locator;
-  if (mine !== undefined && theirs !== undefined && mine.role !== theirs.role)
-    return false;
-  if (PAGE_WIDE.has(kind))
-    return report.place.page === found.place.page;
-  const about = words(`${report.title} ${report.actual}`);
-  return topic(found, kind).some((word) => about.has(word));
-}
-
-// packages/core/src/report.ts
-var NO_MODEL = "none";
-function similarity(a, b) {
-  const x = words(a);
-  const y = words(b);
-  const shared = [...x].filter((word) => y.has(word)).length;
-  const all = new Set([...x, ...y]).size;
-  return all === 0 ? 0 : shared / all;
-}
-var rank = (bug) => SEVERITIES.indexOf(bug.severity) * 2 + SOURCES.indexOf(SOURCE_OF[bug.kind]);
-var DEFAULT_BARS = { words: 0.5, samePage: 1 / 3 };
-var NEAR = 0;
-function sameFinding(a, b, bars = DEFAULT_BARS) {
-  if (a.kind !== b.kind) {
-    if (SOURCE_OF[a.kind] === SOURCE_OF[b.kind])
-      return false;
-    return SOURCE_OF[a.kind] === "persona" ? repeatsDetection(a, b) : repeatsDetection(b, a);
-  }
-  if (a.subject !== undefined || b.subject !== undefined)
-    return maskVolatile(a.subject ?? "") === maskVolatile(b.subject ?? "");
-  const here = a.place.locator;
-  const there = b.place.locator;
-  if (here === undefined || there === undefined) {
-    const bar = a.place.page === b.place.page ? Math.min(bars.words, bars.samePage) : bars.words;
-    return similarity(a.title, b.title) >= bar;
-  }
-  return a.place.page === b.place.page && describe(here) === describe(there) && similarity(a.title, b.title) > NEAR;
-}
-var fromPersona = (bug) => SOURCE_OF[bug.kind] === "persona";
-function join(group, bug) {
-  group.members.push(bug);
-  if (!group.foundBy.includes(bug.persona))
-    group.foundBy.push(bug.persona);
-  if (fromPersona(bug) && !fromPersona(group.bug))
-    group.bug = bug;
-}
-function mergeBugs(runs, bars = DEFAULT_BARS) {
-  const merged = [];
-  for (const run of runs) {
-    for (const bug of run.bugs) {
-      const same = merged.find((item) => item.members.some((member) => sameFinding(member, bug, bars)));
-      if (same === undefined)
-        merged.push({ bug, members: [bug], foundBy: [bug.persona] });
-      else
-        join(same, bug);
-    }
-  }
-  return merged.map(({ bug, members, foundBy }) => ({
-    bug,
-    foundBy,
-    alsoDetected: fromPersona(bug) && members.some((member) => !fromPersona(member))
-  })).toSorted((a, b) => rank(a.bug) - rank(b.bug));
-}
-function countBy(keys, of, bugs) {
-  const counts = Object.fromEntries(keys.map((key) => [key, 0]));
-  for (const item of bugs)
-    counts[of(item)] += 1;
-  return counts;
-}
-function wall(runs) {
-  const longest = runs.filter((run) => run.model !== NO_MODEL).reduce((max, run) => Math.max(max, run.durationMs), 0);
-  const after = runs.filter((run) => run.model === NO_MODEL);
-  return after.reduce((sum, run) => sum + run.durationMs, longest);
-}
-function buildReport(head, runs, bars = DEFAULT_BARS) {
-  const bugs = mergeBugs(runs, bars);
-  return {
-    ...head,
-    runs,
-    bugs,
-    totals: {
-      bugs: bugs.length,
-      reports: runs.reduce((sum, run) => sum + run.bugs.length, 0),
-      bySeverity: countBy(SEVERITIES, (item) => item.bug.severity, bugs),
-      bySource: countBy(SOURCES, (item) => SOURCE_OF[item.bug.kind], bugs),
-      turns: runs.reduce((sum, run) => sum + run.turns, 0),
-      costUsd: runs.reduce((sum, run) => sum + run.costUsd, 0),
-      wallMs: wall(runs)
-    }
-  };
-}
-// packages/core/src/detect.ts
-var CONTROLS = new Set([
-  "button",
-  "link",
-  "textbox",
-  "searchbox",
-  "checkbox",
-  "radio",
-  "combobox",
-  "switch",
-  "slider",
-  "spinbutton",
-  "menuitem",
-  "tab"
-]);
-var PLAIN2 = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
-function unnamedControls(tree) {
-  const found = new Map;
-  const open = [];
-  for (const node of parseTree(tree)) {
-    while (open.length > 0 && (open.at(-1)?.depth ?? 0) >= node.depth)
-      open.pop();
-    if (CONTROLS.has(node.role) && (node.name === undefined || node.name === "")) {
-      const container = open.findLast((item) => !PLAIN2.has(item.role) && item.name !== undefined && item.name !== "");
-      const locator = container?.name === undefined ? { role: node.role } : { role: node.role, within: { role: container.role, name: container.name } };
-      found.set(describe(locator), locator);
-    }
-    open.push(node);
-  }
-  return [...found.values()];
-}
-function detectionKey(detection) {
-  return `${detection.kind} ${maskVolatile(detection.subject)}`;
-}
-var WRITEUP = {
-  "console-error": {
-    title: "Error in the console",
-    severity: "major",
-    expected: "No errors in the console"
-  },
-  "failed-request": {
-    title: "Request failed",
-    severity: "major",
-    expected: "Every request the page makes succeeds"
-  },
-  "broken-link": {
-    title: "Link to a page that does not exist",
-    severity: "minor",
-    expected: "Every link leads to a page that exists"
-  },
-  overflow: {
-    title: "Page scrolls sideways",
-    severity: "minor",
-    expected: "The page fits the screen's width"
-  },
-  "unnamed-control": {
-    title: "Control without an accessible name",
-    severity: "minor",
-    expected: "Every control has a name a screen reader can say"
-  },
-  "missing-alt": {
-    title: "Image without alt text",
-    severity: "minor",
-    expected: "Every image has alt text (empty when it only decorates)"
-  },
-  "stuck-loading": {
-    title: "Loading never ends",
-    severity: "major",
-    expected: "A loading indicator goes away"
-  }
-};
-function detectedBug(detection, at) {
-  const writeup = WRITEUP[detection.kind];
-  return {
-    id: `${at.persona}-d${at.n}`,
-    persona: at.persona,
-    kind: detection.kind,
-    place: {
-      page: detection.page,
-      ...detection.locator === undefined ? {} : { locator: detection.locator }
-    },
-    subject: detection.subject,
-    title: `${writeup.title}: ${detection.subject}`,
-    severity: writeup.severity,
-    expected: writeup.expected,
-    actual: detection.subject,
-    reproduce: [],
-    evidence: at.evidence
-  };
-}
-// packages/core/src/html.ts
-var ESCAPES = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
-};
-function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
-}
-var seconds = (ms) => `${(ms / 1000).toFixed(0)} s`;
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function humanTime(iso) {
-  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (parts === null)
-    return iso;
-  const [, year, month, day, hour, minute] = parts;
-  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? month} ${year}, ${hour}:${minute} UTC`;
-}
-var STYLE = `
-body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#111316;color:#e8e8ea}
-main{max-width:1100px;margin:0 auto;padding:24px}
-h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 10px}
-.muted{color:#9a9ca3} table{border-collapse:collapse;width:100%}
-td,th{border-bottom:1px solid #2a2d33;padding:6px 8px;text-align:left;vertical-align:top}
-.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
-.tile{border:1px solid #2a2d33;border-radius:8px;padding:8px 14px;background:#181a1e;min-width:88px}
-.tile b{display:block;font-size:22px;line-height:1.2}
-.gap{width:12px}
-.bug{border:1px solid #2a2d33;border-radius:8px;padding:14px;margin:14px 0;background:#181a1e}
-.sev,.src{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;margin-right:6px}
-.critical{background:#7a1f1f}.major{background:#7a4a12}.minor{background:#2b4a7a}.cosmetic{background:#3a3d44}
-.src{border:1px solid #3a3d44;color:#c9cbd1}
-code,pre{background:#0b0c0e;border-radius:6px;font-size:12px}
-code{padding:2px 6px} pre{white-space:pre-wrap;padding:8px}
-img,video{max-width:100%;border:1px solid #2a2d33;border-radius:6px;margin-top:8px}
-details summary{cursor:pointer;color:#9a9ca3}`;
-var isDetected = (bug) => SOURCE_OF[bug.kind] === "detected";
-function runRow(run) {
-  const detected = run.bugs.filter(isDetected).length;
-  const cells = [
-    run.persona,
-    run.model,
-    String(run.turns),
-    seconds(run.durationMs),
-    `$${run.costUsd.toFixed(2)}`,
-    String(run.bugs.length - detected),
-    String(detected),
-    run.finished ? "yes" : "no",
-    run.flow ?? ""
-  ];
-  return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`;
-}
-function evidence(bug, assets) {
-  const parts = [];
-  const shot = bug.evidence.screenshot === undefined ? undefined : assets.get(bug.evidence.screenshot);
-  const clip = bug.evidence.clip === undefined ? undefined : assets.get(bug.evidence.clip);
-  if (clip !== undefined)
-    parts.push(`<video controls muted src="${clip}"></video>`);
-  if (shot !== undefined)
-    parts.push(`<details><summary>Screenshot</summary><img alt="" src="${shot}"></details>`);
-  const logs = [
-    ...bug.evidence.console.map((l) => `console: ${l}`),
-    ...bug.evidence.network.map((l) => `network: ${l}`)
-  ];
-  if (logs.length > 0)
-    parts.push(`<pre>${escapeHtml(logs.join(`
-`))}</pre>`);
-  return parts.join(`
-`);
-}
-function where(bug) {
-  const element = bug.place.locator === undefined ? "" : ` · ${describe(bug.place.locator)}`;
-  return `${bug.place.page}${element}`;
-}
-function testers(report) {
-  const personas = report.runs.filter((run) => run.model !== NO_MODEL).length;
-  const passes = report.runs.filter((run) => run.model === NO_MODEL).map((run) => run.persona);
-  return `${personas} personas${passes.length === 0 ? "" : ` + ${passes.join(", ")}`}`;
-}
-function bugCard(item, assets) {
-  const { bug } = item;
-  const detected = isDetected(bug);
-  const steps = bug.reproduce.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
-  const who = detected ? "seen in" : "found by";
-  const source = detected ? `detected · ${bug.kind}` : `reported by persona${item.alsoDetected ? " · also detected" : ""}`;
-  return `<section class="bug">
-<div><span class="sev ${bug.severity}">${bug.severity}</span><span class="src">${source}</span><strong>${escapeHtml(bug.title)}</strong></div>
-<div class="muted">${who} ${escapeHtml(item.foundBy.join(", "))} · after step ${bug.evidence.atStep} · ${seconds(bug.evidence.atMs)} into the run · ${escapeHtml(where(bug))}</div>
-${detected ? "" : `<p><b>Expected:</b> ${escapeHtml(bug.expected)}<br><b>Actual:</b> ${escapeHtml(bug.actual)}</p>`}
-${steps === "" ? "" : `<ol>${steps}</ol>`}
-${evidence(bug, assets)}
-</section>`;
-}
-var tile = (count, label) => `<div class="tile"><b>${count}</b><span class="muted">${label}</span></div>`;
-function tiles(report) {
-  const { bySeverity, bySource } = report.totals;
-  return `<div class="tiles">${SEVERITIES.map((severity) => tile(bySeverity[severity], severity)).join("")}<div class="gap"></div>${tile(bySource.persona, "reported by personas")}${tile(bySource.detected, "detected")}</div>`;
-}
-function section(title, items, assets) {
-  const body = items.map((item) => bugCard(item, assets)).join(`
-`);
-  return `<h2>${title} (${items.length})</h2>
-${body || '<p class="muted">None.</p>'}`;
-}
-function renderHtml(report, assets) {
-  const { totals } = report;
-  const head = [
-    "Persona",
-    "Model",
-    "Turns",
-    "Time",
-    "Cost",
-    "Reported",
-    "Detected",
-    "Finished",
-    "Flow"
-  ];
-  const replay = report.replay === undefined ? "" : `<p>Replay the recorded flows, no model: <code>${escapeHtml(report.replay)}</code></p>`;
-  const reported = report.bugs.filter((item) => !isDetected(item.bug));
-  const detected = report.bugs.filter((item) => isDetected(item.bug));
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>test-anything: ${escapeHtml(report.target)}</title><style>${STYLE}</style></head>
-<body><main>
-<h1>test-anything report</h1>
-<div class="muted">${escapeHtml(report.target)} · ${escapeHtml(humanTime(report.startedAt))}</div>
-${tiles(report)}
-<p>${totals.bugs} distinct findings from ${totals.reports} reports · ${testers(report)} · ${totals.turns} turns · ${seconds(totals.wallMs)} wall · $${totals.costUsd.toFixed(2)}</p>
-${replay}
-${section("Reported by personas", reported, assets)}
-${section("Detected", detected, assets)}
-<h2>Personas</h2>
-<table><tr>${head.map((cell) => `<th>${cell}</th>`).join("")}</tr>${report.runs.map(runRow).join("")}</table>
-</main></body></html>`;
-}
-// apps/cli/src/choices.ts
-import { readFileSync } from "node:fs";
-// apps/cli/src/args.ts
-var SWITCHES = new Set(["update", "screenshots", "help", "fresh", "no-phone-pass"]);
-function numberFlag(args, key, fallback) {
-  const raw = args.flags.get(key);
-  const value = raw === undefined ? fallback : Number(raw);
-  if (!Number.isFinite(value) || value <= 0)
-    throw new Error(`--${key} must be a positive number`);
-  return value;
-}
-
-// apps/cli/src/choices.ts
-function preset(id) {
-  const persona = findPersona(id);
-  if (persona === undefined)
-    throw new Error(`unknown persona ${id} (test-anything personas)`);
-  return persona;
-}
-function fromFile(file) {
-  const parsed = JSON.parse(readFileSync(file, "utf8"));
-  const list = Array.isArray(parsed) ? parsed : [parsed];
-  return list.map((raw, at) => {
-    const item = raw ?? {};
-    const { id, brief, title, viewport } = item;
-    if (typeof id !== "string" || typeof brief !== "string")
-      throw new Error(`${file}: persona ${at + 1} needs an "id" and a "brief"`);
-    return {
-      id,
-      title: typeof title === "string" ? title : id,
-      brief,
-      ...typeof viewport === "object" && viewport !== null ? { viewport } : {}
-    };
-  });
-}
-function castOf(args) {
-  const ids = args.flags.get("personas");
-  const file = args.flags.get("persona-file");
-  const brief = args.flags.get("brief");
-  const cast = [
-    ...ids === undefined ? [] : ids.split(",").map(preset),
-    ...file === undefined ? [] : fromFile(file),
-    ...brief === undefined ? [] : [{ id: "custom", title: "Custom tester", brief }]
-  ];
-  return cast.length > 0 ? cast : [preset("first-time")];
-}
-function detectorChoice(args) {
-  const raw = args.flags.get("detectors");
-  const only = raw === undefined ? undefined : raw === "none" ? [] : raw.split(",").map((name) => {
-    const kind = DETECTORS.find((one) => one === name);
-    if (kind === undefined)
-      throw new Error(`unknown detector ${name}: ${DETECTORS.join(", ")}`);
-    return kind;
-  });
-  const stuck = args.flags.get("stuck-ms");
-  return {
-    ...only === undefined ? {} : { only },
-    ...stuck === undefined ? {} : { stuckMs: numberFlag(args, "stuck-ms", 1e4) }
-  };
-}
-function mergeChoice(args) {
-  const share = (key, fallback) => {
-    const value = numberFlag(args, key, fallback);
-    if (value > 1)
-      throw new Error(`--${key} is a share of words, at most 1`);
-    return value;
-  };
-  return {
-    words: share("merge-words", DEFAULT_BARS.words),
-    samePage: share("merge-same-page", DEFAULT_BARS.samePage)
-  };
-}
-
-// apps/cli/src/args.ts
-var SWITCHES2 = new Set(["update", "screenshots", "help", "fresh", "no-phone-pass"]);
-function parseArgs(argv) {
-  const positional = [];
-  const flags = new Map;
-  for (let i = 0;i < argv.length; i++) {
-    const arg = argv[i] ?? "";
-    if (!arg.startsWith("--")) {
-      positional.push(arg);
-      continue;
-    }
-    const key = arg.slice(2);
-    if (SWITCHES2.has(key))
-      flags.set(key, "true");
-    else {
-      flags.set(key, argv[i + 1] ?? "");
-      i++;
-    }
-  }
-  return { positional, flags };
-}
-function numberFlag2(args, key, fallback) {
-  const raw = args.flags.get(key);
-  const value = raw === undefined ? fallback : Number(raw);
-  if (!Number.isFinite(value) || value <= 0)
-    throw new Error(`--${key} must be a positive number`);
-  return value;
-}
-function viewport(raw) {
-  const match = /^(\d+)x(\d+)$/.exec(raw ?? "1280x800");
-  if (!match)
-    throw new Error("--viewport must look like 1280x800");
-  return { width: Number(match[1]), height: Number(match[2]) };
-}
-function parseTarget(raw, args) {
-  if (raw === undefined)
-    throw new Error("name a target: a URL, or twin:<name>:<app>");
-  const twin = /^twin:([\w-]+):(.+)$/.exec(raw);
-  if (twin) {
-    const prepare = args.flags.get("prepare");
-    return {
-      driver: "macos",
-      twin: twin[1] ?? "",
-      address: twin[2] ?? "",
-      ...prepare === undefined ? {} : { prepare },
-      ...args.flags.has("fresh") ? { fresh: true } : {},
-      viewport: viewport(args.flags.get("viewport") ?? "1512x982")
-    };
-  }
-  if (!/^https?:\/\//.test(raw))
-    throw new Error(`not a target: ${raw}`);
-  const scheme = colorScheme(args);
-  return {
-    driver: "web",
-    address: raw,
-    viewport: viewport(args.flags.get("viewport")),
-    ...scheme === undefined ? {} : { colorScheme: scheme }
-  };
-}
-function colorScheme(args) {
-  const raw = args.flags.get("color-scheme");
-  if (raw === undefined)
-    return;
-  const scheme = COLOR_SCHEMES.find((one) => one === raw);
-  if (scheme === undefined)
-    throw new Error("--color-scheme must be dark, light or no-preference");
-  return scheme;
-}
-
 // apps/cli/src/mcp.ts
-import { join as join8 } from "node:path";
+import { join as join11 } from "node:path";
 
 // node_modules/.bun/zod@4.6.7/node_modules/zod/v3/helpers/util.js
 var util;
@@ -13692,7 +12817,7 @@ function slugify(input) {
   return input.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 var captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {};
-function isObject2(data) {
+function isObject(data) {
   return typeof data === "object" && data !== null && !Array.isArray(data);
 }
 var allowsEval = /* @__PURE__ */ cached(() => {
@@ -13711,7 +12836,7 @@ var allowsEval = /* @__PURE__ */ cached(() => {
   }
 });
 function isPlainObject(o) {
-  if (isObject2(o) === false)
+  if (isObject(o) === false)
     return false;
   const ctor = o.constructor;
   if (ctor === undefined)
@@ -13719,7 +12844,7 @@ function isPlainObject(o) {
   if (typeof ctor !== "function")
     return true;
   const prot = ctor.prototype;
-  if (isObject2(prot) === false)
+  if (isObject(prot) === false)
     return false;
   if (Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf") === false) {
     return false;
@@ -15699,7 +14824,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject = isObject2;
+  const isObject2 = isObject;
   const catchall = def.catchall;
   let value;
   const memo = globalConfig.memoizer;
@@ -15707,7 +14832,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input = payload.value;
-    if (!isObject(input)) {
+    if (!isObject2(input)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -15843,7 +14968,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject = isObject2;
+  const isObject2 = isObject;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -15852,7 +14977,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input = payload.value;
-    if (!isObject(input)) {
+    if (!isObject2(input)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -15990,7 +15115,7 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
   const disc = cached(() => discriminatorMap(def));
   inst._zod.parse = (payload, ctx) => {
     const input = payload.value;
-    if (!isObject2(input)) {
+    if (!isObject(input)) {
       payload.issues.push({
         code: "invalid_type",
         expected: "object",
@@ -18814,7 +17939,7 @@ var ZodMiniObject = /* @__PURE__ */ $constructor("ZodMiniObject", (inst, def) =>
   ZodMiniType.init(inst, def);
   installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
 });
-function object2(shape, params) {
+function object(shape, params) {
   const def = {
     type: "object",
     shape: shape ?? {},
@@ -18830,11 +17955,11 @@ function isZ4Schema(s) {
 function objectFromShape(shape) {
   const values = Object.values(shape);
   if (values.length === 0)
-    return object2({});
+    return object({});
   const allV4 = values.every(isZ4Schema);
   const allV3 = values.every((s) => !isZ4Schema(s));
   if (allV4)
-    return object2(shape);
+    return object(shape);
   if (allV3)
     return objectType(shape);
   throw new Error("Mixed Zod versions detected in object shape.");
@@ -19642,7 +18767,7 @@ var ZodObject2 = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
     return required(ZodNonOptional, this, args[0]);
   }
 });
-function object3(shape, params) {
+function object2(shape, params) {
   const def = {
     type: "object",
     shape: shape ?? {},
@@ -19987,31 +19112,31 @@ var TaskCreationParamsSchema = looseObject({
   ttl: number2().optional(),
   pollInterval: number2().optional()
 });
-var TaskMetadataSchema = object3({
+var TaskMetadataSchema = object2({
   ttl: number2().optional()
 });
-var RelatedTaskMetadataSchema = object3({
+var RelatedTaskMetadataSchema = object2({
   taskId: string2()
 });
 var RequestMetaSchema = looseObject({
   progressToken: ProgressTokenSchema.optional(),
   [RELATED_TASK_META_KEY]: RelatedTaskMetadataSchema.optional()
 });
-var BaseRequestParamsSchema = object3({
+var BaseRequestParamsSchema = object2({
   _meta: RequestMetaSchema.optional()
 });
 var TaskAugmentedRequestParamsSchema = BaseRequestParamsSchema.extend({
   task: TaskMetadataSchema.optional()
 });
 var isTaskAugmentedRequestParams = (value) => TaskAugmentedRequestParamsSchema.safeParse(value).success;
-var RequestSchema = object3({
+var RequestSchema = object2({
   method: string2(),
   params: BaseRequestParamsSchema.loose().optional()
 });
-var NotificationsParamsSchema = object3({
+var NotificationsParamsSchema = object2({
   _meta: RequestMetaSchema.optional()
 });
-var NotificationSchema = object3({
+var NotificationSchema = object2({
   method: string2(),
   params: NotificationsParamsSchema.loose().optional()
 });
@@ -20019,18 +19144,18 @@ var ResultSchema = looseObject({
   _meta: RequestMetaSchema.optional()
 });
 var RequestIdSchema = union([string2(), number2().int()]);
-var JSONRPCRequestSchema = object3({
+var JSONRPCRequestSchema = object2({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema,
   ...RequestSchema.shape
 }).strict();
 var isJSONRPCRequest = (value) => JSONRPCRequestSchema.safeParse(value).success;
-var JSONRPCNotificationSchema = object3({
+var JSONRPCNotificationSchema = object2({
   jsonrpc: literal(JSONRPC_VERSION),
   ...NotificationSchema.shape
 }).strict();
 var isJSONRPCNotification = (value) => JSONRPCNotificationSchema.safeParse(value).success;
-var JSONRPCResultResponseSchema = object3({
+var JSONRPCResultResponseSchema = object2({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema,
   result: ResultSchema
@@ -20047,10 +19172,10 @@ var ErrorCode;
   ErrorCode[ErrorCode["InternalError"] = -32603] = "InternalError";
   ErrorCode[ErrorCode["UrlElicitationRequired"] = -32042] = "UrlElicitationRequired";
 })(ErrorCode || (ErrorCode = {}));
-var JSONRPCErrorResponseSchema = object3({
+var JSONRPCErrorResponseSchema = object2({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema.optional(),
-  error: object3({
+  error: object2({
     code: number2().int(),
     message: string2(),
     data: unknown().optional()
@@ -20073,16 +19198,16 @@ var CancelledNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/cancelled"),
   params: CancelledNotificationParamsSchema
 });
-var IconSchema = object3({
+var IconSchema = object2({
   src: string2(),
   mimeType: string2().optional(),
   sizes: array(string2()).optional(),
   theme: _enum(["light", "dark"]).optional()
 });
-var IconsSchema = object3({
+var IconsSchema = object2({
   icons: array(IconSchema).optional()
 });
-var BaseMetadataSchema = object3({
+var BaseMetadataSchema = object2({
   name: string2(),
   title: string2().optional()
 });
@@ -20093,7 +19218,7 @@ var ImplementationSchema = BaseMetadataSchema.extend({
   websiteUrl: string2().optional(),
   description: string2().optional()
 });
-var FormElicitationCapabilitySchema = intersection(object3({
+var FormElicitationCapabilitySchema = intersection(object2({
   applyDefaults: boolean2().optional()
 }), record(string2(), unknown()));
 var ElicitationCapabilitySchema = preprocess((value) => {
@@ -20103,7 +19228,7 @@ var ElicitationCapabilitySchema = preprocess((value) => {
     }
   }
   return value;
-}, intersection(object3({
+}, intersection(object2({
   form: FormElicitationCapabilitySchema.optional(),
   url: AssertObjectSchema.optional()
 }), record(string2(), unknown()).optional()));
@@ -20128,14 +19253,14 @@ var ServerTasksCapabilitySchema = looseObject({
     }).optional()
   }).optional()
 });
-var ClientCapabilitiesSchema = object3({
+var ClientCapabilitiesSchema = object2({
   experimental: record(string2(), AssertObjectSchema).optional(),
-  sampling: object3({
+  sampling: object2({
     context: AssertObjectSchema.optional(),
     tools: AssertObjectSchema.optional()
   }).optional(),
   elicitation: ElicitationCapabilitySchema.optional(),
-  roots: object3({
+  roots: object2({
     listChanged: boolean2().optional()
   }).optional(),
   tasks: ClientTasksCapabilitySchema.optional(),
@@ -20150,18 +19275,18 @@ var InitializeRequestSchema = RequestSchema.extend({
   method: literal("initialize"),
   params: InitializeRequestParamsSchema
 });
-var ServerCapabilitiesSchema = object3({
+var ServerCapabilitiesSchema = object2({
   experimental: record(string2(), AssertObjectSchema).optional(),
   logging: AssertObjectSchema.optional(),
   completions: AssertObjectSchema.optional(),
-  prompts: object3({
+  prompts: object2({
     listChanged: boolean2().optional()
   }).optional(),
-  resources: object3({
+  resources: object2({
     subscribe: boolean2().optional(),
     listChanged: boolean2().optional()
   }).optional(),
-  tools: object3({
+  tools: object2({
     listChanged: boolean2().optional()
   }).optional(),
   tasks: ServerTasksCapabilitySchema.optional(),
@@ -20181,12 +19306,12 @@ var PingRequestSchema = RequestSchema.extend({
   method: literal("ping"),
   params: BaseRequestParamsSchema.optional()
 });
-var ProgressSchema = object3({
+var ProgressSchema = object2({
   progress: number2(),
   total: optional(number2()),
   message: optional(string2())
 });
-var ProgressNotificationParamsSchema = object3({
+var ProgressNotificationParamsSchema = object2({
   ...NotificationsParamsSchema.shape,
   ...ProgressSchema.shape,
   progressToken: ProgressTokenSchema
@@ -20205,7 +19330,7 @@ var PaginatedResultSchema = ResultSchema.extend({
   nextCursor: CursorSchema.optional()
 });
 var TaskStatusSchema = _enum(["working", "input_required", "completed", "failed", "cancelled"]);
-var TaskSchema = object3({
+var TaskSchema = object2({
   taskId: string2(),
   status: TaskStatusSchema,
   ttl: union([number2(), _null3()]),
@@ -20249,7 +19374,7 @@ var CancelTaskRequestSchema = RequestSchema.extend({
   })
 });
 var CancelTaskResultSchema = ResultSchema.merge(TaskSchema);
-var ResourceContentsSchema = object3({
+var ResourceContentsSchema = object2({
   uri: string2(),
   mimeType: optional(string2()),
   _meta: record(string2(), unknown()).optional()
@@ -20269,12 +19394,12 @@ var BlobResourceContentsSchema = ResourceContentsSchema.extend({
   blob: Base64Schema
 });
 var RoleSchema = _enum(["user", "assistant"]);
-var AnnotationsSchema = object3({
+var AnnotationsSchema = object2({
   audience: array(RoleSchema).optional(),
   priority: number2().min(0).max(1).optional(),
   lastModified: datetime2({ offset: true }).optional()
 });
-var ResourceSchema = object3({
+var ResourceSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   uri: string2(),
@@ -20284,7 +19409,7 @@ var ResourceSchema = object3({
   annotations: AnnotationsSchema.optional(),
   _meta: optional(looseObject({}))
 });
-var ResourceTemplateSchema = object3({
+var ResourceTemplateSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   uriTemplate: string2(),
@@ -20337,12 +19462,12 @@ var ResourceUpdatedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/resources/updated"),
   params: ResourceUpdatedNotificationParamsSchema
 });
-var PromptArgumentSchema = object3({
+var PromptArgumentSchema = object2({
   name: string2(),
   description: optional(string2()),
   required: optional(boolean2())
 });
-var PromptSchema = object3({
+var PromptSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: optional(string2()),
@@ -20363,34 +19488,34 @@ var GetPromptRequestSchema = RequestSchema.extend({
   method: literal("prompts/get"),
   params: GetPromptRequestParamsSchema
 });
-var TextContentSchema = object3({
+var TextContentSchema = object2({
   type: literal("text"),
   text: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var ImageContentSchema = object3({
+var ImageContentSchema = object2({
   type: literal("image"),
   data: Base64Schema,
   mimeType: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var AudioContentSchema = object3({
+var AudioContentSchema = object2({
   type: literal("audio"),
   data: Base64Schema,
   mimeType: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var ToolUseContentSchema = object3({
+var ToolUseContentSchema = object2({
   type: literal("tool_use"),
   name: string2(),
   id: string2(),
   input: record(string2(), unknown()),
   _meta: record(string2(), unknown()).optional()
 });
-var EmbeddedResourceSchema = object3({
+var EmbeddedResourceSchema = object2({
   type: literal("resource"),
   resource: union([TextResourceContentsSchema, BlobResourceContentsSchema]),
   annotations: AnnotationsSchema.optional(),
@@ -20406,7 +19531,7 @@ var ContentBlockSchema = union([
   ResourceLinkSchema,
   EmbeddedResourceSchema
 ]);
-var PromptMessageSchema = object3({
+var PromptMessageSchema = object2({
   role: RoleSchema,
   content: ContentBlockSchema
 });
@@ -20418,26 +19543,26 @@ var PromptListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/prompts/list_changed"),
   params: NotificationsParamsSchema.optional()
 });
-var ToolAnnotationsSchema = object3({
+var ToolAnnotationsSchema = object2({
   title: string2().optional(),
   readOnlyHint: boolean2().optional(),
   destructiveHint: boolean2().optional(),
   idempotentHint: boolean2().optional(),
   openWorldHint: boolean2().optional()
 });
-var ToolExecutionSchema = object3({
+var ToolExecutionSchema = object2({
   taskSupport: _enum(["required", "optional", "forbidden"]).optional()
 });
-var ToolSchema = object3({
+var ToolSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: string2().optional(),
-  inputSchema: object3({
+  inputSchema: object2({
     type: literal("object"),
     properties: record(string2(), AssertObjectSchema).optional(),
     required: array(string2()).optional()
   }).catchall(unknown()),
-  outputSchema: object3({
+  outputSchema: object2({
     type: literal("object"),
     properties: record(string2(), AssertObjectSchema).optional(),
     required: array(string2()).optional()
@@ -20472,7 +19597,7 @@ var ToolListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/tools/list_changed"),
   params: NotificationsParamsSchema.optional()
 });
-var ListChangedOptionsBaseSchema = object3({
+var ListChangedOptionsBaseSchema = object2({
   autoRefresh: boolean2().default(true),
   debounceMs: number2().int().nonnegative().default(300)
 });
@@ -20493,23 +19618,23 @@ var LoggingMessageNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/message"),
   params: LoggingMessageNotificationParamsSchema
 });
-var ModelHintSchema = object3({
+var ModelHintSchema = object2({
   name: string2().optional()
 });
-var ModelPreferencesSchema = object3({
+var ModelPreferencesSchema = object2({
   hints: array(ModelHintSchema).optional(),
   costPriority: number2().min(0).max(1).optional(),
   speedPriority: number2().min(0).max(1).optional(),
   intelligencePriority: number2().min(0).max(1).optional()
 });
-var ToolChoiceSchema = object3({
+var ToolChoiceSchema = object2({
   mode: _enum(["auto", "required", "none"]).optional()
 });
-var ToolResultContentSchema = object3({
+var ToolResultContentSchema = object2({
   type: literal("tool_result"),
   toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
   content: array(ContentBlockSchema).default([]),
-  structuredContent: object3({}).loose().optional(),
+  structuredContent: object2({}).loose().optional(),
   isError: boolean2().optional(),
   _meta: record(string2(), unknown()).optional()
 });
@@ -20521,7 +19646,7 @@ var SamplingMessageContentBlockSchema = discriminatedUnion("type", [
   ToolUseContentSchema,
   ToolResultContentSchema
 ]);
-var SamplingMessageSchema = object3({
+var SamplingMessageSchema = object2({
   role: RoleSchema,
   content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)]),
   _meta: record(string2(), unknown()).optional()
@@ -20554,13 +19679,13 @@ var CreateMessageResultWithToolsSchema = ResultSchema.extend({
   role: RoleSchema,
   content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)])
 });
-var BooleanSchemaSchema = object3({
+var BooleanSchemaSchema = object2({
   type: literal("boolean"),
   title: string2().optional(),
   description: string2().optional(),
   default: boolean2().optional()
 });
-var StringSchemaSchema = object3({
+var StringSchemaSchema = object2({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
@@ -20569,7 +19694,7 @@ var StringSchemaSchema = object3({
   format: _enum(["email", "uri", "date", "date-time"]).optional(),
   default: string2().optional()
 });
-var NumberSchemaSchema = object3({
+var NumberSchemaSchema = object2({
   type: _enum(["number", "integer"]),
   title: string2().optional(),
   description: string2().optional(),
@@ -20577,24 +19702,24 @@ var NumberSchemaSchema = object3({
   maximum: number2().optional(),
   default: number2().optional()
 });
-var UntitledSingleSelectEnumSchemaSchema = object3({
+var UntitledSingleSelectEnumSchemaSchema = object2({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
   enum: array(string2()),
   default: string2().optional()
 });
-var TitledSingleSelectEnumSchemaSchema = object3({
+var TitledSingleSelectEnumSchemaSchema = object2({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  oneOf: array(object3({
+  oneOf: array(object2({
     const: string2(),
     title: string2()
   })),
   default: string2().optional()
 });
-var LegacyTitledEnumSchemaSchema = object3({
+var LegacyTitledEnumSchemaSchema = object2({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
@@ -20603,26 +19728,26 @@ var LegacyTitledEnumSchemaSchema = object3({
   default: string2().optional()
 });
 var SingleSelectEnumSchemaSchema = union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
-var UntitledMultiSelectEnumSchemaSchema = object3({
+var UntitledMultiSelectEnumSchemaSchema = object2({
   type: literal("array"),
   title: string2().optional(),
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object3({
+  items: object2({
     type: literal("string"),
     enum: array(string2())
   }),
   default: array(string2()).optional()
 });
-var TitledMultiSelectEnumSchemaSchema = object3({
+var TitledMultiSelectEnumSchemaSchema = object2({
   type: literal("array"),
   title: string2().optional(),
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object3({
-    anyOf: array(object3({
+  items: object2({
+    anyOf: array(object2({
       const: string2(),
       title: string2()
     }))
@@ -20635,7 +19760,7 @@ var PrimitiveSchemaDefinitionSchema = union([EnumSchemaSchema, BooleanSchemaSche
 var ElicitRequestFormParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   mode: literal("form").optional(),
   message: string2(),
-  requestedSchema: object3({
+  requestedSchema: object2({
     type: literal("object"),
     properties: record(string2(), PrimitiveSchemaDefinitionSchema),
     required: array(string2()).optional()
@@ -20663,21 +19788,21 @@ var ElicitResultSchema = ResultSchema.extend({
   action: _enum(["accept", "decline", "cancel"]),
   content: preprocess((val) => val === null ? undefined : val, record(string2(), union([string2(), number2(), boolean2(), array(string2())])).optional())
 });
-var ResourceTemplateReferenceSchema = object3({
+var ResourceTemplateReferenceSchema = object2({
   type: literal("ref/resource"),
   uri: string2()
 });
-var PromptReferenceSchema = object3({
+var PromptReferenceSchema = object2({
   type: literal("ref/prompt"),
   name: string2()
 });
 var CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
   ref: union([PromptReferenceSchema, ResourceTemplateReferenceSchema]),
-  argument: object3({
+  argument: object2({
     name: string2(),
     value: string2()
   }),
-  context: object3({
+  context: object2({
     arguments: record(string2(), string2()).optional()
   }).optional()
 });
@@ -20702,7 +19827,7 @@ var CompleteResultSchema = ResultSchema.extend({
     hasMore: optional(boolean2())
   })
 });
-var RootSchema = object3({
+var RootSchema = object2({
   uri: string2().startsWith("file://"),
   name: string2().optional(),
   _meta: record(string2(), unknown()).optional()
@@ -24411,6 +23536,699 @@ class StdioServerTransport {
   }
 }
 
+// packages/core/src/snapshot.ts
+var LINE = /^(\s*)- ([a-zA-Z][\w-]*)(?: "((?:[^"\\]|\\.)*)")?(.*)$/;
+var REF = /\[ref=([\w-]+)\]/;
+function parseLine(line) {
+  const match = LINE.exec(line);
+  if (!match)
+    return;
+  const [, indent = "", role = "", quoted, rest = ""] = match;
+  const ref = REF.exec(rest)?.[1];
+  const name = quoted === undefined ? undefined : JSON.parse(`"${quoted}"`);
+  return {
+    role,
+    depth: indent.length,
+    ...name === undefined ? {} : { name },
+    ...ref === undefined ? {} : { ref }
+  };
+}
+function parseTree(snapshot) {
+  return snapshot.split(`
+`).map(parseLine).filter((node) => node !== undefined);
+}
+function lineage(snapshot, ref) {
+  const nodes = parseTree(snapshot);
+  const at = nodes.findIndex((node) => node.ref === ref);
+  const node = nodes[at];
+  if (node === undefined)
+    return;
+  const ancestors = [];
+  let depth = node.depth;
+  for (let i = at - 1;i >= 0; i--) {
+    const candidate = nodes[i];
+    if (candidate !== undefined && candidate.depth < depth) {
+      ancestors.push(candidate);
+      depth = candidate.depth;
+    }
+  }
+  return { node, ancestors };
+}
+function normalizeSnapshot(snapshot) {
+  return snapshot.split(`
+`).map((line) => line.replace(/ \[ref=[\w-]+\]/g, "").replace(/ \[cursor=\w+\]/g, "").replace(/ \[active\]/g, "").trimEnd()).filter((line) => line.length > 0).join(`
+`);
+}
+// packages/core/src/locator.ts
+var PLAIN = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
+function candidates(pointed) {
+  const own = {
+    role: pointed.role,
+    ...pointed.name === undefined || pointed.name === "" ? {} : { name: pointed.name }
+  };
+  const scoped = pointed.containers.filter((container) => !PLAIN.has(container.role) && container.name !== "").map((container) => ({ ...own, within: { role: container.role, name: container.name } }));
+  return [own, ...scoped];
+}
+function withPosition(locator, nth) {
+  return { ...locator, nth };
+}
+function describe2(locator) {
+  const own = locator.name === undefined ? locator.role : `${locator.role} "${locator.name}"`;
+  const within = locator.within === undefined ? "" : ` in ${locator.within.role} "${locator.within.name}"`;
+  const nth = locator.nth === undefined ? "" : ` (match #${locator.nth + 1})`;
+  return `${own}${within}${nth}`;
+}
+// packages/core/src/checkpoint.ts
+var SAME = { ok: true };
+var VOLATILE = [
+  [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>"],
+  [/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g, "<time>"]
+];
+function maskVolatile(text) {
+  return VOLATILE.reduce((masked, [pattern, mask]) => masked.replace(pattern, mask), text);
+}
+function compareAria(expected, actual) {
+  const want = maskVolatile(normalizeSnapshot(expected)).split(`
+`);
+  const got = maskVolatile(normalizeSnapshot(actual)).split(`
+`);
+  const length = Math.max(want.length, got.length);
+  for (let i = 0;i < length; i++) {
+    if (want[i] === got[i])
+      continue;
+    const from = Math.max(0, i - 2);
+    const context = want.slice(from, i).map((line) => `    ${line}`);
+    const lines = [
+      `accessibility tree differs at line ${i + 1}:`,
+      ...context,
+      `  - ${want[i] ?? "(nothing)"}`,
+      `  + ${got[i] ?? "(nothing)"}`
+    ];
+    return { ok: false, message: lines.join(`
+`) };
+  }
+  return SAME;
+}
+function compareConsole(expected, actual) {
+  const added = actual.filter((line) => !expected.includes(line));
+  const gone = expected.filter((line) => !actual.includes(line));
+  if (added.length === 0 && gone.length === 0)
+    return SAME;
+  const lines = [
+    ...added.map((line) => `  new console error: ${line}`),
+    ...gone.map((line) => `  console error no longer seen: ${line}`)
+  ];
+  return { ok: false, message: `console differs:
+${lines.join(`
+`)}` };
+}
+function compareCheckpoint(expected, actual) {
+  if (maskVolatile(expected.url) !== maskVolatile(actual.url))
+    return { ok: false, message: `address differs: expected ${expected.url}, got ${actual.url}` };
+  const aria = compareAria(expected.aria, actual.aria);
+  if (!aria.ok)
+    return aria;
+  return compareConsole(expected.console, actual.console);
+}
+function pixelDifference(a, b, tolerance = 24) {
+  if (a.width !== b.width || a.height !== b.height)
+    return 1;
+  let differing = 0;
+  for (let i = 0;i < a.data.length; i += 4) {
+    for (let c = 0;c < 3; c++) {
+      if (Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)) > tolerance) {
+        differing++;
+        break;
+      }
+    }
+  }
+  return differing / (a.width * a.height);
+}
+// packages/contracts/src/types.ts
+var ACTIONS = [
+  "open",
+  "click",
+  "fill",
+  "press",
+  "select",
+  "check",
+  "back",
+  "expect"
+];
+var DRIVERS = ["web", "macos"];
+var COLOR_SCHEMES = ["dark", "light", "no-preference"];
+var SEVERITIES = ["critical", "major", "minor", "cosmetic"];
+var DETECTORS = [
+  "console-error",
+  "failed-request",
+  "broken-link",
+  "overflow",
+  "unnamed-control",
+  "missing-alt",
+  "stuck-loading"
+];
+var KINDS = ["reported", ...DETECTORS];
+var SOURCES = ["persona", "detected"];
+var SOURCE_OF = {
+  reported: "persona",
+  "console-error": "detected",
+  "failed-request": "detected",
+  "broken-link": "detected",
+  overflow: "detected",
+  "unnamed-control": "detected",
+  "missing-alt": "detected",
+  "stuck-loading": "detected"
+};
+// packages/contracts/src/parse.ts
+class Invalid extends Error {
+}
+var isObject2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function object4(value, path) {
+  if (!isObject2(value))
+    throw new Invalid(`${path}: expected an object`);
+  return value;
+}
+function text(value, path) {
+  if (typeof value !== "string")
+    throw new Invalid(`${path}: expected a string`);
+  return value;
+}
+function optionalText(value, path) {
+  return value === undefined ? undefined : text(value, path);
+}
+function count(value, path) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
+    throw new Invalid(`${path}: expected a whole number`);
+  return value;
+}
+function oneOf(set, value, path) {
+  const found = set.find((item) => item === value);
+  if (found === undefined)
+    throw new Invalid(`${path}: expected one of ${set.join(", ")}`);
+  return found;
+}
+function locator(value, path) {
+  const raw = object4(value, path);
+  const name = optionalText(raw["name"], `${path}.name`);
+  const nth = raw["nth"] === undefined ? undefined : count(raw["nth"], `${path}.nth`);
+  const within = raw["within"] === undefined ? undefined : {
+    role: text(object4(raw["within"], `${path}.within`)["role"], `${path}.within.role`),
+    name: text(object4(raw["within"], `${path}.within`)["name"], `${path}.within.name`)
+  };
+  return {
+    role: text(raw["role"], `${path}.role`),
+    ...name === undefined ? {} : { name },
+    ...within === undefined ? {} : { within },
+    ...nth === undefined ? {} : { nth }
+  };
+}
+function checkpoint(value, path) {
+  const raw = object4(value, path);
+  const console2 = raw["console"];
+  if (!Array.isArray(console2))
+    throw new Invalid(`${path}.console: expected a list`);
+  const screenshot = optionalText(raw["screenshot"], `${path}.screenshot`);
+  return {
+    url: text(raw["url"], `${path}.url`),
+    aria: text(raw["aria"], `${path}.aria`),
+    console: console2.map((line, at) => text(line, `${path}.console[${at}]`)),
+    ...screenshot === undefined ? {} : { screenshot }
+  };
+}
+function step(value, path) {
+  const raw = object4(value, path);
+  const given = optionalText(raw["value"], `${path}.value`);
+  return {
+    action: oneOf(ACTIONS, raw["action"], `${path}.action`),
+    ...raw["locator"] === undefined ? {} : { locator: locator(raw["locator"], `${path}.locator`) },
+    ...given === undefined ? {} : { value: given },
+    checkpoint: checkpoint(raw["checkpoint"], `${path}.checkpoint`)
+  };
+}
+function target(value, path) {
+  const raw = object4(value, path);
+  const viewport = object4(raw["viewport"], `${path}.viewport`);
+  const twin = optionalText(raw["twin"], `${path}.twin`);
+  const prepare = optionalText(raw["prepare"], `${path}.prepare`);
+  return {
+    driver: oneOf(DRIVERS, raw["driver"], `${path}.driver`),
+    address: text(raw["address"], `${path}.address`),
+    ...twin === undefined ? {} : { twin },
+    ...prepare === undefined ? {} : { prepare },
+    ...raw["fresh"] === true ? { fresh: true } : {},
+    viewport: {
+      width: count(viewport["width"], `${path}.viewport.width`),
+      height: count(viewport["height"], `${path}.viewport.height`)
+    },
+    ...raw["colorScheme"] === undefined ? {} : { colorScheme: oneOf(COLOR_SCHEMES, raw["colorScheme"], `${path}.colorScheme`) }
+  };
+}
+function parseFlow(value) {
+  try {
+    const raw = object4(value, "flow");
+    if (raw["format"] !== "test-anything/flow@1")
+      throw new Invalid("flow.format: expected test-anything/flow@1");
+    const steps = raw["steps"];
+    if (!Array.isArray(steps))
+      throw new Invalid("flow.steps: expected a list");
+    return {
+      ok: true,
+      value: {
+        format: "test-anything/flow@1",
+        name: text(raw["name"], "flow.name"),
+        persona: text(raw["persona"], "flow.persona"),
+        target: target(raw["target"], "flow.target"),
+        steps: steps.map((item, at) => step(item, `flow.steps[${at}]`))
+      }
+    };
+  } catch (error) {
+    if (error instanceof Invalid)
+      return { ok: false, error: error.message };
+    throw error;
+  }
+}
+// packages/core/src/words.ts
+var STOP = new Set([
+  "the",
+  "a",
+  "an",
+  "is",
+  "on",
+  "in",
+  "of",
+  "to",
+  "and",
+  "or",
+  "with",
+  "when",
+  "not",
+  "no",
+  "does",
+  "for",
+  "at",
+  "it"
+]);
+function words(text) {
+  return new Set(text.toLowerCase().split(/[^a-z0-9$@]+/).filter((word) => word.length > 1 && !STOP.has(word)));
+}
+
+// packages/core/src/repeat.ts
+var SPOKEN = {
+  "console-error": ["console", "error", "errors", "exception", "typeerror", "throws", "crash"],
+  "failed-request": [
+    "request",
+    "requests",
+    "network",
+    "fetch",
+    "missing",
+    "failed",
+    "fails",
+    "404"
+  ],
+  "broken-link": ["link", "links", "broken", "missing", "exist", "found", "404"],
+  overflow: ["sideways", "horizontal", "horizontally", "overflow", "overflows", "wider", "scroll"],
+  "unnamed-control": ["accessible", "label", "unlabeled", "unlabelled", "name", "screen", "aria"],
+  "missing-alt": ["alt", "alternative"],
+  "stuck-loading": ["loading", "load", "loads", "spinner", "forever", "never", "stuck", "hangs"]
+};
+var PAGE_WIDE = new Set(["overflow"]);
+var GENERIC = new Set(["get", "post", "put", "patch", "delete", "html", "json", "js", "css"]);
+var ROLE_WORDS = {
+  textbox: ["field", "input", "box", "textbox", "email", "search"],
+  combobox: ["select", "dropdown", "combobox", "menu"],
+  button: ["button", "icon", "toggle"],
+  checkbox: ["checkbox", "check", "tick"],
+  link: ["link"],
+  img: ["image", "picture", "photo", "logo", "img"]
+};
+var isDetector = (kind) => DETECTORS.some((one) => one === kind);
+function topic(found, kind) {
+  const spoken = new Set(SPOKEN[kind]);
+  return [...words(found.subject ?? "")].filter((word) => !spoken.has(word) && !GENERIC.has(word) && !/^\d+$/.test(word)).flatMap((word) => [word, ...ROLE_WORDS[word] ?? []]);
+}
+function repeatsDetection(report, found) {
+  const kind = found.kind;
+  if (!isDetector(kind))
+    return false;
+  const title = words(report.title);
+  if (!SPOKEN[kind].some((word) => title.has(word)))
+    return false;
+  const mine = report.place.locator;
+  const theirs = found.place.locator;
+  if (mine !== undefined && theirs !== undefined && mine.role !== theirs.role)
+    return false;
+  if (PAGE_WIDE.has(kind))
+    return report.place.page === found.place.page;
+  const about = words(`${report.title} ${report.actual}`);
+  return topic(found, kind).some((word) => about.has(word));
+}
+
+// packages/core/src/report.ts
+function similarity(a, b) {
+  const x = words(a);
+  const y = words(b);
+  const shared = [...x].filter((word) => y.has(word)).length;
+  const all = new Set([...x, ...y]).size;
+  return all === 0 ? 0 : shared / all;
+}
+var rank = (bug) => SEVERITIES.indexOf(bug.severity) * 2 + SOURCES.indexOf(SOURCE_OF[bug.kind]);
+var DEFAULT_BARS = { words: 0.5, samePage: 1 / 3 };
+var NEAR = 0;
+function sameFinding(a, b, bars = DEFAULT_BARS) {
+  if (a.kind !== b.kind) {
+    if (SOURCE_OF[a.kind] === SOURCE_OF[b.kind])
+      return false;
+    return SOURCE_OF[a.kind] === "persona" ? repeatsDetection(a, b) : repeatsDetection(b, a);
+  }
+  if (a.subject !== undefined || b.subject !== undefined)
+    return maskVolatile(a.subject ?? "") === maskVolatile(b.subject ?? "");
+  const here = a.place.locator;
+  const there = b.place.locator;
+  if (here === undefined || there === undefined) {
+    const bar = a.place.page === b.place.page ? Math.min(bars.words, bars.samePage) : bars.words;
+    return similarity(a.title, b.title) >= bar;
+  }
+  return a.place.page === b.place.page && describe2(here) === describe2(there) && similarity(a.title, b.title) > NEAR;
+}
+var fromPersona = (bug) => SOURCE_OF[bug.kind] === "persona";
+function join(group, bug) {
+  group.members.push(bug);
+  if (!group.foundBy.includes(bug.persona))
+    group.foundBy.push(bug.persona);
+  if (fromPersona(bug) && !fromPersona(group.bug))
+    group.bug = bug;
+}
+function mergeBugs(runs, bars = DEFAULT_BARS) {
+  const merged = [];
+  for (const run of runs) {
+    for (const bug of run.bugs) {
+      const same = merged.find((item) => item.members.some((member) => sameFinding(member, bug, bars)));
+      if (same === undefined)
+        merged.push({ bug, members: [bug], foundBy: [bug.persona] });
+      else
+        join(same, bug);
+    }
+  }
+  return merged.map(({ bug, members, foundBy }) => ({
+    bug,
+    foundBy,
+    alsoDetected: fromPersona(bug) && members.some((member) => !fromPersona(member))
+  })).toSorted((a, b) => rank(a.bug) - rank(b.bug));
+}
+function countBy(keys, of, bugs) {
+  const counts = Object.fromEntries(keys.map((key) => [key, 0]));
+  for (const item of bugs)
+    counts[of(item)] += 1;
+  return counts;
+}
+function buildReport(head, runs, bars = DEFAULT_BARS) {
+  const bugs = mergeBugs(runs, bars);
+  return {
+    ...head,
+    runs,
+    bugs,
+    totals: {
+      bugs: bugs.length,
+      reports: runs.reduce((sum, run) => sum + run.bugs.length, 0),
+      bySeverity: countBy(SEVERITIES, (item) => item.bug.severity, bugs),
+      bySource: countBy(SOURCES, (item) => SOURCE_OF[item.bug.kind], bugs),
+      durationMs: runs.reduce((sum, run) => sum + run.durationMs, 0)
+    }
+  };
+}
+// packages/core/src/detect.ts
+var CONTROLS = new Set([
+  "button",
+  "link",
+  "textbox",
+  "searchbox",
+  "checkbox",
+  "radio",
+  "combobox",
+  "switch",
+  "slider",
+  "spinbutton",
+  "menuitem",
+  "tab"
+]);
+var PLAIN2 = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
+function unnamedControls(tree) {
+  const found = new Map;
+  const open = [];
+  for (const node of parseTree(tree)) {
+    while (open.length > 0 && (open.at(-1)?.depth ?? 0) >= node.depth)
+      open.pop();
+    if (CONTROLS.has(node.role) && (node.name === undefined || node.name === "")) {
+      const container = open.findLast((item) => !PLAIN2.has(item.role) && item.name !== undefined && item.name !== "");
+      const locator = container?.name === undefined ? { role: node.role } : { role: node.role, within: { role: container.role, name: container.name } };
+      found.set(describe2(locator), locator);
+    }
+    open.push(node);
+  }
+  return [...found.values()];
+}
+function detectionKey(detection) {
+  return `${detection.kind} ${maskVolatile(detection.subject)}`;
+}
+var WRITEUP = {
+  "console-error": {
+    title: "Error in the console",
+    severity: "major",
+    expected: "No errors in the console"
+  },
+  "failed-request": {
+    title: "Request failed",
+    severity: "major",
+    expected: "Every request the page makes succeeds"
+  },
+  "broken-link": {
+    title: "Link to a page that does not exist",
+    severity: "minor",
+    expected: "Every link leads to a page that exists"
+  },
+  overflow: {
+    title: "Page scrolls sideways",
+    severity: "minor",
+    expected: "The page fits the screen's width"
+  },
+  "unnamed-control": {
+    title: "Control without an accessible name",
+    severity: "minor",
+    expected: "Every control has a name a screen reader can say"
+  },
+  "missing-alt": {
+    title: "Image without alt text",
+    severity: "minor",
+    expected: "Every image has alt text (empty when it only decorates)"
+  },
+  "stuck-loading": {
+    title: "Loading never ends",
+    severity: "major",
+    expected: "A loading indicator goes away"
+  }
+};
+function detectedBug(detection, at) {
+  const writeup = WRITEUP[detection.kind];
+  return {
+    id: `${at.persona}-d${at.n}`,
+    persona: at.persona,
+    kind: detection.kind,
+    place: {
+      page: detection.page,
+      ...detection.locator === undefined ? {} : { locator: detection.locator }
+    },
+    subject: detection.subject,
+    title: `${writeup.title}: ${detection.subject}`,
+    severity: writeup.severity,
+    expected: writeup.expected,
+    actual: detection.subject,
+    reproduce: [],
+    evidence: at.evidence
+  };
+}
+// packages/core/src/style.ts
+var STYLE = `
+:root{color-scheme:dark;--page:#0b0b0b;--raised:#121211;--sunk:#080808;--line:#222221;--line-strong:#2e2e2c;
+--text:#f4f4f2;--text-2:#b0b0ad;--text-3:#8b8b87;--critical:#ff7a6e;--major:#f2a35e;
+--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Inter,sans-serif;
+--mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--page);scrollbar-color:var(--line-strong) transparent}
+body{margin:0;color:var(--text);font:15px/1.55 var(--sans);font-variant-numeric:tabular-nums;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:#3a3a37;color:var(--text)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
+a{color:inherit;text-decoration:underline;text-decoration-color:#4a4a47;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text-2)}
+main{max-width:920px;margin:0 auto;padding:56px 32px 80px}
+header{padding-bottom:32px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-0.015em;margin:0}
+.target{margin:8px 0 0;color:var(--text-2);font-size:14px;overflow-wrap:anywhere}
+.summary{margin:20px 0 0;font-size:17px}
+.counts{display:flex;flex-wrap:wrap;gap:8px 40px;margin:20px 0 0}
+.counts div{display:flex;flex-direction:column-reverse}
+.counts dt{font-size:13px;color:var(--text-3)}
+.counts dd{margin:0;font-size:24px;line-height:1.2;font-weight:600}
+.counts .none dd{color:var(--text-3);font-weight:500}
+.counts .critical dd{color:var(--critical)}.counts .major dd{color:var(--major)}
+section{margin-top:56px}
+h2{font-size:18px;line-height:1.3;font-weight:600;margin:0 0 4px}
+.count{color:var(--text-3);font-weight:500;margin-left:6px}
+.finding{padding:28px 0;border-bottom:1px solid var(--line)}
+.finding:last-child{border-bottom:0}
+h3{font-size:16px;line-height:1.4;font-weight:600;margin:0;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--text-2)}
+.meta span{overflow-wrap:anywhere}
+.sev{font-weight:600;color:var(--text-2)}
+.sev.critical{color:var(--critical)}.sev.major{color:var(--major)}
+.facts{display:grid;grid-template-columns:88px 1fr;gap:6px 16px;margin:18px 0 0;font-size:14px}
+.facts dt{color:var(--text-3)}.facts dd{margin:0}
+.steps{margin:16px 0 0;padding-left:22px;font-size:14px;color:var(--text-2)}
+.steps li{padding-left:4px;margin:3px 0}
+.steps li::marker{color:var(--text-3)}
+.media{margin-top:20px;max-width:880px}
+figure{margin:0;min-width:0}
+figure a{display:block;text-decoration:none}
+img,video{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;object-position:top;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk)}
+p,dd,li,figcaption{text-wrap:pretty}
+figcaption{margin-top:8px;font-size:12px;color:var(--text-3)}
+.log{margin:16px 0 0;padding:12px 14px;background:var(--raised);border:1px solid var(--line);border-radius:8px;
+font:12px/1.6 var(--mono);color:var(--text-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.table{margin-top:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--text-3);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{padding-left:0}
+.num{text-align:right;white-space:nowrap}
+.path{font:12px/1.6 var(--mono);color:var(--text-2);overflow-wrap:anywhere}
+code{font:12.5px var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.note{margin:16px 0 0;font-size:14px;color:var(--text-2)}
+@media (max-width:600px){main{padding:32px 20px 56px}h1{font-size:22px}.counts{gap:8px 28px}
+.facts{grid-template-columns:1fr;gap:2px}.facts dd{margin-bottom:8px}}
+`;
+
+// packages/core/src/html.ts
+var ESCAPES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+};
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
+}
+function duration2(ms) {
+  const total = Math.round(ms / 1000);
+  if (total < 60)
+    return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function humanTime(iso) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (parts === null)
+    return iso;
+  const [, year, month, day, hour, minute] = parts;
+  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? month} ${year}, ${hour}:${minute} UTC`;
+}
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var isDetected = (bug) => SOURCE_OF[bug.kind] === "detected";
+var SEVERITY_NAME = {
+  critical: "Critical",
+  major: "Major",
+  minor: "Minor",
+  cosmetic: "Cosmetic"
+};
+function where(bug) {
+  const element = bug.place.locator === undefined ? "" : ` · ${describe2(bug.place.locator)}`;
+  return `${bug.place.page}${element}`;
+}
+function evidence(bug, assets) {
+  const shot = bug.evidence.screenshot === undefined ? undefined : assets.get(bug.evidence.screenshot);
+  const clip = bug.evidence.clip === undefined ? undefined : assets.get(bug.evidence.clip);
+  const media = clip !== undefined ? `<figure><video controls muted preload="none"${shot === undefined ? "" : ` poster="${shot}"`} src="${clip}"></video><figcaption>The screen when it was found; play for the steps before it</figcaption></figure>` : shot !== undefined ? `<figure><a href="${shot}" target="_blank" rel="noopener"><img alt="The screen when it was found" src="${shot}"></a><figcaption>The screen when it was found</figcaption></figure>` : "";
+  const logs = [
+    ...bug.evidence.console.map((line) => `console  ${line}`),
+    ...bug.evidence.network.map((line) => `network  ${line}`)
+  ];
+  return [
+    media === "" ? "" : `<div class="media">${media}</div>`,
+    logs.length === 0 ? "" : `<pre class="log">${escapeHtml(logs.join(`
+`))}</pre>`
+  ].join("");
+}
+function finding(item, assets) {
+  const { bug } = item;
+  const detected = isDetected(bug);
+  const source = detected ? `Detected: ${bug.kind}` : `Reported${item.alsoDetected ? ", also detected" : ""}`;
+  const steps = bug.reproduce.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+  const facts = detected ? "" : `<dl class="facts"><dt>Expected</dt><dd>${escapeHtml(bug.expected)}</dd><dt>Actual</dt><dd>${escapeHtml(bug.actual)}</dd></dl>`;
+  return `<article class="finding">
+<h3>${escapeHtml(bug.title)}</h3>
+<p class="meta"><span class="sev ${bug.severity}">${SEVERITY_NAME[bug.severity]}</span><span>${source}</span><span>${escapeHtml(where(bug))}</span><span>${detected ? "Seen in" : "Found by"} ${escapeHtml(item.foundBy.join(", "))}, step ${bug.evidence.atStep}</span></p>
+${facts}
+${steps === "" ? "" : `<ol class="steps">${steps}</ol>`}
+${evidence(bug, assets)}
+</article>`;
+}
+function group(title, items, assets) {
+  if (items.length === 0)
+    return "";
+  return `<section><h2>${title} <span class="count">${items.length}</span></h2>
+${items.map((item) => finding(item, assets)).join(`
+`)}</section>`;
+}
+function counts(report) {
+  const { bySeverity } = report.totals;
+  return `<dl class="counts">${SEVERITIES.map((severity) => `<div class="${bySeverity[severity] > 0 ? severity : "none"}"><dt>${SEVERITY_NAME[severity]}</dt><dd>${bySeverity[severity]}</dd></div>`).join("")}</dl>`;
+}
+function sessionRow(run) {
+  const detected = run.bugs.filter(isDetected).length;
+  const cells = [
+    `<td>${escapeHtml(run.persona)}</td>`,
+    `<td class="num">${duration2(run.durationMs)}</td>`,
+    `<td class="num">${run.bugs.length - detected}</td>`,
+    `<td class="num">${detected}</td>`,
+    `<td>${run.finished ? "Yes" : "Stopped"}</td>`,
+    `<td class="path">${escapeHtml(run.flow ?? "")}</td>`
+  ];
+  return `<tr>${cells.join("")}</tr>`;
+}
+function sessions(report) {
+  const tests = report.tests === undefined ? "" : `<p class="note">The recorded flows are in <code>${escapeHtml(report.tests)}</code>. The <code>replay</code> tool walks them again with no model.</p>`;
+  return `<section><h2>Sessions <span class="count">${report.runs.length}</span></h2>
+<div class="table"><table><thead><tr><th>Session</th><th class="num">Time</th><th class="num">Reported</th><th class="num">Detected</th><th>Finished</th><th>Flow</th></tr></thead>
+<tbody>${report.runs.map(sessionRow).join("")}</tbody></table></div>${tests}</section>`;
+}
+var bySeverity = (a, b) => SEVERITIES.indexOf(a.bug.severity) - SEVERITIES.indexOf(b.bug.severity);
+function renderHtml(report, assets) {
+  const { totals } = report;
+  const reported = report.bugs.filter((item) => !isDetected(item.bug)).toSorted(bySeverity);
+  const detected = report.bugs.filter((item) => isDetected(item.bug)).toSorted(bySeverity);
+  const summary = totals.bugs === 0 ? `Nothing found in ${plural(report.runs.length, "session")}, ${duration2(totals.durationMs)}.` : `${plural(totals.bugs, "finding")} in ${plural(report.runs.length, "session")}, ${duration2(totals.durationMs)}.`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Test report: ${escapeHtml(report.target)}</title><style>${STYLE}</style></head>
+<body><main>
+<header>
+<h1>Test report</h1>
+<p class="target"><a href="${escapeHtml(report.target)}">${escapeHtml(report.target)}</a> · ${escapeHtml(humanTime(report.startedAt))}</p>
+<p class="summary">${summary}</p>
+${counts(report)}
+</header>
+${group("Reported", reported, assets)}
+${group("Detected with no model", detected, assets)}
+${sessions(report)}
+</main></body></html>`;
+}
+// apps/cli/src/driver.ts
+class StepError extends Error {
+}
+
 // apps/cli/src/findings.ts
 function asBugs(persona, found) {
   return found.map((item, at) => detectedBug(item.detection, {
@@ -24427,16 +24245,12 @@ function asBugs(persona, found) {
 }
 
 // apps/cli/src/inspect-tools.ts
-import { join as join6 } from "node:path";
+import { readdirSync, statSync } from "node:fs";
+import { join as join7 } from "node:path";
 
-// apps/cli/src/replay.ts
+// apps/cli/src/phone-pass.ts
 import { mkdirSync as mkdirSync2 } from "node:fs";
-import { basename, dirname as dirname3, join as join5 } from "node:path";
-var import_pngjs = __toESM(require_png(), 1);
-
-// apps/cli/src/driver.ts
-class StepError extends Error {
-}
+import { join as join5 } from "node:path";
 
 // apps/cli/src/macos/session.ts
 import { mkdirSync } from "node:fs";
@@ -24747,7 +24561,7 @@ class MacosSession {
     await settle2(async () => (await this.read()).aria, 600, 5000);
     const now = await this.read();
     for (const locator of this.names ? unnamedControls(now.aria) : []) {
-      const subject = `${describe(locator)} with no name`;
+      const subject = `${describe2(locator)} with no name`;
       if (!this.found.has(subject))
         this.found.set(subject, {
           detection: { kind: "unnamed-control", subject, page: now.url, locator },
@@ -24830,8 +24644,13 @@ async function launchChromium() {
   await install();
   return chromium.launch();
 }
-async function ensureChromium() {
-  await (await launchChromium()).close();
+var installed;
+function ensureChromium() {
+  installed ??= launchChromium().then((browser) => browser.close());
+  installed.catch(() => {
+    installed = undefined;
+  });
+  return installed;
 }
 
 // apps/cli/src/web/determinism.ts
@@ -25260,17 +25079,79 @@ var DRIVERS2 = {
   web: { open: openWeb, prepare: ensureChromium, resizable: true },
   macos: { open: openMacos, prepare: () => Promise.resolve(), resizable: false }
 };
-function openSession(target, options) {
-  return DRIVERS2[target.driver].open(target, options);
-}
-function prepareDriver(target) {
-  return DRIVERS2[target.driver].prepare();
+async function openSession(target, options) {
+  const driver = DRIVERS2[target.driver];
+  await driver.prepare();
+  return driver.open(target, options);
 }
 function resizable(target) {
   return DRIVERS2[target.driver].resizable;
 }
 
+// apps/cli/src/phone-pass.ts
+var PHONE_PASS = "phone-pass";
+var PHONE = { width: 390, height: 844 };
+var SIDE_BY_SIDE = 3;
+async function walk(file, evidence, detectors) {
+  const parsed = parseFlow(await readJson(file));
+  if (!parsed.ok)
+    return [];
+  const { name, target, steps } = parsed.value;
+  const dir = join5(evidence, name);
+  mkdirSync2(dir, { recursive: true });
+  const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: dir, detectors });
+  try {
+    for (const step of steps) {
+      await session.perform(step);
+      await session.checkpoint();
+    }
+  } catch (error) {
+    if (!(error instanceof StepError))
+      throw error;
+  } finally {
+    await session.close();
+  }
+  return asBugs(PHONE_PASS, session.detected()).map((bug) => {
+    const { screenshot, ...rest } = bug.evidence;
+    return {
+      ...bug,
+      evidence: {
+        ...rest,
+        ...screenshot === undefined ? {} : { screenshot: join5(name, screenshot) }
+      }
+    };
+  });
+}
+async function phonePass(target, flows, out, detectors = {}) {
+  const started = Date.now();
+  const evidence = join5(out, PHONE_PASS);
+  mkdirSync2(evidence, { recursive: true });
+  const bugs = [];
+  if (flows.length === 0) {
+    const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: evidence, detectors });
+    await session.act({ action: "open", value: target.address });
+    await session.checkpoint();
+    await session.close();
+    bugs.push(...asBugs(PHONE_PASS, session.detected()));
+  }
+  for (let at = 0;at < flows.length; at += SIDE_BY_SIDE) {
+    const batch = flows.slice(at, at + SIDE_BY_SIDE).map((flow) => walk(flow, evidence, detectors));
+    for (const found of await Promise.all(batch))
+      bugs.push(...found);
+  }
+  return {
+    persona: PHONE_PASS,
+    durationMs: Date.now() - started,
+    finished: true,
+    summary: `Walked ${flows.length} recorded flows again at ${PHONE.width}×${PHONE.height} with no model.`,
+    bugs: bugs.map((bug, at) => ({ ...bug, id: `${PHONE_PASS}-d${at + 1}` }))
+  };
+}
+
 // apps/cli/src/replay.ts
+import { mkdirSync as mkdirSync3 } from "node:fs";
+import { basename, dirname as dirname3, join as join6 } from "node:path";
+var import_pngjs = __toESM(require_png(), 1);
 var MAX_PIXELS = 0.002;
 async function sameImage(baseline, session, scratch) {
   await session.screenshot(scratch, false);
@@ -25280,7 +25161,7 @@ async function sameImage(baseline, session, scratch) {
   return share <= MAX_PIXELS ? undefined : `screenshot differs from ${baseline} in ${(share * 100).toFixed(2)}% of pixels`;
 }
 function what(step) {
-  return `${step.action} ${step.locator === undefined ? step.value ?? "" : describe(step.locator)}`.trim();
+  return `${step.action} ${step.locator === undefined ? step.value ?? "" : describe2(step.locator)}`.trim();
 }
 async function settleStep(pass, step, at) {
   const { session, options, file } = pass;
@@ -25288,13 +25169,13 @@ async function settleStep(pass, step, at) {
     const fresh = await session.checkpoint();
     if (!options.screenshots)
       return { step: { ...step, checkpoint: fresh } };
-    const image = join5(`${file.replace(/\.flow\.json$/, "")}.baseline`, `step-${at + 1}.png`);
-    mkdirSync2(dirname3(image), { recursive: true });
+    const image = join6(`${file.replace(/\.flow\.json$/, "")}.baseline`, `step-${at + 1}.png`);
+    mkdirSync3(dirname3(image), { recursive: true });
     await session.screenshot(image, false);
     return {
       step: {
         ...step,
-        checkpoint: { ...fresh, screenshot: join5(basename(dirname3(image)), basename(image)) }
+        checkpoint: { ...fresh, screenshot: join6(basename(dirname3(image)), basename(image)) }
       }
     };
   }
@@ -25303,8 +25184,8 @@ async function settleStep(pass, step, at) {
     return { error: seen.message };
   if (step.checkpoint.screenshot === undefined)
     return { step };
-  const scratch = join5(options.out, `${pass.flow.name}-step-${at + 1}-now.png`);
-  const differs = await sameImage(join5(dirname3(file), step.checkpoint.screenshot), session, scratch);
+  const scratch = join6(options.out, `${pass.flow.name}-step-${at + 1}-now.png`);
+  const differs = await sameImage(join6(dirname3(file), step.checkpoint.screenshot), session, scratch);
   return differs === undefined ? { step } : { error: differs };
 }
 async function replayFlow(file, flow, options) {
@@ -25314,8 +25195,8 @@ async function replayFlow(file, flow, options) {
     ...options.base === undefined ? {} : { address: options.base },
     ...options.colorScheme === undefined ? {} : { colorScheme: options.colorScheme }
   };
-  const evidence = join5(options.out, `${flow.name}-detected`);
-  mkdirSync2(evidence, { recursive: true });
+  const evidence = join6(options.out, `${flow.name}-detected`);
+  mkdirSync3(evidence, { recursive: true });
   const session = await openSession(target, {
     evidenceDir: evidence,
     ...options.detectors === undefined ? {} : { detectors: options.detectors }
@@ -25334,7 +25215,7 @@ async function replayFlow(file, flow, options) {
         steps.push(outcome.step);
         continue;
       }
-      const screenshot = join5(options.out, `${flow.name}-step-${at + 1}.png`);
+      const screenshot = join6(options.out, `${flow.name}-step-${at + 1}.png`);
       await session.screenshot(screenshot, true);
       failure = { step: at + 1, what: what(step), message: outcome.error, screenshot };
       break;
@@ -25357,7 +25238,7 @@ async function replayFlow(file, flow, options) {
   };
 }
 async function replay(options) {
-  mkdirSync2(options.out, { recursive: true });
+  mkdirSync3(options.out, { recursive: true });
   const results = [];
   for (const file of options.files) {
     const parsed = parseFlow(await readJson(file));
@@ -25365,7 +25246,7 @@ async function replay(options) {
       throw new Error(`${file}: ${parsed.error}`);
     results.push(await replayFlow(file, parsed.value, options));
   }
-  await writeText(join5(options.out, "replay.json"), JSON.stringify(results, null, 2));
+  await writeText(join6(options.out, "replay.json"), JSON.stringify(results, null, 2));
   return results;
 }
 function findings(result) {
@@ -25391,13 +25272,40 @@ var text2 = (body, isError = false) => ({
   ...isError ? { isError } : {}
 });
 var ref = string2().describe("the [ref=…] of the element in the latest snapshot");
+var OPEN = {
+  url: string2().describe("the app: a URL, or twin:NAME:APP for a macOS app in a twin"),
+  as: string2().optional().describe("who you play this session, e.g. first-time; names it"),
+  viewport: string2().optional().describe("WIDTHxHEIGHT; 1280x800 by default, 390x844 a phone"),
+  color_scheme: _enum(COLOR_SCHEMES).optional(),
+  detectors: array(_enum(DETECTORS)).optional().describe("which detectors look (all by default; [] for none)"),
+  stuck_ms: number2().int().positive().optional().describe("how long a loading indicator may last before it counts as stuck (10000)"),
+  prepare: string2().optional().describe("twin only: a shell command run before the app opens"),
+  fresh: boolean2().optional().describe("twin only: start from a fresh clone of its image"),
+  out: string2().optional().describe("the run's folder, absolute; the first open only (plugin data folder by default)")
+};
+function choiceOf(a) {
+  const detectors = {
+    ...a.detectors === undefined ? {} : { only: a.detectors },
+    ...a.stuck_ms === undefined ? {} : { stuckMs: a.stuck_ms }
+  };
+  return {
+    address: a.url,
+    as: a.as,
+    viewport: a.viewport,
+    colorScheme: a.color_scheme,
+    prepare: a.prepare,
+    fresh: a.fresh,
+    out: a.out,
+    detectors
+  };
+}
 function registerLooking(server, tester) {
   const tool = server.registerTool.bind(server);
   tool("snapshot", { description: "The page as an accessibility tree, with refs, and new errors." }, () => tester.snapshot());
   tool("open", {
-    description: "Go to an address or a path of the app. With no app open yet, name it: a URL, or twin:NAME:APP for a macOS app in a twin.",
-    inputSchema: { url: string2() }
-  }, ({ url }) => tester.open(url));
+    description: "With no session open, start one on the app (the other fields are for that start). With a session open, go to an address or a path of the app.",
+    inputSchema: OPEN
+  }, (a) => tester.open(choiceOf(a)));
   tool("screenshot", {
     description: "See the screen as an image.",
     inputSchema: { full_page: boolean2().optional() }
@@ -25413,10 +25321,10 @@ function registerLooking(server, tester) {
       ref: ref.optional().describe("the element the bug is about, when there is one")
     }
   }, (a) => tester.report(a));
-  tool("finish", { description: "End the session with a short summary.", inputSchema: { summary: string2() } }, async (a) => {
-    await tester.close(a.summary);
-    return text2("finished");
-  });
+  tool("finish", {
+    description: "End the session with a short summary: its flow is kept in the run's tests/ and the report is written again. Open another session after it if you like.",
+    inputSchema: { summary: string2() }
+  }, (a) => tester.finish(a.summary));
 }
 function registerActions(server, tester) {
   const tool = server.registerTool.bind(server);
@@ -25440,6 +25348,11 @@ function register(server, tester) {
 }
 
 // apps/cli/src/inspect-tools.ts
+function flowFiles(path) {
+  if (!statSync(path).isDirectory())
+    return [path];
+  return readdirSync(path).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join7(path, file));
+}
 var line2 = (bug) => `- [${bug.kind}] ${bug.title} (${bug.place.page}, after step ${bug.evidence.atStep})`;
 function listed(title, bugs) {
   return bugs.length === 0 ? `${title}: none` : `${title}:
@@ -25453,7 +25366,20 @@ async function detect(session, recorder, kinds) {
   const wanted = new Set(kinds ?? DETECTORS);
   return text2(listed("Detected so far", recorder.detected.filter((bug) => wanted.has(bug.kind))));
 }
-function registerInspecting(server, inspector, out) {
+async function phone(inspector) {
+  const last = inspector.lastTarget();
+  if (last === undefined)
+    return text2("open the app first: the pass walks its recorded flows", true);
+  if (!resizable(last.target))
+    return text2("a twin keeps its display size; the pass is for the web", true);
+  const run = inspector.run();
+  const flows = run.flows();
+  const pass = await phonePass(last.target, flows, run.dir, last.detectors);
+  const page = await run.addPass(pass, last.target.address);
+  return text2(`${listed(`At ${PHONE.width}×${PHONE.height}, over ${flows.length} flows`, pass.bugs)}
+report: ${page}`);
+}
+function registerInspecting(server, inspector) {
   const tool = server.registerTool.bind(server);
   tool("detect", {
     description: "Run the detectors on the screen now and list what they found so far (every kind, or the kinds named). They also run on their own after each step.",
@@ -25473,24 +25399,31 @@ ${listed("Detected", recorder.detected)}`)));
     return text2(seen ? `shown: ${a.text}` : `not shown within ${ms} ms: ${a.text}`);
   }));
   tool("replay", {
-    description: "Replay a recorded flow file (flow.json) with no model, optionally against another address; says where it first differs.",
-    inputSchema: { flow: string2(), base: string2().optional() }
+    description: "Walk recorded flows again with no model and say where each first differs: one .flow.json, or a folder of them (such as a run's tests/). Against another address with `base`; `update` records the checkpoints again after an intended change.",
+    inputSchema: {
+      flow: string2().describe("a .flow.json file or a folder of them, absolute"),
+      base: string2().optional().describe("the address to replay against instead"),
+      update: boolean2().optional().describe("record the checkpoints again (false)")
+    }
   }, async (a) => {
     const results = await replay({
-      files: [a.flow],
+      files: flowFiles(a.flow),
       ...a.base === undefined ? {} : { base: a.base },
-      update: false,
+      update: a.update ?? false,
       screenshots: false,
-      out: join6(out, "replays"),
+      out: join7(inspector.run().dir, "replays"),
       timeoutMs: 5000
     });
     return text2(formatResults(results), results.some((result) => !result.passed));
   });
+  tool("phone_pass", {
+    description: `Walk every flow recorded in this run again at ${PHONE.width}×${PHONE.height} with no model while the detectors look (the start page alone when there are none); adds what it finds to the report. Web apps only.`
+  }, () => phone(inspector));
 }
 
 // apps/cli/src/recorder.ts
-import { mkdirSync as mkdirSync3 } from "node:fs";
-import { join as join7 } from "node:path";
+import { mkdirSync as mkdirSync4 } from "node:fs";
+import { join as join8 } from "node:path";
 class Recorder {
   out;
   persona;
@@ -25505,7 +25438,7 @@ class Recorder {
     this.out = out;
     this.persona = persona;
     this.target = target;
-    mkdirSync3(out, { recursive: true });
+    mkdirSync4(out, { recursive: true });
   }
   flow() {
     return {
@@ -25527,477 +25460,23 @@ class Recorder {
       summary: this.summary,
       ...this.video === undefined ? {} : { video: this.video }
     };
-    await writeText(join7(this.out, "session.json"), JSON.stringify(session, null, 2));
-    await writeText(join7(this.out, "flow.json"), `${JSON.stringify(this.flow(), null, 2)}
+    await writeText(join8(this.out, "session.json"), JSON.stringify(session, null, 2));
+    await writeText(join8(this.out, "flow.json"), `${JSON.stringify(this.flow(), null, 2)}
 `);
   }
 }
-// .claude-plugin/plugin.json
-var plugin_default = {
-  name: "test-anything",
-  displayName: "test-anything",
-  version: "0.1.0",
-  description: "AI testers for any app: personas explore a web or macOS app, report bugs with video, and leave tests that replay with no model.",
-  author: {
-    name: "Localix Lab"
-  },
-  homepage: "https://plugins.localix.ai/test-anything",
-  repository: "https://github.com/localixai/plugins",
-  license: "MIT",
-  keywords: ["testing", "qa", "playwright", "accessibility", "regression", "mcp", "agents"]
-};
 
-// apps/cli/src/version.ts
-var VERSION = plugin_default.version;
-
-// apps/cli/src/mcp.ts
-function show(observation) {
-  const facts = observation.facts.length === 0 ? "" : `
-${observation.facts.join(`
-`)}`;
-  return `url: ${observation.url}${facts}
-
-${observation.tree}`;
-}
-
-class NotOpen extends Error {
-}
-
-class Tester {
-  start;
-  toTarget;
-  closing;
-  opened;
-  constructor(start, toTarget) {
-    this.start = start;
-    this.toTarget = toTarget;
-  }
-  begin(target) {
-    this.opened = this.start(target);
-  }
-  need() {
-    if (this.opened === undefined)
-      throw new NotOpen("call open first with the app: a URL, or twin:NAME:APP for a macOS app");
-    return this.opened;
-  }
-  get ready() {
-    return this.need().ready;
-  }
-  get recorder() {
-    return this.need().recorder;
-  }
-  withSession(work) {
-    return this.guarded(async () => work(await this.ready, this.recorder));
-  }
-  async guarded(work) {
-    try {
-      return await work();
-    } catch (error) {
-      if (error instanceof NotOpen)
-        return text2(error.message, true);
-      throw error;
-    }
-  }
-  open(address) {
-    if (this.opened !== undefined)
-      return this.act("open", undefined, address);
-    return this.guarded(async () => {
-      this.begin(this.named(address));
-      return this.snapshot();
-    });
-  }
-  named(address) {
-    try {
-      return this.toTarget(address);
-    } catch (error) {
-      throw new NotOpen(error instanceof Error ? error.message : String(error));
-    }
-  }
-  act(action, ref, value) {
-    return this.guarded(() => this.step(action, ref, value));
-  }
-  async step(action, ref, value) {
-    if (this.recorder.finished)
-      return text2("the session is finished", true);
-    try {
-      const session = await this.ready;
-      const step = await session.act({
-        action,
-        ...ref === undefined ? {} : { ref },
-        ...value === undefined ? {} : { value }
-      });
-      this.recorder.steps.push(step);
-      this.recorder.detected = asBugs(this.recorder.persona, session.detected());
-      await this.recorder.save();
-      const what = step.locator === undefined ? step.value ?? "" : describe(step.locator);
-      return text2(`done: ${action} ${what}
-${show(await session.observe())}`);
-    } catch (error) {
-      if (!(error instanceof StepError))
-        throw error;
-      return text2(`${error.message}
-${show(await (await this.ready).observe())}`, true);
-    }
-  }
-  snapshot() {
-    return this.guarded(async () => text2(show(await (await this.ready).observe())));
-  }
-  screenshot(full) {
-    return this.guarded(async () => {
-      const file = join8(this.recorder.out, `view-${this.recorder.steps.length}.png`);
-      await (await this.ready).screenshot(file, full);
-      const data = await readBase64(file);
-      return { content: [{ type: "image", data, mimeType: "image/png" }] };
-    });
-  }
-  report(input) {
-    return this.guarded(() => this.record(input));
-  }
-  async record(input) {
-    const n = this.recorder.bugs.length + 1;
-    const screenshot = `bug-${n}.png`;
-    const session = await this.ready;
-    await session.screenshot(join8(this.recorder.out, screenshot), true);
-    const seen = session.evidence();
-    const { ref: at, ...bug } = input;
-    const place = await session.place(at).catch(async () => session.place());
-    this.recorder.bugs.push({
-      ...bug,
-      kind: "reported",
-      place,
-      id: `${this.recorder.persona}-${n}`,
-      persona: this.recorder.persona,
-      evidence: {
-        screenshot,
-        console: seen.console.slice(-8),
-        network: seen.network.slice(-8),
-        atStep: this.recorder.steps.length,
-        atMs: session.elapsedMs()
-      }
-    });
-    await this.recorder.save();
-    return text2(`recorded bug ${n}: ${input.title}`);
-  }
-  close(summary) {
-    this.closing ??= (async () => {
-      if (this.opened === undefined)
-        return;
-      if (summary !== undefined) {
-        this.recorder.summary = summary;
-        this.recorder.finished = true;
-      }
-      const session = await this.opened.ready.catch(() => {
-        return;
-      });
-      const video = await session?.close();
-      if (session !== undefined)
-        this.recorder.detected = asBugs(this.recorder.persona, session.detected());
-      if (video !== undefined)
-        this.recorder.video = video;
-      await this.recorder.save();
-    })();
-    return this.closing;
-  }
-}
-function starter(options) {
-  return (target) => {
-    const recorder = new Recorder(options.out, options.persona, target);
-    const ready = openSession(target, {
-      videoDir: join8(options.out, "video"),
-      evidenceDir: options.out,
-      ...options.detectors === undefined ? {} : { detectors: options.detectors }
-    }).then(async (session) => {
-      recorder.steps.push(await session.act({ action: "open", value: target.address }));
-      await recorder.save();
-      return session;
-    });
-    ready.catch(() => {
-      return;
-    });
-    return { ready, recorder };
-  };
-}
-async function serveMcp(options) {
-  const tester = new Tester(starter(options), options.toTarget);
-  if (options.target !== undefined)
-    tester.begin(options.target);
-  const stop = () => {
-    tester.close(undefined).then(() => process.exit(0));
-  };
-  process.on("SIGTERM", stop);
-  process.on("SIGINT", stop);
-  process.stdin.on("end", stop);
-  const server = new McpServer({ name: "test-anything", version: VERSION });
-  register(server, tester);
-  registerInspecting(server, tester, options.out);
-  await server.connect(new StdioServerTransport);
-}
-
-// apps/cli/src/replay.ts
-import { mkdirSync as mkdirSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname4, join as join9 } from "node:path";
-var import_pngjs2 = __toESM(require_png(), 1);
-var MAX_PIXELS2 = 0.002;
-async function sameImage2(baseline, session, scratch) {
-  await session.screenshot(scratch, false);
-  const want = import_pngjs2.PNG.sync.read(await readBytes(baseline));
-  const got = import_pngjs2.PNG.sync.read(await readBytes(scratch));
-  const share = pixelDifference(want, got);
-  return share <= MAX_PIXELS2 ? undefined : `screenshot differs from ${baseline} in ${(share * 100).toFixed(2)}% of pixels`;
-}
-function what2(step) {
-  return `${step.action} ${step.locator === undefined ? step.value ?? "" : describe(step.locator)}`.trim();
-}
-async function settleStep2(pass, step, at) {
-  const { session, options, file } = pass;
-  if (options.update) {
-    const fresh = await session.checkpoint();
-    if (!options.screenshots)
-      return { step: { ...step, checkpoint: fresh } };
-    const image = join9(`${file.replace(/\.flow\.json$/, "")}.baseline`, `step-${at + 1}.png`);
-    mkdirSync4(dirname4(image), { recursive: true });
-    await session.screenshot(image, false);
-    return {
-      step: {
-        ...step,
-        checkpoint: { ...fresh, screenshot: join9(basename2(dirname4(image)), basename2(image)) }
-      }
-    };
-  }
-  const seen = await session.matches(step.checkpoint, options.timeoutMs);
-  if (!seen.ok)
-    return { error: seen.message };
-  if (step.checkpoint.screenshot === undefined)
-    return { step };
-  const scratch = join9(options.out, `${pass.flow.name}-step-${at + 1}-now.png`);
-  const differs = await sameImage2(join9(dirname4(file), step.checkpoint.screenshot), session, scratch);
-  return differs === undefined ? { step } : { error: differs };
-}
-async function replayFlow2(file, flow, options) {
-  const started = Date.now();
-  const target = {
-    ...flow.target,
-    ...options.base === undefined ? {} : { address: options.base },
-    ...options.colorScheme === undefined ? {} : { colorScheme: options.colorScheme }
-  };
-  const evidence = join9(options.out, `${flow.name}-detected`);
-  mkdirSync4(evidence, { recursive: true });
-  const session = await openSession(target, {
-    evidenceDir: evidence,
-    ...options.detectors === undefined ? {} : { detectors: options.detectors }
-  });
-  const pass = { session, file, flow, options };
-  const steps = [];
-  let failure;
-  try {
-    for (const [at, step] of flow.steps.entries()) {
-      const outcome = await session.perform(step).then(() => settleStep2(pass, step, at), (error) => {
-        if (error instanceof StepError)
-          return { error: error.message };
-        throw error;
-      });
-      if ("step" in outcome) {
-        steps.push(outcome.step);
-        continue;
-      }
-      const screenshot = join9(options.out, `${flow.name}-step-${at + 1}.png`);
-      await session.screenshot(screenshot, true);
-      failure = { step: at + 1, what: what2(step), message: outcome.error, screenshot };
-      break;
-    }
-  } finally {
-    await session.close();
-  }
-  if (options.update && failure === undefined)
-    await writeText(file, `${JSON.stringify({ ...flow, steps }, null, 2)}
-`);
-  return {
-    flow: flow.name,
-    passed: failure === undefined,
-    steps: flow.steps.length,
-    done: steps.length,
-    ...failure === undefined ? {} : { failure },
-    detected: asBugs(flow.name, session.detected()),
-    evidence,
-    ms: Date.now() - started
-  };
-}
-async function replay2(options) {
-  mkdirSync4(options.out, { recursive: true });
-  const results = [];
-  for (const file of options.files) {
-    const parsed = parseFlow(await readJson(file));
-    if (!parsed.ok)
-      throw new Error(`${file}: ${parsed.error}`);
-    results.push(await replayFlow2(file, parsed.value, options));
-  }
-  await writeText(join9(options.out, "replay.json"), JSON.stringify(results, null, 2));
-  return results;
-}
-function findings2(result) {
-  return result.detected.map((bug) => `
-  detected after step ${bug.evidence.atStep}: ${bug.title}`).join("");
-}
-function formatResults2(results) {
-  return results.map((result) => {
-    const time = `${(result.ms / 1000).toFixed(1)} s`;
-    if (result.failure === undefined)
-      return `PASS ${result.flow} (${result.steps} steps, ${time})${findings2(result)}`;
-    const { step, what: doing, message, screenshot } = result.failure;
-    return `FAIL ${result.flow} at step ${step}/${result.steps} (${doing}), ${time}
-${message}
-screenshot: ${screenshot}${findings2(result)}`;
-  }).join(`
-`);
-}
-
-// apps/cli/src/report.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { extname, join as join10 } from "node:path";
-var TYPES = {
-  ".png": "image/png",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm"
-};
-async function assets(out, runs) {
-  const found = new Map;
-  for (const run of runs) {
-    for (const bug of run.bugs) {
-      for (const file of [bug.evidence.screenshot, bug.evidence.clip]) {
-        if (file === undefined)
-          continue;
-        const path = join10(out, run.persona, file);
-        if (!existsSync2(path))
-          continue;
-        const data = await readBase64(path);
-        found.set(`${run.persona}/${file}`, `data:${TYPES[extname(path)] ?? "application/octet-stream"};base64,${data}`);
-      }
-    }
-  }
-  return found;
-}
-var prefix = (persona, file) => file === undefined ? undefined : `${persona}/${file}`;
-var strip = (persona, file) => file?.startsWith(`${persona}/`) ? file.slice(persona.length + 1) : file;
-function scoped(runs) {
-  return runs.map((run) => ({
-    ...run,
-    bugs: run.bugs.map((bug) => {
-      const screenshot = prefix(run.persona, bug.evidence.screenshot);
-      const clip = prefix(run.persona, bug.evidence.clip);
-      const { screenshot: _s, clip: _c, ...rest } = bug.evidence;
-      return {
-        ...bug,
-        evidence: { ...rest, ...screenshot ? { screenshot } : {}, ...clip ? { clip } : {} }
-      };
-    })
-  }));
-}
-async function writeReport(out, head, runs, bars) {
-  const report = buildReport(head, scoped(runs), bars);
-  await writeText(join10(out, "report.json"), JSON.stringify(report, null, 2));
-  const page = join10(out, "report.html");
-  await writeText(page, renderHtml(report, await assets(out, runs)));
-  return page;
-}
-async function rerender(out, bars) {
-  const saved = await readJson(join10(out, "report.json"));
-  const unscoped = saved.runs.map((run) => ({
-    ...run,
-    bugs: run.bugs.map((bug) => {
-      const screenshot = strip(run.persona, bug.evidence.screenshot);
-      const clip = strip(run.persona, bug.evidence.clip);
-      const { screenshot: _s, clip: _c, ...rest } = bug.evidence;
-      return {
-        ...bug,
-        evidence: { ...rest, ...screenshot ? { screenshot } : {}, ...clip ? { clip } : {} }
-      };
-    })
-  }));
-  const { target, startedAt, replay } = saved;
-  return writeReport(out, { target, startedAt, ...replay === undefined ? {} : { replay } }, unscoped, bars);
-}
-
-// apps/cli/src/run.ts
-import { copyFileSync, existsSync as existsSync5, mkdirSync as mkdirSync6 } from "node:fs";
-import { join as join14, relative as relative2, resolve as resolve2 } from "node:path";
-
-// apps/cli/src/choices.ts
-function detectorFlags(options) {
-  const only = options.only;
-  return [
-    ...only === undefined ? [] : ["--detectors", only.length === 0 ? "none" : only.join(",")],
-    ...options.stuckMs === undefined ? [] : ["--stuck-ms", String(options.stuckMs)]
-  ];
-}
-
-// apps/cli/src/claude.ts
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join as join11 } from "node:path";
-function lastResult(lines) {
-  for (const line of lines.toReversed()) {
-    if (!line.includes('"type":"result"'))
-      continue;
-    try {
-      return JSON.parse(line);
-    } catch {
-      return;
-    }
-  }
-  return;
-}
-async function runClaude(run2) {
-  const cwd = mkdtempSync(join11(tmpdir(), "test-anything-"));
-  const config = join11(cwd, "mcp.json");
-  await writeText(config, JSON.stringify({ mcpServers: { ta: { ...run2.server, args: [...run2.server.args] } } }));
-  const started = Date.now();
-  const ran = await run([
-    "claude",
-    "-p",
-    run2.prompt,
-    "--model",
-    run2.model,
-    "--mcp-config",
-    config,
-    "--strict-mcp-config",
-    "--setting-sources",
-    "project",
-    "--tools",
-    "",
-    "--allowedTools",
-    "mcp__ta",
-    "--max-turns",
-    String(run2.maxTurns),
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--no-session-persistence"
-  ], {
-    cwd,
-    timeoutMs: run2.timeoutMs,
-    env: { ...process.env, MCP_TIMEOUT: "180000", MCP_TOOL_TIMEOUT: "300000" }
-  });
-  const { stdout: out, stderr: err, code: exitCode } = ran;
-  await writeText(run2.transcript, out);
-  rmSync(cwd, { recursive: true, force: true });
-  const result = lastResult(out.split(`
-`));
-  const failed = exitCode !== 0 || result === undefined || result.is_error === true;
-  return {
-    turns: result?.num_turns ?? 0,
-    durationMs: result?.duration_ms ?? Date.now() - started,
-    costUsd: result?.total_cost_usd ?? 0,
-    exitCode,
-    ...failed ? { error: `${result?.subtype ?? "no result"} ${err.slice(-400)}`.trim() } : {}
-  };
-}
+// apps/cli/src/run-folder.ts
+import { copyFileSync, existsSync as existsSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync2 } from "node:fs";
+import { homedir } from "node:os";
+import { join as join10, relative as relative2 } from "node:path";
 
 // apps/cli/src/clip.ts
-import { existsSync as existsSync3 } from "node:fs";
+import { existsSync as existsSync2 } from "node:fs";
 var BEFORE_MS = 1e4;
 var AFTER_MS = 1500;
 async function cutClip(video, atMs, out) {
-  if (!existsSync3(video) || which("ffmpeg") === undefined)
+  if (!existsSync2(video) || which("ffmpeg") === undefined)
     return false;
   const from = Math.max(0, atMs - BEFORE_MS) / 1000;
   const length = (Math.min(atMs, BEFORE_MS) + AFTER_MS) / 1000;
@@ -26025,41 +25504,41 @@ async function cutClip(video, atMs, out) {
     "scale=trunc(iw/2)*2:trunc(ih/2)*2",
     out
   ]);
-  return ran.code === 0 && existsSync3(out);
+  return ran.code === 0 && existsSync2(out);
 }
 
 // apps/cli/src/report.ts
-import { existsSync as existsSync4 } from "node:fs";
-import { extname as extname2, join as join12 } from "node:path";
-var TYPES2 = {
+import { existsSync as existsSync3 } from "node:fs";
+import { extname, join as join9 } from "node:path";
+var TYPES = {
   ".png": "image/png",
   ".mp4": "video/mp4",
   ".webm": "video/webm"
 };
-async function assets2(out, runs) {
+async function assets(out, runs) {
   const found = new Map;
   for (const run of runs) {
     for (const bug of run.bugs) {
       for (const file of [bug.evidence.screenshot, bug.evidence.clip]) {
         if (file === undefined)
           continue;
-        const path = join12(out, run.persona, file);
-        if (!existsSync4(path))
+        const path = join9(out, run.persona, file);
+        if (!existsSync3(path))
           continue;
         const data = await readBase64(path);
-        found.set(`${run.persona}/${file}`, `data:${TYPES2[extname2(path)] ?? "application/octet-stream"};base64,${data}`);
+        found.set(`${run.persona}/${file}`, `data:${TYPES[extname(path)] ?? "application/octet-stream"};base64,${data}`);
       }
     }
   }
   return found;
 }
-var prefix2 = (persona, file) => file === undefined ? undefined : `${persona}/${file}`;
-function scoped2(runs) {
+var prefix = (persona, file) => file === undefined ? undefined : `${persona}/${file}`;
+function scoped(runs) {
   return runs.map((run) => ({
     ...run,
     bugs: run.bugs.map((bug) => {
-      const screenshot = prefix2(run.persona, bug.evidence.screenshot);
-      const clip = prefix2(run.persona, bug.evidence.clip);
+      const screenshot = prefix(run.persona, bug.evidence.screenshot);
+      const clip = prefix(run.persona, bug.evidence.clip);
       const { screenshot: _s, clip: _c, ...rest } = bug.evidence;
       return {
         ...bug,
@@ -26068,272 +25547,347 @@ function scoped2(runs) {
     })
   }));
 }
-async function writeReport2(out, head, runs, bars) {
-  const report = buildReport(head, scoped2(runs), bars);
-  await writeText(join12(out, "report.json"), JSON.stringify(report, null, 2));
-  const page = join12(out, "report.html");
-  await writeText(page, renderHtml(report, await assets2(out, runs)));
+async function writeReport(out, head, runs, bars) {
+  const report = buildReport(head, scoped(runs), bars);
+  await writeText(join9(out, "report.json"), JSON.stringify(report, null, 2));
+  const page = join9(out, "report.html");
+  await writeText(page, renderHtml(report, await assets(out, runs)));
   return page;
 }
 
-// apps/cli/src/phone-pass.ts
-import { mkdirSync as mkdirSync5 } from "node:fs";
-import { join as join13 } from "node:path";
-var PHONE_PASS = "phone-pass";
-var PHONE = { width: 390, height: 844 };
-var SIDE_BY_SIDE = 3;
-async function walk(file, evidence, detectors) {
-  const parsed = parseFlow(await readJson(file));
-  if (!parsed.ok)
-    return [];
-  const { name, target, steps } = parsed.value;
-  const dir = join13(evidence, name);
-  mkdirSync5(dir, { recursive: true });
-  const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: dir, detectors });
-  try {
-    for (const step of steps) {
-      await session.perform(step);
-      await session.checkpoint();
-    }
-  } catch (error) {
-    if (!(error instanceof StepError))
-      throw error;
-  } finally {
-    await session.close();
+// apps/cli/src/run-folder.ts
+var stamp = () => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+function dataFolder(env = process.env) {
+  for (const value of [env["PLUGIN_DATA"], env["CLAUDE_PLUGIN_DATA"]]) {
+    if (value !== undefined && value !== "" && !value.includes("${"))
+      return value;
   }
-  return asBugs(PHONE_PASS, session.detected()).map((bug) => {
-    const { screenshot, ...rest } = bug.evidence;
-    return {
-      ...bug,
-      evidence: {
-        ...rest,
-        ...screenshot === undefined ? {} : { screenshot: join13(name, screenshot) }
-      }
-    };
-  });
+  return join10(homedir(), ".cache", "test-anything");
 }
-async function phonePass(target, flows, out, detectors = {}) {
-  const started = Date.now();
-  const evidence = join13(out, PHONE_PASS);
-  mkdirSync5(evidence, { recursive: true });
-  const bugs = [];
-  if (flows.length === 0) {
-    const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: evidence, detectors });
-    await session.act({ action: "open", value: target.address });
-    await session.checkpoint();
-    await session.close();
-    bugs.push(...asBugs(PHONE_PASS, session.detected()));
-  }
-  for (let at = 0;at < flows.length; at += SIDE_BY_SIDE) {
-    const batch = flows.slice(at, at + SIDE_BY_SIDE).map((flow) => walk(flow, evidence, detectors));
-    for (const found of await Promise.all(batch))
-      bugs.push(...found);
-  }
-  return {
-    persona: PHONE_PASS,
-    model: NO_MODEL,
-    turns: 0,
-    durationMs: Date.now() - started,
-    costUsd: 0,
-    finished: true,
-    summary: `Walked ${flows.length} recorded flows again at ${PHONE.width}×${PHONE.height} with no model.`,
-    bugs: bugs.map((bug, at) => ({ ...bug, id: `${PHONE_PASS}-d${at + 1}` }))
-  };
-}
-
-// apps/cli/src/run.ts
-var SELF = [process.execPath, ...process.execArgv, resolve2(process.argv[1] ?? "main.ts")];
-function targetFor(persona, target) {
-  return persona.viewport === undefined ? target : { ...target, viewport: persona.viewport };
-}
+var defaultRunFolder = (data) => join10(data, "runs", stamp());
 async function withClips(dir, session) {
   const bugs = [];
   for (const bug of session.bugs) {
     const clip = `${bug.id}.mp4`;
-    const cut = session.video !== undefined && await cutClip(session.video, bug.evidence.atMs, join14(dir, clip));
+    const cut = session.video !== undefined && await cutClip(session.video, bug.evidence.atMs, join10(dir, clip));
     bugs.push(cut ? { ...bug, evidence: { ...bug.evidence, clip } } : bug);
   }
   return bugs;
 }
-async function runPersona(persona, options) {
-  const dir = join14(options.out, persona.id);
-  mkdirSync6(dir, { recursive: true });
-  const target = targetFor(persona, options.target);
-  const result = await runClaude({
-    prompt: personaPrompt(persona, target.address, options.budget),
-    model: options.model,
-    maxTurns: options.budget + 15,
-    server: {
-      command: SELF[0] ?? "node",
-      args: [
-        ...SELF.slice(1),
-        "mcp",
-        "--target-json",
-        JSON.stringify(target),
-        "--persona",
-        persona.id,
-        "--out",
-        resolve2(dir),
-        ...detectorFlags(options.detectors)
-      ]
-    },
-    transcript: join14(dir, "transcript.jsonl"),
-    timeoutMs: options.timeoutMs
-  });
-  const file = join14(dir, "session.json");
-  const session = existsSync5(file) ? await readJson(file) : undefined;
-  const flow = join14(dir, "flow.json");
-  if (existsSync5(flow)) {
-    mkdirSync6(options.tests, { recursive: true });
-    copyFileSync(flow, join14(options.tests, `${persona.id}.flow.json`));
+
+class RunFolder {
+  dir;
+  startedAt = new Date().toISOString();
+  sessions = [];
+  tests;
+  target = "";
+  constructor(dir) {
+    this.dir = dir;
+    this.tests = join10(dir, "tests");
+    mkdirSync5(this.tests, { recursive: true });
   }
-  const video = session?.video === undefined ? undefined : relative2(options.out, session.video);
+  label(as) {
+    const base = as.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "session";
+    let name = base;
+    for (let n = 2;existsSync4(join10(this.dir, name)); n += 1)
+      name = `${base}-${n}`;
+    return name;
+  }
+  flows() {
+    return readdirSync2(this.tests).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join10(this.tests, file));
+  }
+  async addSession(session, dir, durationMs) {
+    this.target ||= session.target.address;
+    const name = relative2(this.dir, dir);
+    const flow = join10(dir, "flow.json");
+    const kept = session.steps.length > 1 && existsSync4(flow);
+    if (kept)
+      copyFileSync(flow, join10(this.tests, `${name}.flow.json`));
+    const video = session.video === undefined ? undefined : relative2(this.dir, session.video);
+    this.sessions.push({
+      persona: name,
+      durationMs,
+      finished: session.finished,
+      summary: session.summary,
+      bugs: [...await withClips(dir, session), ...session.detected],
+      ...kept ? { flow: relative2(this.dir, flow) } : {},
+      ...video === undefined ? {} : { video }
+    });
+    return this.report();
+  }
+  addPass(pass, target) {
+    this.target ||= target;
+    this.sessions.push(pass);
+    return this.report();
+  }
+  report() {
+    const flows = this.flows();
+    return writeReport(this.dir, {
+      target: this.target,
+      startedAt: this.startedAt,
+      ...flows.length > 0 ? { tests: this.tests } : {}
+    }, this.sessions);
+  }
+}
+
+// apps/cli/src/target.ts
+function size(raw) {
+  const match = /^(\d+)x(\d+)$/.exec(raw);
+  if (!match)
+    throw new Error(`viewport must look like 1280x800, not ${raw}`);
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+function targetOf(choice) {
+  const twin = /^twin:([\w-]+):(.+)$/.exec(choice.address);
+  if (twin) {
+    return {
+      driver: "macos",
+      twin: twin[1] ?? "",
+      address: twin[2] ?? "",
+      ...choice.prepare === undefined ? {} : { prepare: choice.prepare },
+      ...choice.fresh === true ? { fresh: true } : {},
+      viewport: size(choice.viewport ?? "1512x982")
+    };
+  }
+  if (!/^https?:\/\//.test(choice.address))
+    throw new Error(`not an app to test: ${choice.address} (a URL, or twin:NAME:APP)`);
   return {
-    persona: persona.id,
-    model: options.model,
-    turns: result.turns,
-    durationMs: result.durationMs,
-    costUsd: result.costUsd,
-    finished: session?.finished ?? false,
-    summary: session?.summary || (result.error ?? ""),
-    bugs: session === undefined ? [] : [...await withClips(dir, session), ...session.detected ?? []],
-    ...existsSync5(flow) ? { flow: relative2(options.out, flow) } : {},
-    ...video === undefined ? {} : { video }
+    driver: "web",
+    address: choice.address,
+    viewport: size(choice.viewport ?? "1280x800"),
+    ...choice.colorScheme === undefined ? {} : { colorScheme: choice.colorScheme }
   };
 }
-async function pool(tasks, limit) {
-  const results = [];
-  let next = 0;
-  const worker = async () => {
-    while (next < tasks.length) {
-      const at = next++;
-      const task = tasks[at];
-      if (task !== undefined)
-        results[at] = await task();
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, limit) }, worker));
-  return results;
-}
-async function run2(options) {
-  const { personas } = options;
-  mkdirSync6(options.out, { recursive: true });
-  await prepareDriver(options.target);
-  const startedAt = new Date().toISOString();
-  const runs = await pool(personas.map((persona) => () => runPersona(persona, options)), options.parallel);
-  const flows = runs.flatMap((one) => one.flow === undefined ? [] : [join14(options.out, one.flow)]);
-  if (options.phonePass && resizable(options.target))
-    runs.push(await phonePass(options.target, flows, options.out, options.detectors));
-  const replay = flows.length > 0 ? `test-anything replay --tests ${options.tests}` : undefined;
-  return writeReport2(options.out, { target: options.target.address, startedAt, ...replay === undefined ? {} : { replay } }, runs, options.bars);
-}
+// .claude-plugin/plugin.json
+var plugin_default = {
+  name: "test-anything",
+  displayName: "test-anything",
+  version: "0.1.0",
+  description: "Your agent tests any app: it explores a web or macOS app, reports bugs with video and evidence, and leaves flows that replay with no model.",
+  author: {
+    name: "Localix Lab"
+  },
+  homepage: "https://plugins.localix.ai/test-anything",
+  repository: "https://github.com/localixai/plugins",
+  license: "MIT",
+  keywords: ["testing", "qa", "playwright", "accessibility", "regression", "mcp", "agents"]
+};
 
 // apps/cli/src/version.ts
-var VERSION2 = plugin_default.version;
+var VERSION = plugin_default.version;
+
+// apps/cli/src/mcp.ts
+function show(observation) {
+  const facts = observation.facts.length === 0 ? "" : `
+${observation.facts.join(`
+`)}`;
+  return `url: ${observation.url}${facts}
+
+${observation.tree}`;
+}
+
+class NotOpen extends Error {
+}
+function start(target, recorder, detectors) {
+  const ready = openSession(target, {
+    videoDir: join11(recorder.out, "video"),
+    evidenceDir: recorder.out,
+    detectors
+  }).then(async (session) => {
+    recorder.steps.push(await session.act({ action: "open", value: target.address }));
+    await recorder.save();
+    return session;
+  });
+  ready.catch(() => {
+    return;
+  });
+  return { ready, recorder, target, detectors };
+}
+
+class Tester {
+  data;
+  opened;
+  closing;
+  folder;
+  constructor(data) {
+    this.data = data;
+  }
+  run(out) {
+    this.folder ??= new RunFolder(out ?? defaultRunFolder(this.data));
+    return this.folder;
+  }
+  need() {
+    if (this.opened === undefined || this.closing !== undefined)
+      throw new NotOpen("no session is open: call open with the app (a URL, or twin:NAME:APP)");
+    return this.opened;
+  }
+  withSession(work) {
+    return this.guarded(async () => {
+      const opened = this.need();
+      return work(await opened.ready, opened.recorder);
+    });
+  }
+  lastTarget() {
+    return this.opened;
+  }
+  async guarded(work) {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof NotOpen)
+        return text2(error.message, true);
+      throw error;
+    }
+  }
+  open(choice) {
+    if (this.opened !== undefined && this.closing === undefined)
+      return this.act("open", undefined, choice.address);
+    return this.guarded(async () => {
+      let target;
+      try {
+        target = targetOf(choice);
+      } catch (error) {
+        throw new NotOpen(error instanceof Error ? error.message : String(error));
+      }
+      const run = this.run(choice.out);
+      const name = run.label(choice.as ?? "agent");
+      const recorder = new Recorder(join11(run.dir, name), name, target);
+      this.opened = start(target, recorder, choice.detectors ?? {});
+      this.closing = undefined;
+      const ready = await this.opened.ready;
+      return text2(`session ${name} in ${run.dir}
+${show(await ready.observe())}`);
+    });
+  }
+  act(action, ref, value) {
+    return this.guarded(() => this.step(action, ref, value));
+  }
+  async step(action, ref, value) {
+    const { ready, recorder } = this.need();
+    const session = await ready;
+    try {
+      const step = await session.act({
+        action,
+        ...ref === undefined ? {} : { ref },
+        ...value === undefined ? {} : { value }
+      });
+      recorder.steps.push(step);
+      recorder.detected = asBugs(recorder.persona, session.detected());
+      await recorder.save();
+      const what = step.locator === undefined ? step.value ?? "" : describe2(step.locator);
+      return text2(`done: ${action} ${what}
+${show(await session.observe())}`);
+    } catch (error) {
+      if (!(error instanceof StepError))
+        throw error;
+      return text2(`${error.message}
+${show(await session.observe())}`, true);
+    }
+  }
+  snapshot() {
+    return this.guarded(async () => text2(show(await (await this.need().ready).observe())));
+  }
+  screenshot(full) {
+    return this.guarded(async () => {
+      const { ready, recorder } = this.need();
+      const file = join11(recorder.out, `view-${recorder.steps.length}.png`);
+      await (await ready).screenshot(file, full);
+      const data = await readBase64(file);
+      return { content: [{ type: "image", data, mimeType: "image/png" }] };
+    });
+  }
+  report(input) {
+    return this.guarded(async () => {
+      const { ready, recorder } = this.need();
+      const session = await ready;
+      const n = recorder.bugs.length + 1;
+      const screenshot = `bug-${n}.png`;
+      await session.screenshot(join11(recorder.out, screenshot), true);
+      const seen = session.evidence();
+      const { ref: at, ...bug } = input;
+      const place = await session.place(at).catch(async () => session.place());
+      recorder.bugs.push({
+        ...bug,
+        kind: "reported",
+        place,
+        id: `${recorder.persona}-${n}`,
+        persona: recorder.persona,
+        evidence: {
+          screenshot,
+          console: seen.console.slice(-8),
+          network: seen.network.slice(-8),
+          atStep: recorder.steps.length,
+          atMs: session.elapsedMs()
+        }
+      });
+      await recorder.save();
+      return text2(`recorded bug ${n}: ${input.title}`);
+    });
+  }
+  finish(summary) {
+    return this.guarded(async () => {
+      const { recorder } = this.need();
+      const page = await this.end(summary);
+      const flow = this.folder?.flows().find((file) => file.endsWith(`${recorder.persona}.flow.json`));
+      return text2(`finished ${recorder.persona}: ${recorder.bugs.length} reported, ${recorder.detected.length} detected
+` + `${flow === undefined ? "no flow kept (no steps after open)" : `flow: ${flow}`}
+report: ${page ?? "not written"}`);
+    });
+  }
+  end(summary) {
+    const opened = this.opened;
+    if (opened === undefined)
+      return Promise.resolve(undefined);
+    this.closing ??= (async () => {
+      const { recorder } = opened;
+      if (summary !== undefined) {
+        recorder.summary = summary;
+        recorder.finished = true;
+      }
+      const session = await opened.ready.catch(() => {
+        return;
+      });
+      const durationMs = session?.elapsedMs() ?? 0;
+      const video = await session?.close();
+      if (session !== undefined)
+        recorder.detected = asBugs(recorder.persona, session.detected());
+      if (video !== undefined)
+        recorder.video = video;
+      await recorder.save();
+      const file = {
+        persona: recorder.persona,
+        target: recorder.target,
+        steps: recorder.steps,
+        bugs: recorder.bugs,
+        detected: recorder.detected,
+        finished: recorder.finished,
+        summary: recorder.summary,
+        ...recorder.video === undefined ? {} : { video: recorder.video }
+      };
+      return this.run().addSession(file, recorder.out, durationMs);
+    })();
+    return this.closing;
+  }
+}
+async function serveMcp(data = dataFolder()) {
+  const tester = new Tester(data);
+  const stop = () => {
+    tester.end(undefined).finally(() => process.exit(0));
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+  process.stdin.on("end", stop);
+  const server = new McpServer({ name: "test-anything", version: VERSION });
+  register(server, tester);
+  registerInspecting(server, tester);
+  await server.connect(new StdioServerTransport);
+}
 
 // apps/cli/src/main.ts
-var HELP = `test-anything: AI testers for any app, and the tests they leave behind
-
-  test-anything run <url|twin:NAME:APP> [testers] [--parallel 3] [--model sonnet] [--budget 40]
-                    [--viewport 1280x800] [--color-scheme dark|light|no-preference]
-                    [detectors] [merge] [--no-phone-pass] [--out runs/<time>] [--tests tests]
-  test-anything replay [flow.json\u2026 | --tests tests] [--base URL] [--update] [--screenshots]
-                       [--timeout 5000] [--color-scheme \u2026] [detectors]
-  test-anything report <run folder> [merge]
-  test-anything mcp [url|twin:NAME:APP] [--persona id] [--out dir] [detectors]
-
-  testers    --personas a,b (presets: test-anything personas), --persona-file f.json
-             ({"id", "brief", "title"?, "viewport"?} or a list), --brief "who and what to try"
-  detectors  --detectors a,b|none (all by default), --stuck-ms 10000
-  merge      --merge-words 0.5, --merge-same-page 0.33 (shares of title words in common)
-  test-anything version
-  test-anything personas
-`;
-var write = (text) => void process.stdout.write(`${text}
-`);
-var stamp = () => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-function target2(args) {
-  const json = args.flags.get("target-json");
-  return json === undefined ? parseTarget(args.positional[0], args) : JSON.parse(json);
-}
-function flows(args) {
-  if (args.positional.length > 0)
-    return [...args.positional];
-  const dir = args.flags.get("tests") ?? "tests";
-  return readdirSync(dir).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join15(dir, file));
-}
-var COMMANDS = {
-  run: async (args) => {
-    const page = await run2({
-      target: target2(args),
-      personas: castOf(args),
-      parallel: numberFlag2(args, "parallel", 3),
-      model: args.flags.get("model") ?? "sonnet",
-      budget: numberFlag2(args, "budget", 40),
-      out: args.flags.get("out") ?? join15("runs", stamp()),
-      tests: args.flags.get("tests") ?? "tests",
-      timeoutMs: numberFlag2(args, "timeout-min", 20) * 60000,
-      phonePass: !args.flags.has("no-phone-pass"),
-      detectors: detectorChoice(args),
-      bars: mergeChoice(args)
-    });
-    write(`report: ${page}`);
-    return 0;
-  },
-  replay: async (args) => {
-    const base = args.flags.get("base");
-    const scheme = colorScheme(args);
-    const results = await replay2({
-      files: flows(args),
-      ...base === undefined ? {} : { base },
-      ...scheme === undefined ? {} : { colorScheme: scheme },
-      detectors: detectorChoice(args),
-      update: args.flags.has("update"),
-      screenshots: args.flags.has("screenshots"),
-      out: args.flags.get("out") ?? join15("runs", `replay-${stamp()}`),
-      timeoutMs: numberFlag2(args, "timeout", 5000)
-    });
-    write(formatResults2(results));
-    return results.every((result) => result.passed) ? 0 : 1;
-  },
-  report: async (args) => {
-    write(`report: ${await rerender(args.positional[0] ?? ".", mergeChoice(args))}`);
-    return 0;
-  },
-  mcp: async (args) => {
-    const named = args.positional.length > 0 || args.flags.has("target-json");
-    await serveMcp({
-      ...named ? { target: target2(args) } : {},
-      toTarget: (raw) => parseTarget(raw, args),
-      persona: args.flags.get("persona") ?? "agent",
-      out: args.flags.get("out") ?? join15("runs", `mcp-${stamp()}`),
-      detectors: detectorChoice(args)
-    });
-    return -1;
-  },
-  version: () => {
-    write(VERSION2);
-    return Promise.resolve(0);
-  },
-  personas: () => {
-    for (const persona of Object.values(PERSONAS))
-      write(`${persona.id.padEnd(12)} ${persona.title}`);
-    return Promise.resolve(0);
-  }
-};
-var [given = "help", ...rest] = process.argv.slice(2);
-var name = given === "--version" || given === "-v" ? "version" : given;
-var command = COMMANDS[name];
-if (command === undefined) {
-  write(HELP);
-  process.exit(name === "help" || name === "--help" ? 0 : 2);
-}
 try {
-  const code = await command(parseArgs(rest));
-  if (code >= 0)
-    process.exit(code);
+  await serveMcp();
 } catch (error) {
-  process.stderr.write(`test-anything ${name}: ${error instanceof Error ? error.message : String(error)}
+  process.stderr.write(`test-anything: ${error instanceof Error ? error.message : String(error)}
 `);
   process.exit(1);
 }

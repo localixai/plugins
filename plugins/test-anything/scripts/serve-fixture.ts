@@ -14,6 +14,12 @@ const flag = (key: string): string | undefined => {
 const port = Number(flag('--port') ?? 4173)
 const variant = flag('--variant') ?? 'none'
 const root = join(import.meta.dir, '..', 'fixtures', name, 'public')
+// A variant the app does not know would serve the unchanged app and pass every replay.
+const app = await Bun.file(join(root, 'app.js')).text()
+if (variant !== 'none' && !app.includes(`VARIANT === '${variant}'`)) {
+  console.error(`${name} has no variant ${variant}`)
+  process.exit(1)
+}
 
 const server = Bun.serve({
   port,

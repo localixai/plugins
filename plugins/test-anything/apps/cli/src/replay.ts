@@ -1,5 +1,5 @@
 /**
- * `test-anything replay`: a recorded flow run with no model. Each step is done by its locator, then
+ * `replay`: a recorded flow run with no model. Each step is done by its locator, then
  * the screen must reach the recorded checkpoint (tree, address, console errors; a baseline image
  * when the flow has one) within the timeout. The first step that does not stops the flow with what
  * differed and a screenshot. `--update` records the checkpoints again instead of comparing.

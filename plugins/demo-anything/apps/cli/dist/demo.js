@@ -25,6 +25,9 @@ var parseArgs = (words) => {
   return { positional, options };
 };
 
+// src/render.ts
+import { join as join7 } from "node:path";
+
 // ../../packages/contracts/src/result.ts
 var ok = (value) => ({ ok: true, value });
 var err = (error) => ({ ok: false, error });
@@ -1138,147 +1141,10 @@ var outputsGraph = (input) => {
   ].join(`;
 `);
 };
-// ../../skills/demo/SKILL.md
-var SKILL_default = `---
-name: demo
-description: Film a polished demo video of the user's app (web, or a desktop or phone app in a twin) with demo-anything - inspect the page, write a demo.json scenario, check it, record it into an MP4, a README GIF, a poster and a frame sheet, then look at the result and re-cut the take with your own edit (camera shots, zoom, cuts, captions, title, sizes) without filming again. Use when asked for a demo, a video, a GIF for the README, a launch clip or a screen recording of the app.
----
-
-# Filming a demo with demo-anything
-
-demo-anything gives you primitives, not a fixed procedure. It plays a scenario like a person (a
-gliding pointer, click ripples, typing at a human pace), records it at 2x pixel density, and cuts
-it with an automatic edit: the camera comes in on each action and goes back out, waits are cut or
-sped up, captions sit where they cover nothing. The automatic edit is a starting point. Every
-choice it makes is a parameter you can read and replace, and a take can be cut again as often as
-you like without filming it again. Use your own judgement about the story and the edit.
-
-## The tools
-
-The plugin's MCP server \`demo-anything\` has one tool per command. The same commands run in a shell
-as \`CLAUDE_PLUGIN_DATA=\${CLAUDE_PLUGIN_DATA} node \${CLAUDE_PLUGIN_ROOT}/dist/launch.js <command>\`
-(a \`demo-anything\` from npm on PATH is used instead when there is one).
-
-| Tool                          | Gives you                                                                                                                                                                                                             |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| \`inspect\` \`{url}\`             | The page's accessibility tree: the roles and names targets are written from.                                                                                                                                          |
-| \`check\` \`{scenario}\`          | Every step played at once with no video, in seconds: ok or FAIL with why, and the page as it was at a failure.                                                                                                        |
-| \`record\` \`{scenario, out?}\`   | The take (frames, \`timeline.json\`) and the film cut by the automatic edit: \`demo.mp4\`, \`demo.gif\`, \`poster.png\`, \`sheet.png\` (12 frames across the film), and a report of sizes, seconds and where each caption went. |
-| \`edit\` \`{take}\`               | The automatic edit with every value spelled out, as JSON in the shape \`render\` takes.                                                                                                                                 |
-| \`render\` \`{take, edit?}\`      | The take cut again with any part of the edit replaced. No new filming; seconds to a minute.                                                                                                                           |
-| \`frames\` \`{film, at, width?}\` | Stills of the film at chosen seconds, full size, to judge a moment as a viewer sees it.                                                                                                                               |
-| \`plan\` \`{url, goal}\`          | A convenience: a scenario written by headless claude for a goal, then checked. Writing it yourself after \`inspect\` gives more control.                                                                                |
-
-Needs ffmpeg on PATH and Node 20.6 or newer. The first command fetches Playwright 1.65.2 and a
-headless Chromium into the plugin's data folder (once, said on stderr). Paths are relative to the
-project.
-
-## The edit you can change
-
-\`edit\` prints this shape; pass back only the parts you change. Times are recording ms (the take's
-\`timeline.json\` lists every event with its time and box), boxes and crops are viewport pixels.
-
-| Part               | What it controls                                                                                                                                                                                                                                                                                                                        | Defaults                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| \`camera\`           | The automatic shots' taste: \`maxZoom\` (closest), \`minZoom\` (not worth zooming below), \`groupZoom\` (a row or form is framed whole when it allows this much), \`joinMs\` (actions this close share a shot), \`holdMs\`, \`moveMs\`, \`lookWidth\`/\`lookHeight\` (a hovered or scrolled-to target bigger than this share of the view is not zoomed) | 1.6 (or \`output.zoom\`), 1.15, 1.3, 2600, 1300, 800, 0.8 x 0.6   |
-| \`shots\`            | The camera's whole plan: \`[{start, end, crop?: {cx, cy, width}}]\`. Given, it replaces the automatic shots; a shot with no crop is wide, \`[]\` keeps the film wide. Crops are kept inside the view and no closer than 4x.                                                                                                                 | the automatic shots                                             |
-| \`cuts\`             | Dead time (loads, waits): \`keepMs\` (shorter plays as filmed), \`fastMs\` (up to this plays \`speed\` times faster), longer loses its middle keeping \`edgeMs\` at each end                                                                                                                                                                    | 600, 1800, 4, 220                                               |
-| \`captions\`         | \`life\` (reading time \`max(min, base + perChar x length)\`), \`places\` (one per caption: \`auto\`, \`bottom\`, \`top\`, or \`band\` below the picture for all), \`marks\` (every caption and chapter's \`kind\`, \`text\`, \`at\`, \`until\`, \`hold\`: new words or times)                                                                                    | 1200 + 60 ms a character, at least 2000; \`auto\`; the scenario's |
-| \`title\`, \`titleMs\` | The title card's text (\`null\` drops it) and how long it shows                                                                                                                                                                                                                                                                           | the scenario's, 1800                                            |
-| \`output\`           | \`aspect\` (\`source\`, \`16:9\`, \`9:16\`, \`1:1\`), \`size\`, \`fps\`, \`zoom\`, \`gifWidth\`, \`gifMaxBytes\` (the GIF, 24 fps, drops frames and then pixels to fit)                                                                                                                                                                                     | \`source\`, 1080, 60, 1.6, 960, 8 MiB                             |
-
-## The scenario
-
-\`\`\`json
-{
-  "url": "http://localhost:5173",
-  "title": "Optional title card, 1.8 s before the first step",
-  "viewport": { "width": 1280, "height": 720, "scale": 2 },
-  "theme": "dark",
-  "output": { "aspect": "source", "size": 1080, "zoom": 1.6, "gifWidth": 960, "gifMaxMB": 8 },
-  "setup": [{ "click": { "role": "button", "name": "Accept cookies" } }],
-  "steps": [
-    { "chapter": "Create a deck" },
-    { "click": { "role": "button", "name": "New deck" } },
-    { "type": "Spanish verbs", "into": { "label": "Deck name" }, "enter": true },
-    { "caption": "Cards save as you type" },
-    { "scroll": 600 },
-    { "pause": 800 }
-  ]
-}
-\`\`\`
-
-- \`url\`: an \`http(s)://\` address, a file next to \`demo.json\` (\`index.html\`), or \`twin:<name>\`.
-- \`setup\`: steps played before filming starts (sign in, close banners, seed data). Not filmed.
-- \`output.aspect\`: \`source\` (the viewport's shape), \`16:9\`, \`9:16\` (phone: the viewport becomes
-  390x844 at 3x unless given) or \`1:1\`. \`size\` is the height (the width for 9:16 and 1:1).
-
-Every step is an object with exactly one action key:
-
-| Step      | Example                                                                   | What it does                                                                    |
-| --------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| \`goto\`    | \`{"goto": "/settings"}\`                                                   | Opens an address (relative to \`url\`); the load is cut from the film.            |
-| \`click\`   | \`{"click": {"role": "button", "name": "Save"}}\`                           | Glides the pointer there and clicks.                                            |
-| \`hover\`   | \`{"hover": {"text": "Pricing"}}\`                                          | Glides there and rests.                                                         |
-| \`type\`    | \`{"type": "Hello", "into": {"label": "Title"}, "enter": true, "cps": 14}\` | Clicks the box (when \`into\`), types at a human pace, presses Enter when asked.  |
-| \`press\`   | \`{"press": "Meta+K"}\`                                                     | A key or a chord.                                                               |
-| \`scroll\`  | \`{"scroll": 600}\` or \`{"scroll": {"text": "FAQ"}}\`                        | An eased scroll by pixels, or until the target is in view.                      |
-| \`waitFor\` | \`{"waitFor": {"text": "Saved"}, "timeout": 10000}\`                        | Waits for something to appear; the wait is cut from the film.                   |
-| \`pause\`   | \`{"pause": 800}\`                                                          | Holds, so the viewer sees a result. Kept in the film.                           |
-| \`caption\` | \`{"caption": "Search reads titles and text", "ms": 3000}\`                 | A caption for its reading time (\`ms\` to set it, \`"hold": true\` until the next). |
-| \`chapter\` | \`{"chapter": "Find it again"}\`                                            | A larger title, and a chapter of the MP4.                                       |
-| \`run\`     | \`{"run": "open -a TextEdit"}\`                                             | Twin targets only: a command in the twin, off camera.                           |
-
-Targets, best first: \`{"role": "button", "name": "Save"}\` (roles and names exactly as \`inspect\`
-prints them), \`{"label": "Email"}\`, \`{"placeholder": "Search"}\`, \`{"text": "Pricing"}\`,
-\`{"testId": "save"}\`, a CSS selector string \`"#save"\`, or a point \`[x, y]\` in viewport pixels.
-Add \`"nth": 1\` for the second match. Names match exactly first, then as a part of the text.
-
-The camera comes in on each click, typing, hover and scroll target, framed with its row or list.
-Add \`"zoom": false\` to one of those steps to keep the whole view, for example a hover that only
-moves the pointer out of the way.
-
-## Twin targets (desktop and phone apps)
-
-\`"url": "twin:<name>"\` films a twin's screen with \`twin record\` and its own camera. Targets are
-screen points from \`twin screenshot <name>\`; \`run\` steps prepare the app. Close system alerts in
-\`setup\` before filming. Apple allows two running macOS twins at once: check \`twin list\` first.
-
-## What a good demo looks like
-
-- One story, 15 to 40 seconds. It opens on the app already in a useful state (\`setup\` does the
-  getting there off camera) and ends on the result.
-- Every frame's text is legible at the GIF's width. If a moment matters, the camera is on it.
-- The camera is still while something happens, and moves between actions, not during them.
-- A result is on screen long enough to read (about 600 to 1200 ms after an action), and no still
-  screen lasts longer than that needs.
-- Captions are short (under 50 characters), one idea each, and never cover what they talk about.
-- Dark theme, unless the user asks otherwise.
-
-Judge the film, not the report: read \`sheet.png\` at full size, then take \`frames\` at the moments
-that matter (a caption up, a zoomed shot, the final state) and look at each one. When something is
-off, decide whether the scenario is wrong (re-record) or the edit is (re-render with a change).
-
-## One example
-
-A take whose second shot frames a long list badly: the automatic camera came in at 1.6x on one row
-and the viewer loses the list. Print the edit, then re-cut it with the list framed whole, its
-caption kept on top, and a smaller GIF:
-
-\`\`\`json
-{
-  "shots": [
-    { "start": 2100, "end": 3900, "crop": { "cx": 420, "cy": 260, "width": 760 } },
-    { "start": 5200, "end": 7400, "crop": { "cx": 640, "cy": 380, "width": 1100 } }
-  ],
-  "captions": { "places": ["auto", "top"] },
-  "output": { "gifWidth": 800 }
-}
-\`\`\`
-
-\`render {take, edit}\` writes the take's \`edit.json\` and the outputs again; look at the frames once
-more before handing the film back.
-`;
+// src/assets.ts
+import { mkdirSync } from "node:fs";
+import { join as join3 } from "node:path";
+import { readFile as readFile2 } from "node:fs/promises";
 
 // src/sys.ts
 import { spawn } from "node:child_process";
@@ -1314,20 +1180,96 @@ var spawnShown = (command, args) => new Promise((resolve, reject) => {
   child.on("close", (code) => resolve(code ?? 1));
 });
 
-// src/web.ts
-import { mkdirSync as mkdirSync2 } from "node:fs";
-import { join as join5 } from "node:path";
+// src/assets.ts
+var FONT = `data:font/woff2;base64,${(await readFile2(new URL("../assets/inter.woff2", import.meta.url))).toString("base64")}`;
+var ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="26" viewBox="-2 -2 22 26">
+<filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-opacity=".45"/></filter>
+<path filter="url(#s)" d="M0 0 L0 17.5 L4.4 13.4 L7.4 20.2 L10.4 18.9 L7.5 12.3 L13.3 12.3 Z" fill="#fff" stroke="#111" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
+var shoot = async (browser, html, size, out) => {
+  const page = await browser.newPage({
+    viewport: { width: Math.ceil(size.width), height: Math.ceil(size.height) },
+    deviceScaleFactor: size.scale
+  });
+  await page.setContent(`<!doctype html><html><head><style>
+    @font-face { font-family: Inter; src: url(${FONT}) format('woff2'); font-weight: 100 900; }
+    html, body { margin: 0; background: transparent; }
+  </style></head><body>${html}</body></html>`);
+  await page.evaluate(() => document.fonts.ready);
+  const box = await page.locator("#it").boundingBox();
+  if (!box)
+    throw new Error("nothing drawn");
+  await page.locator("#it").screenshot({ path: out, omitBackground: true });
+  await page.close();
+  return { width: Math.round(box.width * size.scale), height: Math.round(box.height * size.scale) };
+};
+var drawPointer = async (browser, scale, dir) => {
+  const path = join3(dir, "pointer.png");
+  const size = await shoot(browser, `<div id="it" style="display:inline-block;line-height:0">${ARROW}</div>`, { width: 40, height: 40, scale }, path);
+  return { path, ...size, tipX: 2 * scale, tipY: 2 * scale };
+};
+var drawRipple = async (browser, scale, fps, dir) => {
+  const css = 72;
+  const size = css * scale;
+  const frames = Math.round(0.45 * fps);
+  const rippleDir = join3(dir, "ripple");
+  mkdirSync(rippleDir, { recursive: true });
+  const page = await browser.newPage();
+  const urls = await page.evaluate((spec) => {
+    const { size: side, frames: count, scale: k } = spec;
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const g = canvas.getContext("2d");
+    if (!g)
+      return [];
+    return Array.from({ length: count }, (_, i) => {
+      const u = i / (count - 1);
+      const grow = 1 - (1 - u) ** 3;
+      g.clearRect(0, 0, side, side);
+      g.beginPath();
+      g.arc(side / 2, side / 2, (7 + 26 * grow) * k, 0, Math.PI * 2);
+      g.fillStyle = `rgba(255,255,255,${0.16 * (1 - u)})`;
+      g.fill();
+      g.lineWidth = 2.2 * k;
+      g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - u) ** 1.5})`;
+      g.stroke();
+      return canvas.toDataURL("image/png");
+    });
+  }, { size, frames, scale });
+  await page.close();
+  await Promise.all(urls.map((url, i) => write(join3(rippleDir, `${String(i).padStart(3, "0")}.png`), Buffer.from(url.split(",")[1] ?? "", "base64"))));
+  return { pattern: join3(rippleDir, "%03d.png"), size };
+};
+var escapeHtml = (text) => text.replace(/[&<>"]/g, (ch) => `&#${ch.codePointAt(0)};`);
+var LOOKS = {
+  caption: (unit) => `font:500 ${unit}px/1.3 Inter;color:#f4f4f5;background:rgba(18,18,20,.88);` + `padding:${unit * 0.5}px ${unit * 0.85}px;border-radius:${unit * 0.6}px;` + `box-shadow:0 ${unit * 0.15}px ${unit * 0.8}px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08)`,
+  chapter: (unit) => `font:650 ${unit * 1.2}px/1.25 Inter;letter-spacing:-.01em;color:#fff;background:rgba(18,18,20,.92);` + `padding:${unit * 0.55}px ${unit}px;border-radius:${unit * 0.6}px;` + `box-shadow:0 ${unit * 0.15}px ${unit * 0.8}px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)`
+};
+var drawCaption = async (browser, mark, film, out) => {
+  const unit = Math.round(Math.min(film.width, film.height) * 0.034);
+  const max = Math.round(film.width * 0.84);
+  const pill = `<div style="max-width:${max}px;text-align:center;${LOOKS[mark.kind](unit)}">${escapeHtml(mark.text)}</div>`;
+  const html = `<div id="it" style="display:inline-block;padding:${unit}px">${pill}</div>`;
+  const size = await shoot(browser, html, { width: film.width, height: film.height / 2, scale: 1 }, out);
+  return { ...size, inset: unit };
+};
+var drawTitle = (browser, title, film, out) => {
+  const unit = Math.round(Math.min(film.width, film.height) * 0.06);
+  const html = `<div id="it" style="width:${film.width}px;height:${film.height}px;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,#1b1c20 0%,#0a0a0b 70%)">
+    <div style="font:650 ${unit}px/1.15 Inter;letter-spacing:-.02em;color:#fafafa;text-align:center;max-width:80%">${escapeHtml(title)}</div></div>`;
+  return shoot(browser, html, { width: film.width, height: film.height, scale: 1 }, out);
+};
 
 // src/browser.ts
 import { createRequire } from "node:module";
-import { dirname, join as join3 } from "node:path";
+import { dirname, join as join4 } from "node:path";
 import { chromium } from "playwright";
 var MISSING = "Executable doesn't exist";
 var fetchChromium = async () => {
   process.stderr.write(`demo-anything: Chromium for Playwright is not installed here; fetching it once (about 100 MB)...
 `);
   const manifest = createRequire(import.meta.url).resolve("playwright/package.json");
-  const cli = join3(dirname(manifest), "cli.js");
+  const cli = join4(dirname(manifest), "cli.js");
   const code = await spawnShown(process.execPath, [cli, "install", "--only-shell", "chromium"]);
   if (code !== 0) {
     throw new Error(`fetching Chromium failed (exit ${code}); run \`npx playwright install chromium\` and retry`);
@@ -1361,12 +1303,524 @@ var closeStage = async (stage) => {
 };
 var resolveUrl = (url, base) => new URL(url, base).toString();
 
+// src/deliver.ts
+import { rm } from "node:fs/promises";
+import { join as join5 } from "node:path";
+
+// src/ffmpeg.ts
+import { statSync } from "node:fs";
+var run = async (command, args) => {
+  const { code, out, err } = await spawnText(command, args);
+  if (code !== 0)
+    throw new Error(`${command} failed (${code}):
+${err.split(`
+`).slice(-12).join(`
+`)}`);
+  return `${out}${err}`;
+};
+var ffmpeg = (args) => run("ffmpeg", ["-hide_banner", "-y", "-loglevel", "error", ...args]);
+var probe = async (file) => {
+  const out = await run("ffprobe", [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-count_packets",
+    "-show_entries",
+    "stream=width,height,avg_frame_rate,nb_read_packets:format=duration",
+    "-of",
+    "json",
+    file
+  ]);
+  const json = JSON.parse(out);
+  const stream = json.streams[0];
+  const [n, d] = (stream?.avg_frame_rate ?? "0/1").split("/").map(Number);
+  return {
+    width: stream?.width ?? 0,
+    height: stream?.height ?? 0,
+    fps: d ? Math.round((n ?? 0) / d * 100) / 100 : 0,
+    seconds: Number(json.format.duration),
+    frames: Number(stream?.nb_read_packets ?? 0)
+  };
+};
+var bytes = (file) => statSync(file).size;
+var has = (command) => which(command);
+
+// src/gif.ts
+var TRIES = [
+  { fps: 24, shrink: 1 },
+  { fps: 20, shrink: 1 },
+  { fps: 15, shrink: 1 },
+  { fps: 15, shrink: 0.84 },
+  { fps: 12, shrink: 0.72 }
+];
+var GIF_FPS = TRIES[0].fps;
+var again = async (job, width, fps) => {
+  const even = Math.round(width / 2) * 2;
+  await ffmpeg([
+    "-i",
+    job.small,
+    "-filter_complex",
+    `fps=${fps},scale=${even}:-2:flags=lanczos,split[a][b];[a]${PALETTEGEN}[p];[b][p]${PALETTEUSE}`,
+    job.out
+  ]);
+};
+var encodeGif = async (job) => {
+  const { output, out } = job;
+  await ffmpeg([
+    "-i",
+    job.small,
+    "-i",
+    job.palette,
+    "-filter_complex",
+    `[0:v][1:v]${PALETTEUSE}`,
+    out
+  ]);
+  let last = { path: out, bytes: bytes(out), width: output.gifWidth, fps: GIF_FPS };
+  for (const attempt of TRIES.slice(1)) {
+    if (last.bytes <= output.gifMaxBytes)
+      return last;
+    const width = Math.round(output.gifWidth * attempt.shrink);
+    await again(job, width, attempt.fps);
+    last = { path: out, bytes: bytes(out), width, fps: attempt.fps };
+  }
+  if (last.bytes > output.gifMaxBytes && has("gifsicle")) {
+    await run("gifsicle", ["-O3", "--lossy=60", "-b", out]);
+    last = { ...last, bytes: bytes(out) };
+  }
+  return last;
+};
+
+// src/deliver.ts
+var VIDEO = [
+  "-c:v",
+  "libx264",
+  "-preset",
+  "medium",
+  "-crf",
+  "20",
+  "-profile:v",
+  "high",
+  "-colorspace",
+  "bt709",
+  "-color_primaries",
+  "bt709",
+  "-color_trc",
+  "bt709",
+  "-color_range",
+  "tv",
+  "-movflags",
+  "+faststart"
+];
+var GIF_SOURCE = ["-c:v", "libx264rgb", "-preset", "ultrafast", "-qp", "0"];
+var timed = async (stages, name, work) => {
+  const start = performance.now();
+  const value = await work();
+  stages[name] = Math.round(performance.now() - start);
+  return value;
+};
+var passArgs = (dir, graph, out) => {
+  const labels = OUTPUT_LABELS;
+  const { film, sheet, small, palette } = out;
+  return [
+    ...graph.inputs.flat(),
+    "-i",
+    join5(dir, "chapters.txt"),
+    "-/filter_complex",
+    join5(dir, "graph.txt"),
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-threads",
+    "4",
+    "-map",
+    labels.film,
+    "-map_chapters",
+    String(graph.inputs.length),
+    ...VIDEO,
+    film,
+    "-map",
+    labels.sheet,
+    "-frames:v",
+    "1",
+    "-update",
+    "1",
+    sheet,
+    "-map",
+    labels.gif,
+    ...GIF_SOURCE,
+    small,
+    "-map",
+    labels.palette,
+    "-frames:v",
+    "1",
+    "-update",
+    "1",
+    palette
+  ];
+};
+var deliver = async (delivery) => {
+  const { dir, graph, output, stages } = delivery;
+  const outputs = outputsGraph({
+    from: graph.label,
+    seconds: delivery.seconds,
+    gifWidth: output.gifWidth,
+    gifFps: GIF_FPS
+  });
+  await write(join5(dir, "graph.txt"), `${graph.graph};
+${outputs}`);
+  await write(join5(dir, "chapters.txt"), delivery.chapters);
+  await write(join5(dir, "inputs.json"), JSON.stringify(graph.inputs));
+  const film = join5(dir, "demo.mp4");
+  const sheet = join5(dir, "sheet.png");
+  const small = join5(dir, "gif-source.mkv");
+  const palette = join5(dir, "palette.png");
+  const log = await timed(stages, "film", () => ffmpeg(passArgs(dir, graph, { film, sheet, small, palette })));
+  const poster = join5(dir, "poster.png");
+  const [gif] = await Promise.all([
+    timed(stages, "gif", () => encodeGif({ small, palette, out: join5(dir, "demo.gif"), output })),
+    timed(stages, "poster", () => ffmpeg(["-sseof", "-0.25", "-i", film, "-frames:v", "1", "-update", "1", poster]))
+  ]);
+  await Promise.all([rm(small, { force: true }), rm(palette, { force: true })]);
+  const info = await probe(film);
+  return {
+    film: {
+      path: film,
+      bytes: bytes(film),
+      width: info.width,
+      height: info.height,
+      fps: info.fps,
+      seconds: info.seconds
+    },
+    gif,
+    poster,
+    sheet,
+    renderMs: Math.round(performance.now() - delivery.started),
+    stages,
+    blackFrames: (log.match(/black_start/g) ?? []).length,
+    ...delivery.captions ? { captions: delivery.captions } : {}
+  };
+};
+
+// src/edit.ts
+import { join as join6 } from "node:path";
+var readEdit = async (path) => {
+  if (path === undefined)
+    return {};
+  let raw;
+  try {
+    raw = JSON.parse(await readText(path));
+  } catch (error) {
+    throw new Error(`${path}: not JSON (${error.message})`, { cause: error });
+  }
+  const parsed = parseEdit(raw);
+  if (!parsed.ok)
+    throw new Error(`${path}:
+  ${parsed.error.join(`
+  `)}`);
+  return parsed.value;
+};
+var readBase = async (dir) => {
+  const timeline = await readJson(join6(dir, "timeline.json"));
+  const take = await readJson(join6(dir, "take.json"));
+  return { timeline, output: take.output, title: take.title, titleMs: take.titleMs };
+};
+var autoEditText = async (dir) => JSON.stringify(autoEdit(await readBase(dir)), null, 2);
+
+// src/render.ts
+var drawCaptions = async (browser, dir, shown, film) => {
+  const sprites = [];
+  for (const [i, mark] of captionsOf(shown.marks, shown.spans, shown.duration, shown.life).entries()) {
+    const path = join7(dir, "overlays", `caption-${i}.png`);
+    const size = await drawCaption(browser, mark, film, path);
+    sprites.push({ path, at: mark.at, end: mark.end, ...size });
+  }
+  return sprites;
+};
+var drawTitleCard = async (browser, dir, shown, film) => {
+  if (!shown.take.title)
+    return [];
+  const path = join7(dir, "overlays", "title.png");
+  await drawTitle(browser, shown.take.title, film, path);
+  return [{ path, at: 0, end: filmTime(shown.spans, shown.take.titleMs), place: "full" }];
+};
+var renderWeb = async (dir, started, edit) => {
+  const base = await readBase(dir);
+  const { timeline } = base;
+  const plan = resolveEdit(edit, base);
+  const take = {
+    output: plan.output,
+    titleMs: plan.titleMs,
+    ...plan.title ? { title: plan.title } : {}
+  };
+  const spans = planEdit(timeline, plan.cuts);
+  const camera = planCamera(timeline, plan.camera, plan.shots);
+  const browser = await launch();
+  try {
+    const shown = { take, marks: plan.marks, spans, duration: timeline.duration, life: plan.life };
+    const drawing = performance.now();
+    const film = frameOf(timeline, take.output);
+    const captions = await drawCaptions(browser, dir, shown, film);
+    const request = { timeline, camera, frame: film, spans, captions, places: plan.places };
+    const { frame, placed } = placeCaptions(request);
+    const overlays = captions.map((caption, i) => ({
+      path: caption.path,
+      at: caption.at,
+      end: caption.end,
+      place: "bottom",
+      ...placed[i] ? { corner: { x: placed[i].x, y: placed[i].y } } : {}
+    }));
+    const graph = buildGraph({
+      timeline,
+      frame,
+      camera,
+      spans,
+      fps: take.output.fps,
+      frames: join7(dir, "frames.txt"),
+      pointer: await drawPointer(browser, timeline.scale, join7(dir, "overlays")),
+      ripple: await drawRipple(browser, timeline.scale, take.output.fps, join7(dir, "overlays")),
+      overlays: [...overlays, ...await drawTitleCard(browser, dir, shown, film)]
+    });
+    return deliver({
+      dir,
+      graph,
+      chapters: chaptersText(plan.marks, spans, timeline.duration),
+      output: take.output,
+      seconds: filmTime(spans, timeline.duration) / 1000,
+      started,
+      stages: { overlays: Math.round(performance.now() - drawing) },
+      captions: placed.map((place) => place.place)
+    });
+  } finally {
+    await browser.close();
+  }
+};
+var renderTwin = async (dir, started) => {
+  const take = await readJson(join7(dir, "twin.json"));
+  const size = await probe(take.video);
+  const browser = await launch();
+  try {
+    const shown = {
+      take,
+      marks: take.marks,
+      spans: [],
+      duration: take.duration,
+      life: LIFE_DEFAULTS
+    };
+    const drawing = performance.now();
+    const captions = await drawCaptions(browser, dir, shown, size);
+    const overlays = [
+      ...captions.map((c) => ({ path: c.path, at: c.at, end: c.end, place: "bottom" })),
+      ...await drawTitleCard(browser, dir, shown, size)
+    ];
+    const graph = buildOverlayGraph({ film: take.video, fps: take.output.fps, overlays });
+    return deliver({
+      dir,
+      graph,
+      chapters: chaptersText(take.marks, [], take.duration),
+      output: take.output,
+      seconds: take.duration / 1000,
+      started,
+      stages: { overlays: Math.round(performance.now() - drawing) }
+    });
+  } finally {
+    await browser.close();
+  }
+};
+var render = async (dir, edit = {}) => {
+  const started = performance.now();
+  const twin = exists(join7(dir, "twin.json"));
+  return twin ? renderTwin(dir, started) : renderWeb(dir, started, edit);
+};
+
+// src/frames.ts
+import { mkdir } from "node:fs/promises";
+import { join as join8 } from "node:path";
+var stills = async (request) => {
+  await mkdir(request.out, { recursive: true });
+  const scale = request.width ? ["-vf", `scale=${request.width}:-2:flags=lanczos`] : [];
+  const paths = [];
+  for (const at of request.at) {
+    const path = join8(request.out, `still-${at.toFixed(2)}s.png`);
+    await ffmpeg(["-ss", String(at), "-i", request.film, "-frames:v", "1", ...scale, path]);
+    paths.push(path);
+  }
+  return paths;
+};
+
+// src/scenario.ts
+import { dirname as dirname2, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+var readScenario = async (path) => {
+  const text = await readText(path);
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${path}: not JSON (${error.message})`, { cause: error });
+  }
+  const parsed = parseScenario(raw);
+  if (!parsed.ok)
+    throw new Error(`${path}:
+  ${parsed.error.join(`
+  `)}`);
+  const { url } = parsed.value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url))
+    return parsed.value;
+  return { ...parsed.value, url: pathToFileURL(resolve(dirname2(path), url)).href };
+};
+
+// src/twin.ts
+import { mkdirSync as mkdirSync2 } from "node:fs";
+import { join as join9 } from "node:path";
+var TITLE_MS = 1800;
+var PRESETS = {
+  source: "screen",
+  "16:9": "demo",
+  "9:16": "short",
+  "1:1": "square"
+};
+var twin = async (args) => {
+  const out = await run("twin", [...args, "--json"]);
+  return JSON.parse(out.slice(out.indexOf("{")));
+};
+var field = (value, key) => typeof value === "object" && value !== null ? value[key] : undefined;
+var at = (session) => performance.now() - session.origin;
+var act = async (session, steps) => {
+  const file = join9(session.dir, "step.json");
+  await write(file, JSON.stringify(steps));
+  await twin(["do", session.name, file]);
+};
+var pointOf = (step) => {
+  if (!("x" in step.target))
+    throw new Error("a twin target is a point [x, y] in screenshot pixels");
+  return { x: step.target.x, y: step.target.y };
+};
+var STEPS2 = {
+  click: async (s, step) => {
+    const to = pointOf(step);
+    await act(s, [
+      { click: [to.x, to.y], glide: Math.max(glideMs(s.pointer, to), 1) },
+      { pause: 350 }
+    ]);
+    s.pointer = to;
+  },
+  hover: async (s, step) => {
+    const to = pointOf(step);
+    await act(s, [
+      { move: [to.x, to.y], glide: Math.max(glideMs(s.pointer, to), 1) },
+      { pause: 400 }
+    ]);
+    s.pointer = to;
+  },
+  type: async (s, step) => {
+    if (step.into)
+      await STEPS2.click(s, { step: "click", target: step.into });
+    const keys = [{ type: step.text, cps: step.cps ?? 14 }];
+    if (step.enter)
+      keys.push({ pause: 250 }, { key: "return" });
+    await act(s, [...keys, { pause: 350 }]);
+  },
+  press: (s, step) => act(s, [{ key: step.key.toLowerCase().replace("meta", "cmd") }, { pause: 400 }]),
+  scroll: (s, step) => act(s, [{ scroll: [s.pointer.x, s.pointer.y, step.by ?? 300] }, { pause: 300 }]),
+  pause: (s, step) => act(s, [{ pause: step.ms }]),
+  caption: async (s, step) => {
+    const now = at(s);
+    s.marks.push({
+      kind: "caption",
+      text: step.text,
+      at: now,
+      ...step.ms ? { until: now + step.ms } : {},
+      ...step.hold ? { hold: true } : {}
+    });
+  },
+  chapter: async (s, step) => {
+    s.marks.push({ kind: "chapter", text: step.text, at: at(s) });
+  },
+  run: async (s, step) => {
+    await run("twin", ["sh", s.name, "--", step.command]);
+  },
+  goto: () => Promise.reject(new Error("goto is for web targets; a twin step opens apps with run")),
+  waitFor: () => Promise.reject(new Error("waitFor is for web targets; use pause on a twin"))
+};
+var play = (session, step) => STEPS2[step.step](session, step);
+var filmTwin = async (scenario, dir) => {
+  const started = performance.now();
+  const name = scenario.url.slice("twin:".length);
+  mkdirSync2(join9(dir, "raw"), { recursive: true });
+  const shown = await twin(["show", name]);
+  if (field(shown, "state") !== "running")
+    throw new Error(`twin ${name} is not running: twin up ${name} --wait`);
+  const session = {
+    name,
+    dir,
+    origin: performance.now(),
+    pointer: { x: 400, y: 300 },
+    marks: []
+  };
+  await run("twin", ["screenshot", name, "-o", join9(dir, "setup.png")]);
+  for (const step of scenario.setup)
+    await play(session, step);
+  await twin([
+    "record",
+    "start",
+    name,
+    "--to",
+    join9(dir, "raw"),
+    "--fps",
+    String(scenario.output.fps),
+    "--clicks"
+  ]);
+  session.origin = performance.now();
+  session.marks.length = 0;
+  try {
+    await act(session, [{ pause: scenario.title ? TITLE_MS : 500 }]);
+    for (const [index, step] of scenario.steps.entries()) {
+      await play(session, step).catch((error) => {
+        throw new Error(`step ${index} (${step.step}): ${error.message.split(`
+`)[0]}`, { cause: error });
+      });
+    }
+    await act(session, [{ pause: 1400 }]);
+  } finally {
+    const stopped = await twin(["record", "stop", name]);
+    await write(join9(dir, "stopped.json"), JSON.stringify(stopped, null, 2));
+  }
+  const stopped = await readJson(join9(dir, "stopped.json"));
+  const camera = await twin([
+    "record",
+    "camera",
+    stopped.path,
+    "--preset",
+    PRESETS[scenario.output.aspect],
+    "--zoom",
+    String(scenario.output.zoom),
+    "--keep-pauses",
+    "--out",
+    join9(dir, "camera.mp4")
+  ]);
+  const take = {
+    output: scenario.output,
+    titleMs: scenario.title ? TITLE_MS : 0,
+    ...scenario.title ? { title: scenario.title } : {},
+    video: String(field(camera, "path")),
+    duration: stopped.ms,
+    marks: session.marks
+  };
+  await write(join9(dir, "twin.json"), JSON.stringify(take, null, 2));
+  return { recordMs: Math.round(performance.now() - started) };
+};
+
+// src/web.ts
+import { mkdirSync as mkdirSync4 } from "node:fs";
+import { join as join11 } from "node:path";
+
 // src/capture.ts
-import { mkdirSync } from "node:fs";
-import { join as join4 } from "node:path";
+import { mkdirSync as mkdirSync3 } from "node:fs";
+import { join as join10 } from "node:path";
 var now = () => performance.timeOrigin + performance.now();
 var startCapture = async (page, dir, quality = 92) => {
-  mkdirSync(dir, { recursive: true });
+  mkdirSync3(dir, { recursive: true });
   const cdp = await page.context().newCDPSession(page);
   const shots = [];
   const writes = [];
@@ -1375,7 +1829,7 @@ var startCapture = async (page, dir, quality = 92) => {
   cdp.on("Page.screencastFrame", (frame) => {
     cdp.send("Page.screencastFrameAck", { sessionId: frame.sessionId });
     const at = (frame.metadata.timestamp ?? now() / 1000) * 1000;
-    const file = join4(dir, `f${String(shots.length).padStart(6, "0")}.jpg`);
+    const file = join10(dir, `f${String(shots.length).padStart(6, "0")}.jpg`);
     shots.push({ file, at });
     writes.push(write(file, Buffer.from(frame.data, "base64")));
     resolve?.(at);
@@ -1756,7 +2210,7 @@ var typeText = async (player, step) => {
   }
   await sleep2(player, 350);
 };
-var STEPS2 = {
+var STEPS3 = {
   goto: async (player, step) => {
     const at = t(player);
     await player.page.goto(resolveUrl(step.url, player.base), { waitUntil: "load" });
@@ -1823,10 +2277,10 @@ var STEPS2 = {
     throw new Error("run is for twin targets (twin:<name>); a web scenario uses setup steps");
   }
 };
-var playStep = (player, step) => STEPS2[step.step](player, step);
+var playStep = (player, step) => STEPS3[step.step](player, step);
 
 // src/web.ts
-var TITLE_MS = 1800;
+var TITLE_MS2 = 1800;
 var prepare = async (scenario) => {
   const stage = await openStage(scenario);
   await stage.page.goto(scenario.url, { waitUntil: "load" });
@@ -1889,14 +2343,14 @@ var filmWeb = async (scenario, dir) => {
   const started = performance.now();
   const { stage, player } = await prepare(scenario);
   try {
-    mkdirSync2(dir, { recursive: true });
-    const capture = await startCapture(stage.page, join5(dir, "frames"));
+    mkdirSync4(dir, { recursive: true });
+    const capture = await startCapture(stage.page, join11(dir, "frames"));
     player.origin = capture.origin;
     player.events.length = 0;
     player.marks.length = 0;
     player.glances.length = 0;
     const filming = Object.assign(player, { film: true });
-    const lead = scenario.title ? TITLE_MS : 500;
+    const lead = scenario.title ? TITLE_MS2 : 500;
     await playStep(filming, { step: "pause", ms: lead });
     for (const [index, step] of scenario.steps.entries()) {
       try {
@@ -1921,12 +2375,12 @@ var filmWeb = async (scenario, dir) => {
     };
     const take = {
       output: scenario.output,
-      titleMs: scenario.title ? TITLE_MS : 0,
+      titleMs: scenario.title ? TITLE_MS2 : 0,
       ...scenario.title ? { title: scenario.title } : {}
     };
-    await write(join5(dir, "frames.txt"), concatList(shots, capture.origin, end));
-    await write(join5(dir, "timeline.json"), JSON.stringify(timeline, null, 1));
-    await write(join5(dir, "take.json"), JSON.stringify(take, null, 2));
+    await write(join11(dir, "frames.txt"), concatList(shots, capture.origin, end));
+    await write(join11(dir, "timeline.json"), JSON.stringify(timeline, null, 1));
+    await write(join11(dir, "take.json"), JSON.stringify(take, null, 2));
     return { recordMs: Math.round(performance.now() - started) };
   } finally {
     await closeStage(stage);
@@ -1949,694 +2403,8 @@ ${tree}
   }
 };
 
-// src/plan.ts
-var ROUNDS = 3;
-var ask = async (prompt) => {
-  const args = ["-p", "--model", "sonnet", "--output-format", "text"];
-  const { code, out, err } = await spawnText("claude", args, prompt);
-  if (code !== 0)
-    throw new Error(`claude -p failed (${code}): ${err}`);
-  return out;
-};
-var jsonOf = (answer) => {
-  const start = answer.indexOf("{");
-  const end = answer.lastIndexOf("}");
-  if (start < 0 || end < start)
-    return;
-  try {
-    return JSON.parse(answer.slice(start, end + 1));
-  } catch {
-    return;
-  }
-};
-var section = (from, to) => SKILL_default.slice(SKILL_default.indexOf(from), SKILL_default.indexOf(to) < 0 ? undefined : SKILL_default.indexOf(to));
-var firstPrompt = async (url, goal) => {
-  const skill = [
-    section("## The scenario", "## Twin targets"),
-    section("## What a good", "## One")
-  ].join(`
-`);
-  const tree = await inspectWeb(url, { width: 1280, height: 720, scale: 1 });
-  return [
-    "You write a demo.json scenario for the demo CLI. The format, from its manual:",
-    skill,
-    `The app is at ${url}. Its accessibility tree right now:`,
-    tree,
-    `The goal of the film: ${goal}`,
-    `Use "url": "${url}". Answer with the JSON object only, no prose, no code fence.`
-  ].join(`
-
-`);
-};
-var verify = async (raw) => {
-  const parsed = parseScenario(raw);
-  if (!parsed.ok)
-    return { problems: [...parsed.error] };
-  const { results, warnings, aria } = await checkWeb(parsed.value);
-  const failed = results.find((r) => r.error);
-  if (!failed)
-    return { scenario: parsed.value, problems: [...warnings] };
-  return {
-    problems: [
-      `step ${failed.index} (${failed.step}) failed: ${failed.error}`,
-      `The page at that moment:
-${aria ?? ""}`
-    ]
-  };
-};
-var planScenario = async (url, goal, path) => {
-  const started = performance.now();
-  let prompt = await firstPrompt(url, goal);
-  let problems = [];
-  for (let round = 1;round <= ROUNDS; round++) {
-    const answer = await ask(prompt);
-    const raw = jsonOf(answer);
-    const result = raw === undefined ? { problems: ["the answer held no JSON object"] } : await verify(raw);
-    problems = result.problems;
-    if (raw !== undefined)
-      await write(path, `${JSON.stringify(raw, null, 2)}
-`);
-    if (result.scenario) {
-      const ms = Math.round(performance.now() - started);
-      return { path, checked: true, rounds: round, ms, problems };
-    }
-    prompt = [
-      prompt,
-      `Your answer:
-${answer}`,
-      `demo-anything check found:
-${problems.join(`
-`)}`,
-      "Fix the scenario. Answer with the whole corrected JSON object only."
-    ].join(`
-
-`);
-  }
-  return {
-    path,
-    checked: false,
-    rounds: ROUNDS,
-    ms: Math.round(performance.now() - started),
-    problems
-  };
-};
-
-// src/render.ts
-import { join as join9 } from "node:path";
-
-// src/assets.ts
-import { mkdirSync as mkdirSync3 } from "node:fs";
-import { join as join6 } from "node:path";
-import { readFile as readFile2 } from "node:fs/promises";
-var FONT = `data:font/woff2;base64,${(await readFile2(new URL("../assets/inter.woff2", import.meta.url))).toString("base64")}`;
-var ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="26" viewBox="-2 -2 22 26">
-<filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-opacity=".45"/></filter>
-<path filter="url(#s)" d="M0 0 L0 17.5 L4.4 13.4 L7.4 20.2 L10.4 18.9 L7.5 12.3 L13.3 12.3 Z" fill="#fff" stroke="#111" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
-var shoot = async (browser, html, size, out) => {
-  const page = await browser.newPage({
-    viewport: { width: Math.ceil(size.width), height: Math.ceil(size.height) },
-    deviceScaleFactor: size.scale
-  });
-  await page.setContent(`<!doctype html><html><head><style>
-    @font-face { font-family: Inter; src: url(${FONT}) format('woff2'); font-weight: 100 900; }
-    html, body { margin: 0; background: transparent; }
-  </style></head><body>${html}</body></html>`);
-  await page.evaluate(() => document.fonts.ready);
-  const box = await page.locator("#it").boundingBox();
-  if (!box)
-    throw new Error("nothing drawn");
-  await page.locator("#it").screenshot({ path: out, omitBackground: true });
-  await page.close();
-  return { width: Math.round(box.width * size.scale), height: Math.round(box.height * size.scale) };
-};
-var drawPointer = async (browser, scale, dir) => {
-  const path = join6(dir, "pointer.png");
-  const size = await shoot(browser, `<div id="it" style="display:inline-block;line-height:0">${ARROW}</div>`, { width: 40, height: 40, scale }, path);
-  return { path, ...size, tipX: 2 * scale, tipY: 2 * scale };
-};
-var drawRipple = async (browser, scale, fps, dir) => {
-  const css = 72;
-  const size = css * scale;
-  const frames = Math.round(0.45 * fps);
-  const rippleDir = join6(dir, "ripple");
-  mkdirSync3(rippleDir, { recursive: true });
-  const page = await browser.newPage();
-  const urls = await page.evaluate((spec) => {
-    const { size: side, frames: count, scale: k } = spec;
-    const canvas = document.createElement("canvas");
-    canvas.width = side;
-    canvas.height = side;
-    const g = canvas.getContext("2d");
-    if (!g)
-      return [];
-    return Array.from({ length: count }, (_, i) => {
-      const u = i / (count - 1);
-      const grow = 1 - (1 - u) ** 3;
-      g.clearRect(0, 0, side, side);
-      g.beginPath();
-      g.arc(side / 2, side / 2, (7 + 26 * grow) * k, 0, Math.PI * 2);
-      g.fillStyle = `rgba(255,255,255,${0.16 * (1 - u)})`;
-      g.fill();
-      g.lineWidth = 2.2 * k;
-      g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - u) ** 1.5})`;
-      g.stroke();
-      return canvas.toDataURL("image/png");
-    });
-  }, { size, frames, scale });
-  await page.close();
-  await Promise.all(urls.map((url, i) => write(join6(rippleDir, `${String(i).padStart(3, "0")}.png`), Buffer.from(url.split(",")[1] ?? "", "base64"))));
-  return { pattern: join6(rippleDir, "%03d.png"), size };
-};
-var escapeHtml = (text) => text.replace(/[&<>"]/g, (ch) => `&#${ch.codePointAt(0)};`);
-var LOOKS = {
-  caption: (unit) => `font:500 ${unit}px/1.3 Inter;color:#f4f4f5;background:rgba(18,18,20,.88);` + `padding:${unit * 0.5}px ${unit * 0.85}px;border-radius:${unit * 0.6}px;` + `box-shadow:0 ${unit * 0.15}px ${unit * 0.8}px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08)`,
-  chapter: (unit) => `font:650 ${unit * 1.2}px/1.25 Inter;letter-spacing:-.01em;color:#fff;background:rgba(18,18,20,.92);` + `padding:${unit * 0.55}px ${unit}px;border-radius:${unit * 0.6}px;` + `box-shadow:0 ${unit * 0.15}px ${unit * 0.8}px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)`
-};
-var drawCaption = async (browser, mark, film, out) => {
-  const unit = Math.round(Math.min(film.width, film.height) * 0.034);
-  const max = Math.round(film.width * 0.84);
-  const pill = `<div style="max-width:${max}px;text-align:center;${LOOKS[mark.kind](unit)}">${escapeHtml(mark.text)}</div>`;
-  const html = `<div id="it" style="display:inline-block;padding:${unit}px">${pill}</div>`;
-  const size = await shoot(browser, html, { width: film.width, height: film.height / 2, scale: 1 }, out);
-  return { ...size, inset: unit };
-};
-var drawTitle = (browser, title, film, out) => {
-  const unit = Math.round(Math.min(film.width, film.height) * 0.06);
-  const html = `<div id="it" style="width:${film.width}px;height:${film.height}px;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,#1b1c20 0%,#0a0a0b 70%)">
-    <div style="font:650 ${unit}px/1.15 Inter;letter-spacing:-.02em;color:#fafafa;text-align:center;max-width:80%">${escapeHtml(title)}</div></div>`;
-  return shoot(browser, html, { width: film.width, height: film.height, scale: 1 }, out);
-};
-
-// src/deliver.ts
-import { rm } from "node:fs/promises";
-import { join as join7 } from "node:path";
-
-// src/ffmpeg.ts
-import { statSync } from "node:fs";
-var run = async (command, args) => {
-  const { code, out, err } = await spawnText(command, args);
-  if (code !== 0)
-    throw new Error(`${command} failed (${code}):
-${err.split(`
-`).slice(-12).join(`
-`)}`);
-  return `${out}${err}`;
-};
-var ffmpeg = (args) => run("ffmpeg", ["-hide_banner", "-y", "-loglevel", "error", ...args]);
-var probe = async (file) => {
-  const out = await run("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-count_packets",
-    "-show_entries",
-    "stream=width,height,avg_frame_rate,nb_read_packets:format=duration",
-    "-of",
-    "json",
-    file
-  ]);
-  const json = JSON.parse(out);
-  const stream = json.streams[0];
-  const [n, d] = (stream?.avg_frame_rate ?? "0/1").split("/").map(Number);
-  return {
-    width: stream?.width ?? 0,
-    height: stream?.height ?? 0,
-    fps: d ? Math.round((n ?? 0) / d * 100) / 100 : 0,
-    seconds: Number(json.format.duration),
-    frames: Number(stream?.nb_read_packets ?? 0)
-  };
-};
-var bytes = (file) => statSync(file).size;
-var has = (command) => which(command);
-
-// src/gif.ts
-var TRIES = [
-  { fps: 24, shrink: 1 },
-  { fps: 20, shrink: 1 },
-  { fps: 15, shrink: 1 },
-  { fps: 15, shrink: 0.84 },
-  { fps: 12, shrink: 0.72 }
-];
-var GIF_FPS = TRIES[0].fps;
-var again = async (job, width, fps) => {
-  const even = Math.round(width / 2) * 2;
-  await ffmpeg([
-    "-i",
-    job.small,
-    "-filter_complex",
-    `fps=${fps},scale=${even}:-2:flags=lanczos,split[a][b];[a]${PALETTEGEN}[p];[b][p]${PALETTEUSE}`,
-    job.out
-  ]);
-};
-var encodeGif = async (job) => {
-  const { output, out } = job;
-  await ffmpeg([
-    "-i",
-    job.small,
-    "-i",
-    job.palette,
-    "-filter_complex",
-    `[0:v][1:v]${PALETTEUSE}`,
-    out
-  ]);
-  let last = { path: out, bytes: bytes(out), width: output.gifWidth, fps: GIF_FPS };
-  for (const attempt of TRIES.slice(1)) {
-    if (last.bytes <= output.gifMaxBytes)
-      return last;
-    const width = Math.round(output.gifWidth * attempt.shrink);
-    await again(job, width, attempt.fps);
-    last = { path: out, bytes: bytes(out), width, fps: attempt.fps };
-  }
-  if (last.bytes > output.gifMaxBytes && has("gifsicle")) {
-    await run("gifsicle", ["-O3", "--lossy=60", "-b", out]);
-    last = { ...last, bytes: bytes(out) };
-  }
-  return last;
-};
-
-// src/deliver.ts
-var VIDEO = [
-  "-c:v",
-  "libx264",
-  "-preset",
-  "medium",
-  "-crf",
-  "20",
-  "-profile:v",
-  "high",
-  "-colorspace",
-  "bt709",
-  "-color_primaries",
-  "bt709",
-  "-color_trc",
-  "bt709",
-  "-color_range",
-  "tv",
-  "-movflags",
-  "+faststart"
-];
-var GIF_SOURCE = ["-c:v", "libx264rgb", "-preset", "ultrafast", "-qp", "0"];
-var timed = async (stages, name, work) => {
-  const start = performance.now();
-  const value = await work();
-  stages[name] = Math.round(performance.now() - start);
-  return value;
-};
-var passArgs = (dir, graph, out) => {
-  const labels = OUTPUT_LABELS;
-  const { film, sheet, small, palette } = out;
-  return [
-    ...graph.inputs.flat(),
-    "-i",
-    join7(dir, "chapters.txt"),
-    "-/filter_complex",
-    join7(dir, "graph.txt"),
-    "-loglevel",
-    "info",
-    "-nostats",
-    "-threads",
-    "4",
-    "-map",
-    labels.film,
-    "-map_chapters",
-    String(graph.inputs.length),
-    ...VIDEO,
-    film,
-    "-map",
-    labels.sheet,
-    "-frames:v",
-    "1",
-    "-update",
-    "1",
-    sheet,
-    "-map",
-    labels.gif,
-    ...GIF_SOURCE,
-    small,
-    "-map",
-    labels.palette,
-    "-frames:v",
-    "1",
-    "-update",
-    "1",
-    palette
-  ];
-};
-var deliver = async (delivery) => {
-  const { dir, graph, output, stages } = delivery;
-  const outputs = outputsGraph({
-    from: graph.label,
-    seconds: delivery.seconds,
-    gifWidth: output.gifWidth,
-    gifFps: GIF_FPS
-  });
-  await write(join7(dir, "graph.txt"), `${graph.graph};
-${outputs}`);
-  await write(join7(dir, "chapters.txt"), delivery.chapters);
-  await write(join7(dir, "inputs.json"), JSON.stringify(graph.inputs));
-  const film = join7(dir, "demo.mp4");
-  const sheet = join7(dir, "sheet.png");
-  const small = join7(dir, "gif-source.mkv");
-  const palette = join7(dir, "palette.png");
-  const log = await timed(stages, "film", () => ffmpeg(passArgs(dir, graph, { film, sheet, small, palette })));
-  const poster = join7(dir, "poster.png");
-  const [gif] = await Promise.all([
-    timed(stages, "gif", () => encodeGif({ small, palette, out: join7(dir, "demo.gif"), output })),
-    timed(stages, "poster", () => ffmpeg(["-sseof", "-0.25", "-i", film, "-frames:v", "1", "-update", "1", poster]))
-  ]);
-  await Promise.all([rm(small, { force: true }), rm(palette, { force: true })]);
-  const info = await probe(film);
-  return {
-    film: {
-      path: film,
-      bytes: bytes(film),
-      width: info.width,
-      height: info.height,
-      fps: info.fps,
-      seconds: info.seconds
-    },
-    gif,
-    poster,
-    sheet,
-    renderMs: Math.round(performance.now() - delivery.started),
-    stages,
-    blackFrames: (log.match(/black_start/g) ?? []).length,
-    ...delivery.captions ? { captions: delivery.captions } : {}
-  };
-};
-
-// src/edit.ts
-import { join as join8 } from "node:path";
-var readEdit = async (path) => {
-  if (path === undefined)
-    return {};
-  let raw;
-  try {
-    raw = JSON.parse(await readText(path));
-  } catch (error) {
-    throw new Error(`${path}: not JSON (${error.message})`, { cause: error });
-  }
-  const parsed = parseEdit(raw);
-  if (!parsed.ok)
-    throw new Error(`${path}:
-  ${parsed.error.join(`
-  `)}`);
-  return parsed.value;
-};
-var readBase = async (dir) => {
-  const timeline = await readJson(join8(dir, "timeline.json"));
-  const take = await readJson(join8(dir, "take.json"));
-  return { timeline, output: take.output, title: take.title, titleMs: take.titleMs };
-};
-var autoEditText = async (dir) => JSON.stringify(autoEdit(await readBase(dir)), null, 2);
-
-// src/render.ts
-var drawCaptions = async (browser, dir, shown, film) => {
-  const sprites = [];
-  for (const [i, mark] of captionsOf(shown.marks, shown.spans, shown.duration, shown.life).entries()) {
-    const path = join9(dir, "overlays", `caption-${i}.png`);
-    const size = await drawCaption(browser, mark, film, path);
-    sprites.push({ path, at: mark.at, end: mark.end, ...size });
-  }
-  return sprites;
-};
-var drawTitleCard = async (browser, dir, shown, film) => {
-  if (!shown.take.title)
-    return [];
-  const path = join9(dir, "overlays", "title.png");
-  await drawTitle(browser, shown.take.title, film, path);
-  return [{ path, at: 0, end: filmTime(shown.spans, shown.take.titleMs), place: "full" }];
-};
-var renderWeb = async (dir, started, edit) => {
-  const base = await readBase(dir);
-  const { timeline } = base;
-  const plan = resolveEdit(edit, base);
-  const take = {
-    output: plan.output,
-    titleMs: plan.titleMs,
-    ...plan.title ? { title: plan.title } : {}
-  };
-  const spans = planEdit(timeline, plan.cuts);
-  const camera = planCamera(timeline, plan.camera, plan.shots);
-  const browser = await launch();
-  try {
-    const shown = { take, marks: plan.marks, spans, duration: timeline.duration, life: plan.life };
-    const drawing = performance.now();
-    const film = frameOf(timeline, take.output);
-    const captions = await drawCaptions(browser, dir, shown, film);
-    const request = { timeline, camera, frame: film, spans, captions, places: plan.places };
-    const { frame, placed } = placeCaptions(request);
-    const overlays = captions.map((caption, i) => ({
-      path: caption.path,
-      at: caption.at,
-      end: caption.end,
-      place: "bottom",
-      ...placed[i] ? { corner: { x: placed[i].x, y: placed[i].y } } : {}
-    }));
-    const graph = buildGraph({
-      timeline,
-      frame,
-      camera,
-      spans,
-      fps: take.output.fps,
-      frames: join9(dir, "frames.txt"),
-      pointer: await drawPointer(browser, timeline.scale, join9(dir, "overlays")),
-      ripple: await drawRipple(browser, timeline.scale, take.output.fps, join9(dir, "overlays")),
-      overlays: [...overlays, ...await drawTitleCard(browser, dir, shown, film)]
-    });
-    return deliver({
-      dir,
-      graph,
-      chapters: chaptersText(plan.marks, spans, timeline.duration),
-      output: take.output,
-      seconds: filmTime(spans, timeline.duration) / 1000,
-      started,
-      stages: { overlays: Math.round(performance.now() - drawing) },
-      captions: placed.map((place) => place.place)
-    });
-  } finally {
-    await browser.close();
-  }
-};
-var renderTwin = async (dir, started) => {
-  const take = await readJson(join9(dir, "twin.json"));
-  const size = await probe(take.video);
-  const browser = await launch();
-  try {
-    const shown = {
-      take,
-      marks: take.marks,
-      spans: [],
-      duration: take.duration,
-      life: LIFE_DEFAULTS
-    };
-    const drawing = performance.now();
-    const captions = await drawCaptions(browser, dir, shown, size);
-    const overlays = [
-      ...captions.map((c) => ({ path: c.path, at: c.at, end: c.end, place: "bottom" })),
-      ...await drawTitleCard(browser, dir, shown, size)
-    ];
-    const graph = buildOverlayGraph({ film: take.video, fps: take.output.fps, overlays });
-    return deliver({
-      dir,
-      graph,
-      chapters: chaptersText(take.marks, [], take.duration),
-      output: take.output,
-      seconds: take.duration / 1000,
-      started,
-      stages: { overlays: Math.round(performance.now() - drawing) }
-    });
-  } finally {
-    await browser.close();
-  }
-};
-var render = async (dir, edit = {}) => {
-  const started = performance.now();
-  const twin = exists(join9(dir, "twin.json"));
-  return twin ? renderTwin(dir, started) : renderWeb(dir, started, edit);
-};
-
-// src/frames.ts
-import { mkdir } from "node:fs/promises";
-import { join as join10 } from "node:path";
-var stills = async (request) => {
-  await mkdir(request.out, { recursive: true });
-  const scale = request.width ? ["-vf", `scale=${request.width}:-2:flags=lanczos`] : [];
-  const paths = [];
-  for (const at of request.at) {
-    const path = join10(request.out, `still-${at.toFixed(2)}s.png`);
-    await ffmpeg(["-ss", String(at), "-i", request.film, "-frames:v", "1", ...scale, path]);
-    paths.push(path);
-  }
-  return paths;
-};
-
-// src/scenario.ts
-import { dirname as dirname2, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-var readScenario = async (path) => {
-  const text = await readText(path);
-  let raw;
-  try {
-    raw = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`${path}: not JSON (${error.message})`, { cause: error });
-  }
-  const parsed = parseScenario(raw);
-  if (!parsed.ok)
-    throw new Error(`${path}:
-  ${parsed.error.join(`
-  `)}`);
-  const { url } = parsed.value;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(url))
-    return parsed.value;
-  return { ...parsed.value, url: pathToFileURL(resolve(dirname2(path), url)).href };
-};
-
-// src/twin.ts
-import { mkdirSync as mkdirSync4 } from "node:fs";
-import { join as join11 } from "node:path";
-var TITLE_MS2 = 1800;
-var PRESETS = {
-  source: "screen",
-  "16:9": "demo",
-  "9:16": "short",
-  "1:1": "square"
-};
-var twin = async (args) => {
-  const out = await run("twin", [...args, "--json"]);
-  return JSON.parse(out.slice(out.indexOf("{")));
-};
-var field = (value, key) => typeof value === "object" && value !== null ? value[key] : undefined;
-var at = (session) => performance.now() - session.origin;
-var act = async (session, steps) => {
-  const file = join11(session.dir, "step.json");
-  await write(file, JSON.stringify(steps));
-  await twin(["do", session.name, file]);
-};
-var pointOf = (step) => {
-  if (!("x" in step.target))
-    throw new Error("a twin target is a point [x, y] in screenshot pixels");
-  return { x: step.target.x, y: step.target.y };
-};
-var STEPS3 = {
-  click: async (s, step) => {
-    const to = pointOf(step);
-    await act(s, [
-      { click: [to.x, to.y], glide: Math.max(glideMs(s.pointer, to), 1) },
-      { pause: 350 }
-    ]);
-    s.pointer = to;
-  },
-  hover: async (s, step) => {
-    const to = pointOf(step);
-    await act(s, [
-      { move: [to.x, to.y], glide: Math.max(glideMs(s.pointer, to), 1) },
-      { pause: 400 }
-    ]);
-    s.pointer = to;
-  },
-  type: async (s, step) => {
-    if (step.into)
-      await STEPS3.click(s, { step: "click", target: step.into });
-    const keys = [{ type: step.text, cps: step.cps ?? 14 }];
-    if (step.enter)
-      keys.push({ pause: 250 }, { key: "return" });
-    await act(s, [...keys, { pause: 350 }]);
-  },
-  press: (s, step) => act(s, [{ key: step.key.toLowerCase().replace("meta", "cmd") }, { pause: 400 }]),
-  scroll: (s, step) => act(s, [{ scroll: [s.pointer.x, s.pointer.y, step.by ?? 300] }, { pause: 300 }]),
-  pause: (s, step) => act(s, [{ pause: step.ms }]),
-  caption: async (s, step) => {
-    const now = at(s);
-    s.marks.push({
-      kind: "caption",
-      text: step.text,
-      at: now,
-      ...step.ms ? { until: now + step.ms } : {},
-      ...step.hold ? { hold: true } : {}
-    });
-  },
-  chapter: async (s, step) => {
-    s.marks.push({ kind: "chapter", text: step.text, at: at(s) });
-  },
-  run: async (s, step) => {
-    await run("twin", ["sh", s.name, "--", step.command]);
-  },
-  goto: () => Promise.reject(new Error("goto is for web targets; a twin step opens apps with run")),
-  waitFor: () => Promise.reject(new Error("waitFor is for web targets; use pause on a twin"))
-};
-var play = (session, step) => STEPS3[step.step](session, step);
-var filmTwin = async (scenario, dir) => {
-  const started = performance.now();
-  const name = scenario.url.slice("twin:".length);
-  mkdirSync4(join11(dir, "raw"), { recursive: true });
-  const shown = await twin(["show", name]);
-  if (field(shown, "state") !== "running")
-    throw new Error(`twin ${name} is not running: twin up ${name} --wait`);
-  const session = {
-    name,
-    dir,
-    origin: performance.now(),
-    pointer: { x: 400, y: 300 },
-    marks: []
-  };
-  await run("twin", ["screenshot", name, "-o", join11(dir, "setup.png")]);
-  for (const step of scenario.setup)
-    await play(session, step);
-  await twin([
-    "record",
-    "start",
-    name,
-    "--to",
-    join11(dir, "raw"),
-    "--fps",
-    String(scenario.output.fps),
-    "--clicks"
-  ]);
-  session.origin = performance.now();
-  session.marks.length = 0;
-  try {
-    await act(session, [{ pause: scenario.title ? TITLE_MS2 : 500 }]);
-    for (const [index, step] of scenario.steps.entries()) {
-      await play(session, step).catch((error) => {
-        throw new Error(`step ${index} (${step.step}): ${error.message.split(`
-`)[0]}`, { cause: error });
-      });
-    }
-    await act(session, [{ pause: 1400 }]);
-  } finally {
-    const stopped = await twin(["record", "stop", name]);
-    await write(join11(dir, "stopped.json"), JSON.stringify(stopped, null, 2));
-  }
-  const stopped = await readJson(join11(dir, "stopped.json"));
-  const camera = await twin([
-    "record",
-    "camera",
-    stopped.path,
-    "--preset",
-    PRESETS[scenario.output.aspect],
-    "--zoom",
-    String(scenario.output.zoom),
-    "--keep-pauses",
-    "--out",
-    join11(dir, "camera.mp4")
-  ]);
-  const take = {
-    output: scenario.output,
-    titleMs: scenario.title ? TITLE_MS2 : 0,
-    ...scenario.title ? { title: scenario.title } : {},
-    video: String(field(camera, "path")),
-    duration: stopped.ms,
-    marks: session.marks
-  };
-  await write(join11(dir, "twin.json"), JSON.stringify(take, null, 2));
-  return { recordMs: Math.round(performance.now() - started) };
-};
-
 // src/main.ts
-var HELP = `demo-anything: your coding agent films a polished demo of your app
+var HELP = `demo-anything's engine: the commands behind the MCP tools
 
   demo-anything inspect <url> [--width n --height n]
       the page's accessibility tree, to write steps from
@@ -2650,8 +2418,6 @@ var HELP = `demo-anything: your coding agent films a polished demo of your app
       cuts the take again, any part of the edit replaced by the file's; no new filming
   demo-anything frames <film> --at 1.5,4.2 [--out dir] [--width n]
       stills of the film at those seconds, to look at up close
-  demo-anything plan <url> --goal "…" [--out demo.json]
-      writes the scenario with headless claude, then checks it
 
 A scenario (demo.json): {"url", "title"?, "viewport"?, "output"?, "setup"?, "steps": [...]}.
 Steps: goto, click, hover, type, press, scroll, waitFor, pause, caption, chapter (and run for twin:).
@@ -2737,16 +2503,6 @@ ${aria}`);
     write2((await stills({ film: resolve2(film), at, out, width })).join(`
 `));
     return 0;
-  },
-  plan: async (args) => {
-    const url = args.positional[0];
-    const goal = args.options["goal"];
-    if (!url || !goal)
-      return usage();
-    const out = resolve2(args.options["out"] ?? "demo.json");
-    const result = await planScenario(url, goal, out);
-    write2(JSON.stringify(result, null, 2));
-    return result.checked ? 0 : 1;
   }
 };
 var usage = () => {

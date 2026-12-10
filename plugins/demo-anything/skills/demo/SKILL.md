@@ -14,9 +14,7 @@ you like without filming it again. Use your own judgement about the story and th
 
 ## The tools
 
-The plugin's MCP server `demo-anything` has one tool per command. The same commands run in a shell
-as `CLAUDE_PLUGIN_DATA=${CLAUDE_PLUGIN_DATA} node ${CLAUDE_PLUGIN_ROOT}/dist/launch.js <command>`
-(a `demo-anything` from npm on PATH is used instead when there is one).
+The plugin's MCP server `demo-anything` gives you these tools, in any order:
 
 | Tool                          | Gives you                                                                                                                                                                                                             |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,11 +24,10 @@ as `CLAUDE_PLUGIN_DATA=${CLAUDE_PLUGIN_DATA} node ${CLAUDE_PLUGIN_ROOT}/dist/lau
 | `edit` `{take}`               | The automatic edit with every value spelled out, as JSON in the shape `render` takes.                                                                                                                                 |
 | `render` `{take, edit?}`      | The take cut again with any part of the edit replaced. No new filming; seconds to a minute.                                                                                                                           |
 | `frames` `{film, at, width?}` | Stills of the film at chosen seconds, full size, to judge a moment as a viewer sees it.                                                                                                                               |
-| `plan` `{url, goal}`          | A convenience: a scenario written by headless claude for a goal, then checked. Writing it yourself after `inspect` gives more control.                                                                                |
 
-Needs ffmpeg on PATH and Node 20.6 or newer. The first command fetches Playwright 1.65.2 and a
-headless Chromium into the plugin's data folder (once, said on stderr). Paths are relative to the
-project.
+Needs ffmpeg on PATH and Node 20.6 or newer. The first tool call fetches Playwright 1.65.2
+(checked against pinned sums) and a headless Chromium into the plugin's data folder, once. Give
+paths absolute; Claude Code also takes them relative to the project.
 
 ## The edit you can change
 
@@ -100,7 +97,7 @@ moves the pointer out of the way.
 ## Twin targets (desktop and phone apps)
 
 `"url": "twin:<name>"` films a twin's screen with `twin record` and its own camera. Targets are
-screen points from `twin screenshot <name>`; `run` steps prepare the app. Close system alerts in
+screen points read from a screenshot of the twin; `run` steps prepare the app. Close system alerts in
 `setup` before filming. Apple allows two running macOS twins at once: check `twin list` first.
 
 ## What a good demo looks like
@@ -108,7 +105,11 @@ screen points from `twin screenshot <name>`; `run` steps prepare the app. Close 
 - One story, 15 to 40 seconds. It opens on the app already in a useful state (`setup` does the
   getting there off camera) and ends on the result.
 - Every frame's text is legible at the GIF's width. If a moment matters, the camera is on it.
-- The camera is still while something happens, and moves between actions, not during them.
+- The camera is still while something happens, and moves between actions, not during them. It
+  frames what changes, never an empty field or a blank page: when the automatic shot comes in on
+  emptiness, give `shots` your own crop or keep that moment wide.
+- The app looks its best: real content in it (seed it in `setup`), no half-empty screens, no
+  layout that wraps or overflows at the viewport you chose.
 - A result is on screen long enough to read (about 600 to 1200 ms after an action), and no still
   screen lasts longer than that needs.
 - Captions are short (under 50 characters), one idea each, and never cover what they talk about.

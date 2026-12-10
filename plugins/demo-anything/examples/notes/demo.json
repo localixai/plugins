@@ -4,9 +4,13 @@
   "steps": [
     { "chapter": "Write a note" },
     { "click": { "role": "button", "name": "New note" } },
-    { "type": "Groceries for Sunday", "into": { "label": "Title" } },
+    { "type": "Groceries for Sunday", "into": { "label": "Title" }, "zoom": false },
     { "caption": "Every note saves as you type" },
-    { "type": "Oat milk, eggs, sourdough, coffee beans and a lemon.", "into": { "label": "Note" } },
+    {
+      "type": "Oat milk, eggs, sourdough, coffee beans and a lemon.",
+      "into": { "label": "Note" },
+      "zoom": false
+    },
     { "click": { "role": "button", "name": "Pin" } },
     { "pause": 600 },
     { "chapter": "Find it again" },

@@ -35,5 +35,4 @@ test('the start page at a phone width shows the overflow a laptop does not', asy
   expect(titles.some((title) => title.includes('px wide on a 390 px screen'))).toBe(true)
   expect(titles).toContain('Control without an accessible name: textbox with no name')
   expect(new Set(run.bugs.map((bug) => bug.id)).size).toBe(run.bugs.length)
-  expect([run.turns, run.costUsd]).toEqual([0, 0])
 }, 60_000)

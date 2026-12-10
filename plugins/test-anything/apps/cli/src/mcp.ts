@@ -1,8 +1,9 @@
 /**
- * The driver as an MCP server over stdio (`test-anything mcp`): any coding agent can be a tester.
- * It opens the target, records every successful action as a step with a stable locator, keeps bugs
- * with their evidence, and on `finish` (or when the client goes away) closes the target so the
- * video is complete.
+ * The MCP server over stdio, the plugin's one way in: the agent itself is the tester. `open` starts
+ * a session on the app (and names the run's folder the first time), every successful action is
+ * recorded as a step with a stable locator, bugs are kept with their evidence, and `finish` closes
+ * the session, adds it to the run and writes the report. The agent may then `open` another session,
+ * played another way, into the same run.
  */
 import { join } from 'node:path'
 
@@ -11,14 +12,16 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Action, Target } from '@test-anything/contracts'
 import { describe } from '@test-anything/core'
 
+import type { DetectorOptions, Observation, Session } from './driver.ts'
+import { StepError } from './driver.ts'
 import { asBugs } from './findings.ts'
 import { registerInspecting } from './inspect-tools.ts'
 import { Recorder } from './recorder.ts'
-import type { DetectorOptions, Observation, Session } from './driver.ts'
-import { StepError } from './driver.ts'
+import { RunFolder, dataFolder, defaultRunFolder } from './run-folder.ts'
 import { openSession } from './session.ts'
 import { readBase64 } from './sys.ts'
-import type { BugInput, Reply, Tools } from './tools.ts'
+import { targetOf } from './target.ts'
+import type { BugInput, OpenChoice, Reply, Tools } from './tools.ts'
 import { register, text } from './tools.ts'
 import { VERSION } from './version.ts'
 
@@ -27,48 +30,66 @@ function show(observation: Observation): string {
   return `url: ${observation.url}${facts}\n\n${observation.tree}`
 }
 
-/** A tool called before `open` named the app. */
+/** A tool called with no session open, or an `open` that names no app. */
 class NotOpen extends Error {}
 
 /** A session under way: the target opening (or open) and what it records. */
 interface Opened {
   readonly ready: Promise<Session>
   readonly recorder: Recorder
+  readonly target: Target
+  readonly detectors: DetectorOptions
+}
+
+function start(target: Target, recorder: Recorder, detectors: DetectorOptions): Opened {
+  // The target opens while the tool call waits: a fresh twin takes longer than a client waits for
+  // a handshake, so nothing else is held up by it.
+  const ready = openSession(target, {
+    videoDir: join(recorder.out, 'video'),
+    evidenceDir: recorder.out,
+    detectors,
+  }).then(async (session) => {
+    recorder.steps.push(await session.act({ action: 'open', value: target.address }))
+    await recorder.save()
+    return session
+  })
+  void ready.catch(() => undefined)
+  return { ready, recorder, target, detectors }
 }
 
 class Tester implements Tools {
-  private closing: Promise<void> | undefined
   private opened: Opened | undefined
+  private closing: Promise<string | undefined> | undefined
+  private folder: RunFolder | undefined
 
-  constructor(
-    private readonly start: (target: Target) => Opened,
-    private readonly toTarget: (raw: string) => Target,
-  ) {}
+  constructor(private readonly data: string) {}
 
-  begin(target: Target): void {
-    this.opened = this.start(target)
+  /** The run, created by the first `open` in `out` or the data folder. */
+  run(out?: string): RunFolder {
+    this.folder ??= new RunFolder(out ?? defaultRunFolder(this.data))
+    return this.folder
   }
 
   private need(): Opened {
-    if (this.opened === undefined)
-      throw new NotOpen('call open first with the app: a URL, or twin:NAME:APP for a macOS app')
+    if (this.opened === undefined || this.closing !== undefined)
+      throw new NotOpen('no session is open: call open with the app (a URL, or twin:NAME:APP)')
     return this.opened
-  }
-
-  private get ready(): Promise<Session> {
-    return this.need().ready
-  }
-
-  private get recorder(): Recorder {
-    return this.need().recorder
   }
 
   /** Work on the open session, for the inspecting tools (`inspect-tools.ts`). */
   withSession(work: (session: Session, recorder: Recorder) => Promise<Reply>): Promise<Reply> {
-    return this.guarded(async () => work(await this.ready, this.recorder))
+    return this.guarded(async () => {
+      const opened = this.need()
+      return work(await opened.ready, opened.recorder)
+    })
   }
 
-  /** Runs a tool's work; one called before `open` gets the reason instead of an error. */
+  /** The open session's target and detectors, or the last one's once it finished. */
+  lastTarget(): { target: Target; detectors: DetectorOptions } | undefined {
+    return this.opened
+  }
+
+  /** Runs a tool's work; a call that needs a session and has none gets the reason. */
   private async guarded(work: () => Promise<Reply>): Promise<Reply> {
     try {
       return await work()
@@ -78,21 +99,25 @@ class Tester implements Tools {
     }
   }
 
-  /** The first `open` names the app and starts the session; later ones go to an address. */
-  open(address: string): Promise<Reply> {
-    if (this.opened !== undefined) return this.act('open', undefined, address)
+  /** With a session open, goes to an address; otherwise starts a session on the app named. */
+  open(choice: OpenChoice): Promise<Reply> {
+    if (this.opened !== undefined && this.closing === undefined)
+      return this.act('open', undefined, choice.address)
     return this.guarded(async () => {
-      this.begin(this.named(address))
-      return this.snapshot()
+      let target: Target
+      try {
+        target = targetOf(choice)
+      } catch (error) {
+        throw new NotOpen(error instanceof Error ? error.message : String(error))
+      }
+      const run = this.run(choice.out)
+      const name = run.label(choice.as ?? 'agent')
+      const recorder = new Recorder(join(run.dir, name), name, target)
+      this.opened = start(target, recorder, choice.detectors ?? {})
+      this.closing = undefined
+      const ready = await this.opened.ready
+      return text(`session ${name} in ${run.dir}\n${show(await ready.observe())}`)
     })
-  }
-
-  private named(address: string): Target {
-    try {
-      return this.toTarget(address)
-    } catch (error) {
-      throw new NotOpen(error instanceof Error ? error.message : String(error))
-    }
   }
 
   act(action: Action, ref?: string, value?: string): Promise<Reply> {
@@ -100,129 +125,128 @@ class Tester implements Tools {
   }
 
   private async step(action: Action, ref?: string, value?: string): Promise<Reply> {
-    if (this.recorder.finished) return text('the session is finished', true)
+    const { ready, recorder } = this.need()
+    const session = await ready
     try {
-      const session = await this.ready
       const step = await session.act({
         action,
         ...(ref === undefined ? {} : { ref }),
         ...(value === undefined ? {} : { value }),
       })
-      this.recorder.steps.push(step)
-      this.recorder.detected = asBugs(this.recorder.persona, session.detected())
-      await this.recorder.save()
+      recorder.steps.push(step)
+      recorder.detected = asBugs(recorder.persona, session.detected())
+      await recorder.save()
       const what = step.locator === undefined ? (step.value ?? '') : describe(step.locator)
       return text(`done: ${action} ${what}\n${show(await session.observe())}`)
     } catch (error) {
       if (!(error instanceof StepError)) throw error
-      return text(`${error.message}\n${show(await (await this.ready).observe())}`, true)
+      return text(`${error.message}\n${show(await session.observe())}`, true)
     }
   }
 
   snapshot(): Promise<Reply> {
-    return this.guarded(async () => text(show(await (await this.ready).observe())))
+    return this.guarded(async () => text(show(await (await this.need().ready).observe())))
   }
 
   screenshot(full: boolean): Promise<Reply> {
     return this.guarded(async () => {
-      const file = join(this.recorder.out, `view-${this.recorder.steps.length}.png`)
-      await (await this.ready).screenshot(file, full)
+      const { ready, recorder } = this.need()
+      const file = join(recorder.out, `view-${recorder.steps.length}.png`)
+      await (await ready).screenshot(file, full)
       const data = await readBase64(file)
       return { content: [{ type: 'image', data, mimeType: 'image/png' }] }
     })
   }
 
   report(input: BugInput): Promise<Reply> {
-    return this.guarded(() => this.record(input))
-  }
-
-  private async record(input: BugInput): Promise<Reply> {
-    const n = this.recorder.bugs.length + 1
-    const screenshot = `bug-${n}.png`
-    const session = await this.ready
-    await session.screenshot(join(this.recorder.out, screenshot), true)
-    const seen = session.evidence()
-    const { ref: at, ...bug } = input
-    const place = await session.place(at).catch(async () => session.place())
-    this.recorder.bugs.push({
-      ...bug,
-      kind: 'reported',
-      place,
-      id: `${this.recorder.persona}-${n}`,
-      persona: this.recorder.persona,
-      evidence: {
-        screenshot,
-        console: seen.console.slice(-8),
-        network: seen.network.slice(-8),
-        atStep: this.recorder.steps.length,
-        atMs: session.elapsedMs(),
-      },
+    return this.guarded(async () => {
+      const { ready, recorder } = this.need()
+      const session = await ready
+      const n = recorder.bugs.length + 1
+      const screenshot = `bug-${n}.png`
+      await session.screenshot(join(recorder.out, screenshot), true)
+      const seen = session.evidence()
+      const { ref: at, ...bug } = input
+      const place = await session.place(at).catch(async () => session.place())
+      recorder.bugs.push({
+        ...bug,
+        kind: 'reported',
+        place,
+        id: `${recorder.persona}-${n}`,
+        persona: recorder.persona,
+        evidence: {
+          screenshot,
+          console: seen.console.slice(-8),
+          network: seen.network.slice(-8),
+          atStep: recorder.steps.length,
+          atMs: session.elapsedMs(),
+        },
+      })
+      await recorder.save()
+      return text(`recorded bug ${n}: ${input.title}`)
     })
-    await this.recorder.save()
-    return text(`recorded bug ${n}: ${input.title}`)
   }
 
-  /** Closes once, whoever asks first: `finish`, the client going away, or a signal. */
-  close(summary: string | undefined): Promise<void> {
+  finish(summary: string): Promise<Reply> {
+    return this.guarded(async () => {
+      const { recorder } = this.need()
+      const page = await this.end(summary)
+      const flow = this.folder
+        ?.flows()
+        .find((file) => file.endsWith(`${recorder.persona}.flow.json`))
+      return text(
+        `finished ${recorder.persona}: ${recorder.bugs.length} reported, ${recorder.detected.length} detected\n` +
+          `${flow === undefined ? 'no flow kept (no steps after open)' : `flow: ${flow}`}\nreport: ${page ?? 'not written'}`,
+      )
+    })
+  }
+
+  /**
+   * Closes the open session once, whoever asks first (`finish`, the client going away, a signal),
+   * and adds it to the run; the report's path.
+   */
+  end(summary: string | undefined): Promise<string | undefined> {
+    const opened = this.opened
+    if (opened === undefined) return Promise.resolve(undefined)
     this.closing ??= (async () => {
-      if (this.opened === undefined) return
+      const { recorder } = opened
       if (summary !== undefined) {
-        this.recorder.summary = summary
-        this.recorder.finished = true
+        recorder.summary = summary
+        recorder.finished = true
       }
-      const session = await this.opened.ready.catch(() => undefined)
+      const session = await opened.ready.catch(() => undefined)
+      const durationMs = session?.elapsedMs() ?? 0
       const video = await session?.close()
-      if (session !== undefined)
-        this.recorder.detected = asBugs(this.recorder.persona, session.detected())
-      if (video !== undefined) this.recorder.video = video
-      await this.recorder.save()
+      if (session !== undefined) recorder.detected = asBugs(recorder.persona, session.detected())
+      if (video !== undefined) recorder.video = video
+      await recorder.save()
+      const file = {
+        persona: recorder.persona,
+        target: recorder.target,
+        steps: recorder.steps,
+        bugs: recorder.bugs,
+        detected: recorder.detected,
+        finished: recorder.finished,
+        summary: recorder.summary,
+        ...(recorder.video === undefined ? {} : { video: recorder.video }),
+      }
+      return this.run().addSession(file, recorder.out, durationMs)
     })()
     return this.closing
   }
 }
 
-export interface McpOptions {
-  /** The app, when named on the command line; otherwise the first `open` names it. */
-  readonly target?: Target
-  readonly toTarget: (raw: string) => Target
-  readonly persona: string
-  readonly out: string
-  readonly detectors?: DetectorOptions
-}
-
-/** Opens the target and records into `out`. */
-function starter(options: McpOptions): (target: Target) => Opened {
-  return (target) => {
-    const recorder = new Recorder(options.out, options.persona, target)
-    // The target opens while the client connects: a fresh twin takes longer than a client waits
-    // for an MCP server's handshake, so the first tool call waits for it instead.
-    const ready = openSession(target, {
-      videoDir: join(options.out, 'video'),
-      evidenceDir: options.out,
-      ...(options.detectors === undefined ? {} : { detectors: options.detectors }),
-    }).then(async (session) => {
-      recorder.steps.push(await session.act({ action: 'open', value: target.address }))
-      await recorder.save()
-      return session
-    })
-    // A target that fails to open fails each tool call with its reason; nothing else waits on it.
-    void ready.catch(() => undefined)
-    return { ready, recorder }
-  }
-}
-
-/** Serves one tester's session until the client disconnects. */
-export async function serveMcp(options: McpOptions): Promise<void> {
-  const tester = new Tester(starter(options), options.toTarget)
-  if (options.target !== undefined) tester.begin(options.target)
+/** Serves the tester until the client disconnects; an open session is closed into the report. */
+export async function serveMcp(data: string = dataFolder()): Promise<void> {
+  const tester = new Tester(data)
   const stop = (): void => {
-    void tester.close(undefined).then(() => process.exit(0))
+    void tester.end(undefined).finally(() => process.exit(0))
   }
   process.on('SIGTERM', stop)
   process.on('SIGINT', stop)
   process.stdin.on('end', stop)
   const server = new McpServer({ name: 'test-anything', version: VERSION })
   register(server, tester)
-  registerInspecting(server, tester, options.out)
+  registerInspecting(server, tester)
   await server.connect(new StdioServerTransport())
 }

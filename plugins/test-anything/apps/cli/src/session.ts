@@ -23,12 +23,11 @@ const DRIVERS: Record<DriverName, Driver> = {
   macos: { open: openMacos, prepare: () => Promise.resolve(), resizable: false },
 }
 
-export function openSession(target: Target, options: SessionOptions): Promise<Session> {
-  return DRIVERS[target.driver].open(target, options)
-}
-
-export function prepareDriver(target: Target): Promise<void> {
-  return DRIVERS[target.driver].prepare()
+/** Opens a session, first making ready what the driver needs (Chromium on first use). */
+export async function openSession(target: Target, options: SessionOptions): Promise<Session> {
+  const driver = DRIVERS[target.driver]
+  await driver.prepare()
+  return driver.open(target, options)
 }
 
 /** Whether sessions on this target can be opened at another screen size. */

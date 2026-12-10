@@ -51,7 +51,7 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
   check: {
     description:
       'Plays every step of a scenario (demo.json) at once with no video: each step ok or FAIL with why, and the page as it was when a step failed. Seconds.',
-    schema: object({ scenario: str('path to demo.json') }, ['scenario']),
+    schema: object({ scenario: str('path to demo.json, absolute') }, ['scenario']),
     args: (input, h) => ['check', h.path(input['scenario'])],
   },
   record: {
@@ -59,8 +59,8 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
       'Films a scenario and cuts it with the automatic edit: demo.mp4, demo.gif, poster.png, sheet.png (12 frames to look at) and the take (frames, timeline.json) in the out folder. Answers with a report: sizes, seconds, stages, caption places. Re-cut the take with `render`, no new filming.',
     schema: object(
       {
-        scenario: str('path to demo.json'),
-        out: str('take folder; demo-out beside the scenario by default'),
+        scenario: str('path to demo.json, absolute'),
+        out: str('take folder, absolute; demo-out beside the scenario by default'),
       },
       ['scenario'],
     ),
@@ -73,7 +73,7 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
   edit: {
     description:
       "The edit a take gets by itself, every value spelled out as JSON: camera taste (maxZoom, minZoom, groupZoom, joinMs, holdMs, moveMs, lookWidth, lookHeight), the shot list (recording ms, crops in viewport px), cuts (keepMs, edgeMs, fastMs, speed), captions (reading time, a place per caption: auto|bottom|top|band, the marks' words and times), title, titleMs and output (aspect, size, fps, zoom, gifWidth, gifMaxBytes). Change any part and pass it to `render`. The take's timeline.json holds every event with its box.",
-    schema: object({ take: str('take folder') }, ['take']),
+    schema: object({ take: str('take folder, absolute') }, ['take']),
     args: (input, h) => ['edit', h.path(input['take'])],
   },
   render: {
@@ -81,7 +81,7 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
       "Cuts a filmed take again without filming: the automatic edit with any part replaced by `edit` (same shape as the `edit` tool's answer; leave out what you keep). Writes the take's edit.json and the outputs again; answers with the report.",
     schema: object(
       {
-        take: str('take folder'),
+        take: str('take folder, absolute'),
         edit: { type: 'object', description: 'parts of the edit to replace' },
       },
       ['take'],
@@ -97,9 +97,9 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
       'Stills of a film at chosen seconds, full size unless a width is given: read them to judge a moment as the viewer sees it (text legible, nothing covered, the camera on the action).',
     schema: object(
       {
-        film: str('path to demo.mp4'),
+        film: str('path to demo.mp4, absolute'),
         at: { type: 'array', items: { type: 'number' }, description: 'film seconds' },
-        out: str('folder for the stills; stills/ beside the film by default'),
+        out: str('folder for the stills, absolute; stills/ beside the film by default'),
         width: int('scale to this width'),
       },
       ['film', 'at'],
@@ -111,25 +111,6 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
       (input['at'] as number[]).join(','),
       ...(input['out'] ? ['--out', h.path(input['out'])] : []),
       ...options(input, ['width']),
-    ],
-  },
-  plan: {
-    description:
-      'A convenience over the same primitives: writes a scenario for a goal with headless claude, then checks it. Writing the scenario yourself after `inspect` gives you more control.',
-    schema: object(
-      {
-        url: str('address to film'),
-        goal: str('what the demo should show'),
-        out: str('demo.json path'),
-      },
-      ['url', 'goal'],
-    ),
-    args: (input, h) => [
-      'plan',
-      word(input['url']),
-      '--goal',
-      word(input['goal']),
-      ...(input['out'] ? ['--out', h.path(input['out'])] : []),
     ],
   },
 }

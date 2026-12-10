@@ -35,7 +35,7 @@
 </p>
 
 <p align="center">
-  <img src="examples/notes/demo.gif" width="860" alt="A notes app filmed by demo-anything: a title card, the pointer gliding to New note, a title and a note typed at a human pace with the camera close on the editor, then a search for Lisbon">
+  <img src="examples/notes/demo.gif" width="860" alt="A notes app filmed by demo-anything: a title card, the pointer gliding to New note, a title and a note typed at a human pace while the list beside them updates, then a search for Lisbon">
 </p>
 
 > [!NOTE]
@@ -43,20 +43,26 @@
 
 ## Quick start
 
-It is a Claude Code plugin in the Localix Lab marketplace. It needs Node 20.6 or newer and ffmpeg
-on `PATH`.
+It runs inside your agent: Claude Code, or any client of Agent Plugins 1.1 (it reads
+`plugin.json`, `mcp.json` and `skills/`). It needs Node 20.6 or newer and ffmpeg on `PATH`.
 
-```sh
-claude plugin marketplace add localixai/plugins
-claude plugin install demo-anything@localix-lab
+In Claude Code:
+
+```
+/plugin marketplace add localixai/plugins
+/plugin install demo-anything@localix-lab
 ```
 
-Then ask for "a demo of my app". The agent gets one MCP tool per command (`inspect`, `check`,
-`record`, `edit`, `render`, `frames`, `plan`) and the `demo` skill, which says what each can do and
-what a good film looks like. The first command fetches Playwright and a headless Chromium into the
-plugin's data folder, once: 12.9 s for the first `check`, with a 100.8 MiB download.
+Then ask for it:
 
-A scenario is a short JSON file. This one tours a landing page:
+> Make a 20-second demo of http://localhost:5173 for the README: create a note, search for it.
+
+Your agent reads the page with `inspect`, writes a short scenario, tries it with `check`, films it
+with `record`, looks at the frames and re-cuts the take with `render` until it is right. The first
+tool call fetches Playwright (checked against pinned sums) and a headless Chromium into the
+plugin's data folder, once.
+
+A scenario is a short JSON file the agent writes. This one tours a landing page:
 
 ```json
 {
@@ -72,38 +78,21 @@ A scenario is a short JSON file. This one tours a landing page:
 }
 ```
 
-`check` plays it in seconds without filming; `record` films it into `demo.mp4`, `demo.gif`,
-`poster.png` and `sheet.png`.
-
-<details>
-<summary><strong>In a terminal, or from source</strong></summary>
-
-The plugin's command runs outside an agent too:
-`node ~/.claude/plugins/cache/localix-lab/demo-anything/<version>/dist/launch.js record demo.json`.
-From the hub's source (Bun):
-
-```sh
-git clone https://github.com/localixai/plugins && cd plugins/plugins/demo-anything
-bun install
-bun apps/cli/src/main.ts record fixtures/notes/demo.json --out out
-```
-
-</details>
+`record` films it into `demo.mp4`, `demo.gif`, `poster.png` and `sheet.png`.
 
 ## What it does
 
-| Feature                          | What you get                                                                                                                                                                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Plays your app like a person** | The pointer glides on an eased path (real mouse moves, so hover styles show), clicks leave a ripple, keys come at an uneven human pace.                                                                                                                       |
-| **Records sharp**                | Chromium's own screencast at full pixel density, up to 60 frames a second; text stays sharp when the camera moves in.                                                                                                                                         |
-| **Frames whole things**          | The camera moves in on each click, typing, hover and scroll target with its row or list, never splits a line of text or a control at the edge, and holds still while things happen; `"zoom": false` keeps a step wide.                                        |
-| **Cuts it for you**              | Page loads and waits are cut or sped up; captions stay for their reading time and never cover what the film shows; one ffmpeg pass writes every file.                                                                                                         |
-| **An edit the agent can change** | `edit` prints every choice the automatic edit made (camera taste, the shot list, cuts, caption reading time and places, title, sizes); `render --edit` cuts the take again with any part replaced, no new filming; `frames` takes stills to look at up close. |
-| **Files ready to post**          | MP4 (H.264, 60 fps, chapters), a GIF under 8 MB for a README, a poster and a frame sheet to check the film at a glance.                                                                                                                                       |
-| **Finds a bad step fast**        | `demo-anything check` plays every step at once and prints the page's accessibility tree where one fails.                                                                                                                                                      |
-| **Writes the scenario itself**   | `demo-anything plan <url> --goal "…"` asks headless Claude, checks the answer and sends failures back for a fix.                                                                                                                                              |
-| **Phone shape**                  | `"output": {"aspect": "9:16"}` films a 390x844 phone view into a 1080x1920 video.                                                                                                                                                                             |
-| **Desktop apps**                 | `"url": "twin:<name>"` films an app in a twin (a macOS VM) with twin's own pointer, click rings and camera.                                                                                                                                                   |
+| Feature                          | What you get                                                                                                                                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plays your app like a person** | The pointer glides on an eased path (real mouse moves, so hover styles show), clicks leave a ripple, keys come at an uneven human pace.                                                                                                               |
+| **Records sharp**                | Chromium's own screencast at full pixel density, up to 60 frames a second; text stays sharp when the camera moves in.                                                                                                                                 |
+| **Frames whole things**          | The camera moves in on each click, typing, hover and scroll target with its row or list, never splits a line of text or a control at the edge, and holds still while things happen; `"zoom": false` keeps a step wide.                                |
+| **Cuts it for you**              | Page loads and waits are cut or sped up; captions stay for their reading time and never cover what the film shows; one ffmpeg pass writes every file.                                                                                                 |
+| **An edit the agent can change** | `edit` gives every choice the automatic edit made (camera taste, the shot list, cuts, caption reading time and places, title, sizes); `render` cuts the take again with any part replaced, no new filming; `frames` takes stills to look at up close. |
+| **Files ready to post**          | MP4 (H.264, 60 fps, chapters), a GIF under 8 MB for a README, a poster and a frame sheet to check the film at a glance.                                                                                                                               |
+| **Finds a bad step fast**        | `check` plays every step at once and prints the page's accessibility tree where one fails.                                                                                                                                                            |
+| **Phone shape**                  | `"output": {"aspect": "9:16"}` films a 390x844 phone view into a 1080x1920 video.                                                                                                                                                                     |
+| **Desktop apps**                 | `"url": "twin:<name>"` films an app in a twin (a macOS VM) with twin's own pointer, click rings and camera.                                                                                                                                           |
 
 ## Example: a scenario
 
@@ -123,7 +112,7 @@ bun apps/cli/src/main.ts record fixtures/notes/demo.json --out out
 }
 ```
 
-Targets are what a person sees: a role and a name from `demo-anything inspect <url>`, a label, a
+Targets are what a person sees: a role and a name from `inspect`, a label, a
 placeholder, a text, or a selector. Every step and option is in [the skill](skills/demo/SKILL.md).
 
 ## How it works
@@ -140,21 +129,20 @@ flowchart LR
 Playing writes down every action with its time and place. The edit is planned from that timeline
 alone, by pure functions: the camera's crop (always inside the frame, eased), which waits to cut,
 where captions fall. It becomes one ffmpeg filter graph, so a take can be cut again without
-filming again (`render <dir> --edit edit.json`). Nothing leaves your machine except what `plan` sends to
-Claude.
+filming again (`render`). The plugin starts no model and sends nothing anywhere: your agent writes
+the scenario and judges the film.
 
 ## Measured
 
-| Case                                                  | Record | Render |                      Film | Render ÷ film |     MP4 |     GIF |
-| ----------------------------------------------------- | -----: | -----: | ------------------------: | ------------: | ------: | ------: |
-| Notes app, scenario by hand                           | 20.5 s |  9.8 s | 22.8 s, 1920x1080, 60 fps |          0.43 | 1.07 MB | 3.08 MB |
-| Notes app, scenario by `plan` (1 Claude run, 0 fixes) | 22.0 s | 11.7 s |                    24.3 s |          0.48 | 1.20 MB | 3.71 MB |
-| Flashcards: make a deck, add 3 cards, study one       | 38.8 s | 17.2 s |                    39.9 s |          0.43 | 1.76 MB | 6.06 MB |
-| A landing page, scroll tour                           | 15.4 s |  8.3 s |                    17.5 s |          0.48 | 2.28 MB | 6.27 MB |
-| The same page as a phone, 9:16                        | 15.7 s |  7.0 s |         17.8 s, 1080x1920 |          0.39 | 1.48 MB | 4.14 MB |
-| TextEdit in a macOS twin                              | 26.6 s |  7.0 s |                    16.3 s |          0.43 | 0.99 MB | 6.19 MB |
+| Case                                            | Record | Render |                      Film | Render ÷ film |     MP4 |     GIF |
+| ----------------------------------------------- | -----: | -----: | ------------------------: | ------------: | ------: | ------: |
+| Notes app, scenario by hand                     | 20.6 s | 12.9 s | 22.9 s, 1920x1080, 60 fps |          0.56 | 1.44 MB | 4.46 MB |
+| Flashcards: make a deck, add 3 cards, study one | 38.8 s | 17.2 s |                    39.9 s |          0.43 | 1.76 MB | 6.06 MB |
+| A landing page, scroll tour                     | 15.4 s |  8.3 s |                    17.5 s |          0.48 | 2.28 MB | 6.27 MB |
+| The same page as a phone, 9:16                  | 15.7 s |  7.0 s |         17.8 s, 1080x1920 |          0.39 | 1.48 MB | 4.14 MB |
+| TextEdit in a macOS twin                        | 26.6 s |  7.0 s |                    16.3 s |          0.43 | 0.99 MB | 6.19 MB |
 
-Rendering takes 0.39 to 0.48 of the film's length, down from 1.2 to 1.8 for the web films. One
+Rendering takes 0.39 to 0.56 of the film's length (the notes film was cut again under other load), down from 1.2 to 1.8 for the web films. One
 ffmpeg pass decodes the frames once and writes the MP4, the frame sheet and the GIF's source
 together; the camera is a crop that follows the frame clock rather than a perspective warp (27.0 s
 to 5.9 s for the notes film's picture alone); and libx264 `medium` replaces `slow` at the same size
@@ -173,20 +161,18 @@ screenshot, where a video recording gives 25 fps at 8.5 dB and a screenshot per 
 <sub>Source: [`examples/results.json`](examples/results.json), on an Apple silicon MacBook; the
 scenarios are in [`examples/`](examples/).</sub>
 
-## Use
+## The tools
 
-| Command                                                 | What it does                                                      |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| `demo-anything inspect <url>`                           | The page's accessibility tree, to write steps from                |
-| `demo-anything check <demo.json>`                       | Plays every step at once, no video; the tree where a step fails   |
-| `demo-anything record <demo.json> [--out dir]`          | Films and cuts: `demo.mp4`, `demo.gif`, `poster.png`, `sheet.png` |
-| `demo-anything edit <dir>`                              | The take's automatic edit, every value spelled out as JSON        |
-| `demo-anything render <dir> [--edit edit.json]`         | Cuts the take again with any part of the edit replaced            |
-| `demo-anything frames <film> --at 1.5,4.2 [--width n]`  | Stills of the film at those seconds                               |
-| `demo-anything plan <url> --goal "…" [--out demo.json]` | Writes the scenario with headless Claude, then checks it          |
+| Tool      | What it gives the agent                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `inspect` | The page's accessibility tree, to write steps from                                                                     |
+| `check`   | Every step played at once, no video; the tree where a step fails                                                       |
+| `record`  | The film cut by the automatic edit: `demo.mp4`, `demo.gif`, `poster.png`, `sheet.png`, and a report of sizes and times |
+| `edit`    | The take's automatic edit, every value spelled out                                                                     |
+| `render`  | The take cut again with any part of the edit replaced                                                                  |
+| `frames`  | Stills of the film at chosen seconds, full size                                                                        |
 
-Each is also an MCP tool of the same name. `record` prints the sizes and times as JSON. `plan` needs the `claude` CLI; desktop and phone apps
-need [twin](https://twin.localix.ai) on a Mac.
+Desktop and phone apps need [twin](https://twin.localix.ai) on a Mac.
 
 ## Documentation
 
@@ -202,8 +188,8 @@ need [twin](https://twin.localix.ai) on a Mac.
 <details>
 <summary><strong>Does it need an AI model?</strong></summary>
 
-No. `check`, `record` and `render` run the scenario as written. Only `plan` asks Claude to write
-one, and the Claude Code skill is for an agent that writes it for you.
+Not of its own. The tools run the scenario as written; the agent that loads the plugin writes the
+scenario and decides the edit with its own model.
 
 </details>
 

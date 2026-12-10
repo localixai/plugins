@@ -67,10 +67,10 @@ function cartRows() {
       const p = byId(id)
       return `<tr>
         <td>${p.name}</td>
-        <td><label>Quantity for ${p.name}
-          <input type="number" min="1" value="${qty}" data-qty="${id}" style="width:4em" /></label></td>
+        <td><label><span class="sr">Quantity for ${p.name}</span>
+          <input type="number" min="1" value="${qty}" data-qty="${id}" /></label></td>
         <td>${money(p.price * qty)}</td>
-        <td><button type="button" data-remove="${id}">Remove ${p.name}</button></td>
+        <td><button type="button" data-remove="${id}">Remove<span class="sr"> ${p.name}</span></button></td>
       </tr>`
     })
     .join('')

@@ -145,13 +145,13 @@ export interface Bug {
   readonly evidence: Evidence
 }
 
-/** One persona's run: what it cost and what it found. */
+/**
+ * One session of a run: the role the tester played (a preset's id, its own label, or a pass with
+ * no model such as the phone pass), how long it took and what it found.
+ */
 export interface PersonaRun {
   readonly persona: string
-  readonly model: string
-  readonly turns: number
   readonly durationMs: number
-  readonly costUsd: number
   readonly finished: boolean
   readonly summary: string
   readonly bugs: readonly Bug[]

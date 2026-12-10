@@ -1,12 +1,12 @@
 /**
- * demo: films a polished demo of an app from a scenario. The process: reads the command line,
- * runs one command, prints what it made, and owns the exit code.
+ * The engine behind the plugin's MCP tools: each tool runs one command here as its own process
+ * (`apps/plugin/src/mcp.ts`), which prints what it made and owns the exit code. People do not run
+ * it; the agent calls the tools.
  */
 import { dirname, join, resolve } from 'node:path'
 
 import { parseArgs } from './args.ts'
 import type { Args } from './args.ts'
-import { planScenario } from './plan.ts'
 import { render } from './render.ts'
 import { autoEditText, readEdit } from './edit.ts'
 import { stills } from './frames.ts'
@@ -15,7 +15,7 @@ import { filmTwin } from './twin.ts'
 import { checkWeb, filmWeb, inspectWeb } from './web.ts'
 import { write as save } from './sys.ts'
 
-const HELP = `demo-anything: your coding agent films a polished demo of your app
+const HELP = `demo-anything's engine: the commands behind the MCP tools
 
   demo-anything inspect <url> [--width n --height n]
       the page's accessibility tree, to write steps from
@@ -29,8 +29,6 @@ const HELP = `demo-anything: your coding agent films a polished demo of your app
       cuts the take again, any part of the edit replaced by the file's; no new filming
   demo-anything frames <film> --at 1.5,4.2 [--out dir] [--width n]
       stills of the film at those seconds, to look at up close
-  demo-anything plan <url> --goal "…" [--out demo.json]
-      writes the scenario with headless claude, then checks it
 
 A scenario (demo.json): {"url", "title"?, "viewport"?, "output"?, "setup"?, "steps": [...]}.
 Steps: goto, click, hover, type, press, scroll, waitFor, pause, caption, chapter (and run for twin:).
@@ -108,15 +106,6 @@ const COMMANDS: Readonly<Record<string, (args: Args) => Promise<number>>> = {
     const width = args.options['width'] ? Number(args.options['width']) : undefined
     write((await stills({ film: resolve(film), at, out, width })).join('\n'))
     return 0
-  },
-  plan: async (args) => {
-    const url = args.positional[0]
-    const goal = args.options['goal']
-    if (!url || !goal) return usage()
-    const out = resolve(args.options['out'] ?? 'demo.json')
-    const result = await planScenario(url, goal, out)
-    write(JSON.stringify(result, null, 2))
-    return result.checked ? 0 : 1
   },
 }
 

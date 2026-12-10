@@ -19,11 +19,14 @@ Only the latest release is supported.
 - It runs `ffmpeg`, `ffprobe` and, when present, `gifsicle` on those files. For a `twin:` scenario
   it runs the `twin` command, and a `run` step's command runs inside the twin, not on your machine
   (`apps/cli/src/twin.ts`).
-- `demo-anything plan` runs your `claude` command with the goal and the page's accessibility tree;
-  that is the only step that sends anything to a model (`apps/cli/src/plan.ts`).
-- As a plugin, the first start runs `npm install playwright@1.65.2` into the plugin's data folder
-  (`CLAUDE_PLUGIN_DATA`, else `~/.cache/demo-anything`) and downloads Playwright's headless
-  Chromium from Playwright's servers there, once (`apps/plugin/src/launch.ts`). Nothing else
+- It starts no model. What a tool answers (a page's accessibility tree, a report, stills) goes to
+  the agent that called it, and through it to that agent's model.
+- The first start downloads Playwright 1.65.2's two packages from the npm registry into the
+  plugin's data folder (`PLUGIN_DATA`, Claude Code's `CLAUDE_PLUGIN_DATA`, else
+  `~/.cache/demo-anything`), refuses them unless their SHA-256 matches the sums pinned in
+  `apps/plugin/src/runtime.ts`, and lets Playwright download its headless Chromium from its own
+  servers there, once (`apps/plugin/src/launch.ts`). Nothing else
   leaves the machine, and it sends no telemetry.
-- Its MCP server runs only these commands, in the project folder; an inline edit is written to the
-  take's `edit.json` (`apps/plugin/src/mcp.ts`).
+- Its MCP server runs only these commands, on the absolute paths the agent gives (relative to the
+  project only where the client names one); an inline edit is written to the take's `edit.json`
+  (`apps/plugin/src/mcp.ts`).

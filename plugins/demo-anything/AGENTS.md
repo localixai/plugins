@@ -18,22 +18,22 @@ engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKIL
 
 ## Layout
 
-| Path                                      | Layer | What it is                                                                                                                       |
-| ----------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/contracts`                      | 0     | The scenario (steps, targets, output), the timeline a recording leaves, and the edit                                             |
-| `packages/core`                           | 1     | Sans I/O: the scenario and edit parsers, human timing, camera plan, cuts (time map), caption life and places, the ffmpeg graph   |
-| `apps/cli`                                | 2     | The `demo-anything` command: Playwright (play, screencast, inspect), twin, ffmpeg, `claude -p`; built to `apps/cli/dist/demo.js` |
-| `apps/plugin`                             | 2     | The plugin's way in: the launcher (Playwright fetched on first start), its ESM resolve hook, the MCP server; built to `dist/`    |
-| `dist/`, `apps/cli/dist/`                 |       | The committed bundles the installed plugin runs; `bun run build` writes them, `check:bundle` proves they are the sources         |
-| `.claude-plugin/`, `.mcp.json`, `skills/` |       | The plugin: manifest and icon, the MCP server's entry, the `demo` skill                                                          |
-| `fixtures/notes`                          |       | A small notes app to film, with its scenario                                                                                     |
-| `examples/`                               |       | Scenarios the README's films were made from, `notes/demo.gif`, and `results.json`, the measured figures the README cites         |
-| `config/`, `scripts/`                     |       | The layer map, the ratchet, the checks, the bundle build                                                                         |
+| Path                                 | Layer | What it is                                                                                                                                |
+| ------------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/contracts`                 | 0     | The scenario (steps, targets, output), the timeline a recording leaves, and the edit                                                      |
+| `packages/core`                      | 1     | Sans I/O: the scenario and edit parsers, human timing, camera plan, cuts (time map), caption life and places, the ffmpeg graph            |
+| `apps/cli`                           | 2     | The engine behind the tools: Playwright (play, screencast, inspect), twin, ffmpeg; built to `apps/cli/dist/demo.js`                       |
+| `apps/plugin`                        | 2     | The plugin's way in: the launcher (Playwright fetched and checked on first start), its ESM resolve hook, the MCP server; built to `dist/` |
+| `dist/`, `apps/cli/dist/`            |       | The committed bundles the installed plugin runs; `bun run build` writes them, `check:bundle` proves they are the sources                  |
+| `plugin.json`, `mcp.json`, `skills/` |       | The Agent Plugins 1.1 plugin: manifest, the MCP server, the `demo` skill; `.claude-plugin/` and `.mcp.json` the same for Claude Code      |
+| `fixtures/notes`                     |       | A small notes app to film, with its scenario                                                                                              |
+| `examples/`                          |       | Scenarios the README's films were made from, `notes/demo.gif`, and `results.json`, the measured figures the README cites                  |
+| `config/`, `scripts/`                |       | The layer map, the ratchet, the checks, the bundle build                                                                                  |
 
 ## Commands
 
 - `scripts/check` (`--fast`, `--ci`, `--all`): the one entry point, the hub's `scripts/check
-  demo-anything` runs it. `--ci` needs no browser, ffmpeg, twin or claude; `--all` adds a real
+  demo-anything` runs it. `--ci` needs no browser, ffmpeg or twin; `--all` adds a real
   recording through the committed launcher and `claude plugin validate --strict`.
 - `bun install`: the dependencies (no hooks: the hub's `.githooks` own them).
 - `bun run build`: the committed bundles, after any change to `apps/` or `packages/` or the skill.

@@ -39,6 +39,6 @@ test('initialize, list the tools, and refuse an unknown one', async () => {
   )
   expect((field(init, 'result') as { protocolVersion: string }).protocolVersion).toBe('2025-06-18')
   const tools = (field(list, 'result') as { tools: { name: string }[] }).tools.map((t) => t.name)
-  expect(tools).toEqual(['inspect', 'check', 'record', 'edit', 'render', 'frames', 'plan'])
+  expect(tools).toEqual(['inspect', 'check', 'record', 'edit', 'render', 'frames'])
   expect((field(unknown, 'error') as { message: string }).message).toContain('no tool named nope')
 })

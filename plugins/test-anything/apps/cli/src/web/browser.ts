@@ -37,7 +37,13 @@ export async function launchChromium(): Promise<Browser> {
   return chromium.launch()
 }
 
-/** Before personas start: a missing Chromium is installed here, where a person sees the message. */
-export async function ensureChromium(): Promise<void> {
-  await (await launchChromium()).close()
+let installed: Promise<void> | undefined
+
+/** Before the first session: a missing Chromium is installed, once per server. */
+export function ensureChromium(): Promise<void> {
+  installed ??= launchChromium().then((browser) => browser.close())
+  installed.catch(() => {
+    installed = undefined
+  })
+  return installed
 }

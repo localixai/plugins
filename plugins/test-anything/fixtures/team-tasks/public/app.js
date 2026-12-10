@@ -51,8 +51,8 @@ function row(t) {
     <label for="done-${t.id}" class="title">${name}</label>
     <span class="due">Due ${shortDate(t.due)}</span>
     <span class="priority">${t.priority}</span>
-    <button type="button" data-edit="${t.id}">Edit ${name}</button>
-    <button type="button" data-delete="${t.id}">Delete ${name}</button>
+    <button type="button" data-edit="${t.id}">Edit<span class="sr"> ${name}</span></button>
+    <button type="button" data-delete="${t.id}">Delete<span class="sr"> ${name}</span></button>
   </li>`
 }
 

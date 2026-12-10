@@ -2,7 +2,7 @@
   "name": "demo-anything",
   "displayName": "demo-anything",
   "version": "0.1.0",
-  "description": "Your coding agent films a polished demo of your app: a scenario played with a human feel, recorded crisp, cut automatically into an MP4, a README GIF and a poster.",
+  "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster.",
   "author": {
     "name": "Localix Lab"
   },
@@ -12,6 +12,6 @@
   "keywords": ["demo", "screen-recording", "gif", "readme", "playwright", "video", "agents"],
   "icon": "./.claude-plugin/icon.png",
   "network": {
-    "hosts": ["registry.npmjs.org", "cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
+    "hosts": ["cdn.playwright.dev", "playwright.download.prss.microsoft.com", "registry.npmjs.org"]
   }
 }

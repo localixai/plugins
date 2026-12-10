@@ -1,6 +1,6 @@
 /**
  * The core's rules on examples: snapshot lines and lineage, locator candidates and their wording,
- * checkpoint differences, bug merging, the HTML escaping, and the persona prompt.
+ * checkpoint differences, bug merging and the HTML escaping.
  */
 import { expect, test } from 'bun:test'
 
@@ -9,7 +9,6 @@ import type { Bug, PersonaRun } from '@test-anything/contracts'
 import { compareAria, compareCheckpoint, compareConsole, maskVolatile } from '../src/checkpoint.ts'
 import { escapeHtml, humanTime, renderHtml } from '../src/html.ts'
 import { candidates, describe, isWeak, withPosition } from '../src/locator.ts'
-import { PERSONAS, findPersona, personaPrompt } from '../src/personas.ts'
 import { buildReport, mergeBugs, similarity } from '../src/report.ts'
 import { lineage, normalizeSnapshot, parseLine, parseTree } from '../src/snapshot.ts'
 
@@ -97,10 +96,7 @@ const bug = (persona: string, title: string): Bug => ({
 
 const runOf = (persona: string, bugs: Bug[]): PersonaRun => ({
   persona,
-  model: 'm',
-  turns: 3,
   durationMs: 5000,
-  costUsd: 0.1,
   finished: true,
   summary: '',
   bugs,
@@ -128,9 +124,7 @@ test('the report page escapes what testers wrote', () => {
   expect(report.totals).toEqual({
     bugs: 1,
     reports: 1,
-    turns: 3,
-    costUsd: 0.1,
-    wallMs: 5000,
+    durationMs: 5000,
     bySeverity: { critical: 0, major: 1, minor: 0, cosmetic: 0 },
     bySource: { persona: 1, detected: 0 },
   })
@@ -140,17 +134,6 @@ test('the report page escapes what testers wrote', () => {
   expect(page).toContain('10 Dec 2026, 21:04 UTC')
   expect(page).toContain('&lt;script&gt;')
   expect(page).not.toContain('<script>')
-})
-
-test('every persona has a brief, and the prompt carries it with the rules', () => {
-  expect(findPersona('phone')?.viewport).toEqual({ width: 390, height: 844 })
-  expect(findPersona('nobody')).toBeUndefined()
-  for (const persona of Object.values(PERSONAS)) {
-    const prompt = personaPrompt(persona, 'http://x/', 30)
-    expect(prompt).toContain(persona.brief)
-    expect(prompt).toContain('report_bug')
-    expect(prompt).toContain('about 30 tool calls')
-  }
 })
 
 test('identifiers and timestamps an app makes anew are masked; other changes are not', () => {

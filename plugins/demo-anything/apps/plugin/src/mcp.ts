@@ -16,7 +16,12 @@ import { TOOLS, word } from './tools.ts'
 
 const LAUNCH = join(dirname(fileURLToPath(import.meta.url)), 'launch.js')
 const VERSION = '0.1.0'
-const project = process.env['CLAUDE_PROJECT_DIR'] || process.cwd()
+/**
+ * The project the agent works in, when the client says (Claude Code does). Agent Plugins starts
+ * the server in the plugin's own folder, so without it a relative path would land there: then
+ * paths must be absolute.
+ */
+const project = process.env['CLAUDE_PROJECT_DIR'] || undefined
 
 type Id = string | number | null
 interface Message {
@@ -29,10 +34,12 @@ const send = (message: object): void => {
   process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
 }
 
-/** A path from the agent, relative to the project. */
+/** A path from the agent: absolute, or relative to the project when the client names one. */
 const pathOf = (value: unknown): string => {
   const text = word(value)
-  return isAbsolute(text) ? text : resolve(project, text)
+  if (isAbsolute(text)) return text
+  if (project === undefined) throw new Error(`give an absolute path, not ${text}`)
+  return resolve(project, text)
 }
 
 /** The end of what a command said, enough to see why it failed without the whole log. */
@@ -58,7 +65,7 @@ const stopAll = (): void => {
 const runCli = (args: readonly string[]): Promise<{ code: number; out: string; err: string }> =>
   new Promise((done) => {
     const child = spawn(process.execPath, [LAUNCH, ...args], {
-      cwd: project,
+      cwd: project ?? process.cwd(),
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
     })
@@ -83,7 +90,13 @@ const writeEdit = (take: string, edit: unknown): string => {
 }
 
 const call = async (tool: Tool, input: Record<string, unknown>) => {
-  const args = tool.args(input, { path: pathOf, writeEdit })
+  let args: string[]
+  try {
+    args = tool.args(input, { path: pathOf, writeEdit })
+  } catch (error) {
+    // A bad argument is the agent's to fix: a tool error it reads, not a protocol error.
+    return { content: [{ type: 'text', text: (error as Error).message }], isError: true }
+  }
   const { code, out, err } = await runCli(args)
   const said = err.trim() ? `\n\nstderr (end):\n${tail(err)}` : ''
   const text = `${out.trim() || `exit ${code}`}${said}`

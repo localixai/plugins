@@ -7,198 +7,262 @@
     <style>
       :root {
         color-scheme: dark;
-        --bg: #0e0f11;
-        --panel: #15171a;
-        --line: #23262b;
-        --text: #e8e9eb;
-        --dim: #8b9098;
-        --accent: #7aa2ff;
-      }
-      @media (prefers-color-scheme: light) {
-        :root {
-          color-scheme: light;
-          --bg: #f6f6f7;
-          --panel: #fff;
-          --line: #e3e4e7;
-          --text: #16171a;
-          --dim: #6b7078;
-          --accent: #3563e9;
-        }
+        --page: #0b0b0b;
+        --side: #111110;
+        --raised: #1a1a19;
+        --hover: #161615;
+        --line: #222221;
+        --line-strong: #2e2e2c;
+        --text: #f4f4f2;
+        --text-2: #b0b0ad;
+        --text-3: #8b8b87;
+        --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Inter, sans-serif;
       }
       * {
         box-sizing: border-box;
       }
+      html,
+      body {
+        height: 100%;
+      }
       body {
         margin: 0;
-        height: 100vh;
         display: grid;
-        grid-template-columns: 300px 1fr;
-        background: var(--bg);
+        grid-template-columns: 300px minmax(0, 1fr);
+        background: var(--page);
         color: var(--text);
-        font:
-          15px/1.5 -apple-system,
-          BlinkMacSystemFont,
-          'Inter',
-          'Segoe UI',
-          sans-serif;
+        font: 14px/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
       }
-      aside {
-        border-right: 1px solid var(--line);
-        background: var(--panel);
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
+      ::selection {
+        background: #3a3a37;
       }
-      header {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        padding: 16px;
-        border-bottom: 1px solid var(--line);
-      }
-      header h1 {
-        font-size: 15px;
-        margin: 0;
-        flex: 1;
-        letter-spacing: -0.01em;
-      }
-      button {
-        font: inherit;
-        color: var(--text);
-        background: transparent;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 6px 12px;
-        cursor: pointer;
-        transition:
-          background 0.15s,
-          border-color 0.15s;
-      }
-      button:hover {
-        background: rgba(127, 127, 127, 0.12);
-        border-color: rgba(127, 127, 127, 0.4);
-      }
-      button.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #0b0d12;
-        font-weight: 600;
-      }
-      button.primary:hover {
-        filter: brightness(1.08);
-      }
-      .search {
-        margin: 12px 16px 4px;
-      }
+      button,
       input,
       textarea {
         font: inherit;
-        color: var(--text);
-        background: var(--bg);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 8px 10px;
-        width: 100%;
-        outline: none;
-        transition:
-          border-color 0.15s,
-          box-shadow 0.15s;
+        color: inherit;
       }
-      input:focus,
-      textarea:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(122, 162, 255, 0.18);
+      button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-2);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background-color 150ms ease-out,
+          color 150ms ease-out;
+      }
+      button:hover {
+        background: var(--raised);
+        color: var(--text);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      li:focus-visible {
+        outline: 2px solid var(--text-2);
+        outline-offset: 2px;
+      }
+      button svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+      }
+      button.primary {
+        background: var(--text);
+        border-color: var(--text);
+        color: var(--page);
+      }
+      button.primary:hover {
+        background: #ffffff;
+        color: var(--page);
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--side);
+        border-right: 1px solid var(--line);
+      }
+      aside header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 16px 16px 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .count {
+        margin-left: 8px;
+        color: var(--text-3);
+        font-weight: 500;
+      }
+      .search {
+        position: relative;
+        margin: 0 16px 12px;
+      }
+      .search svg {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        transform: translateY(-50%);
+        color: var(--text-3);
+        pointer-events: none;
+      }
+      .search input {
+        width: 100%;
+        height: 34px;
+        padding: 0 12px 0 32px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--page);
+        outline: none;
+      }
+      .search input::-webkit-search-cancel-button {
+        appearance: none;
+      }
+      .search input::placeholder {
+        color: var(--text-3);
+      }
+      .search input:focus {
+        border-color: #4a4a47;
       }
       ul {
         list-style: none;
         margin: 0;
-        padding: 8px;
+        padding: 0 8px 16px;
         overflow: auto;
-        flex: 1;
       }
       li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 2px 12px;
         padding: 10px 12px;
         border-radius: 8px;
         cursor: pointer;
-        margin-bottom: 2px;
-        transition: background 0.15s;
       }
       li:hover {
-        background: rgba(127, 127, 127, 0.08);
+        background: var(--hover);
       }
       li[aria-selected='true'] {
-        background: rgba(122, 162, 255, 0.14);
+        background: var(--raised);
       }
       li .t {
-        font-weight: 600;
-        white-space: nowrap;
+        font-weight: 500;
         overflow: hidden;
+        white-space: nowrap;
         text-overflow: ellipsis;
       }
+      li .when {
+        color: var(--text-3);
+        font-size: 12px;
+      }
       li .p {
-        color: var(--dim);
+        grid-column: 1 / -1;
+        color: var(--text-3);
         font-size: 13px;
-        white-space: nowrap;
         overflow: hidden;
+        white-space: nowrap;
         text-overflow: ellipsis;
       }
       li .pin {
-        color: var(--accent);
+        margin-left: 8px;
+        color: var(--text-3);
         font-size: 12px;
-        margin-left: 6px;
+        font-weight: 400;
+      }
+      .nothing {
+        padding: 24px 12px;
+        color: var(--text-3);
+        font-size: 13px;
       }
       main {
-        padding: 28px 40px;
+        min-width: 0;
+        overflow: auto;
+      }
+      .doc {
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        min-width: 0;
-      }
-      main .title {
-        font-size: 26px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        border-color: transparent;
-        background: transparent;
-        padding: 6px 8px;
-      }
-      main textarea {
-        flex: 1;
-        resize: none;
-        background: transparent;
-        border-color: transparent;
-        font-size: 16px;
-        line-height: 1.65;
-        padding: 8px;
+        max-width: 680px;
+        min-height: 100%;
+        margin: 0 auto;
+        padding: 24px 48px 48px;
       }
       .bar {
         display: flex;
-        gap: 8px;
         align-items: center;
-        color: var(--dim);
+        gap: 8px;
+        color: var(--text-3);
         font-size: 13px;
       }
       .bar .grow {
         flex: 1;
       }
+      .doc .title {
+        margin: 28px 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        outline: none;
+        font-size: 28px;
+        line-height: 1.25;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+      }
+      .doc .title::placeholder,
+      .doc textarea::placeholder {
+        color: var(--text-3);
+      }
+      .doc textarea {
+        flex: 1;
+        min-height: 240px;
+        margin: 16px 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        outline: none;
+        resize: none;
+        color: var(--text-2);
+        font-size: 16px;
+        line-height: 1.7;
+      }
       .empty {
-        margin: auto;
-        color: var(--dim);
+        display: grid;
+        place-content: center;
+        gap: 6px;
+        height: 100%;
+        color: var(--text-3);
         text-align: center;
       }
       .toast {
         position: fixed;
         right: 24px;
         bottom: 24px;
-        background: var(--panel);
-        border: 1px solid var(--line);
         padding: 10px 14px;
-        border-radius: 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--raised);
+        color: var(--text);
+        font-size: 13px;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(6px);
         transition:
-          opacity 0.25s,
-          transform 0.25s;
+          opacity 200ms ease-out,
+          transform 200ms ease-out;
       }
       .toast.on {
         opacity: 1;
@@ -209,16 +273,35 @@
   <body>
     <aside>
       <header>
-        <h1>Notes</h1>
-        <button class="primary" id="new">New note</button>
+        <h1>Notes<span class="count" id="count"></span></h1>
+        <button class="primary" id="new">
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3v10M3 8h10" />
+          </svg>
+          New note
+        </button>
       </header>
-      <input
-        class="search"
-        type="search"
-        placeholder="Search notes"
-        aria-label="Search notes"
-        id="q"
-      />
+      <div class="search">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="m10.5 10.5 3 3" />
+        </svg>
+        <input type="search" placeholder="Search notes" aria-label="Search notes" id="q" />
+      </div>
       <ul id="list" role="listbox" aria-label="Notes"></ul>
     </aside>
     <main id="main"></main>
@@ -228,28 +311,51 @@
         {
           id: 1,
           title: 'Trip to Lisbon',
-          body: 'Book the tram 28 tour. Pastéis de Belém before 10.',
+          body: 'Tram 28 early, before the crowds. Pastéis de Belém before 10.\nMiradouro da Senhora do Monte at sunset.\nDinner at the place by the river Ana mentioned.',
           pinned: true,
           at: '2 days ago',
         },
         {
           id: 2,
+          title: 'Release checklist',
+          body: 'Changelog, tag, release notes, then announce. Check the install from a clean machine first.',
+          pinned: false,
+          at: 'Monday',
+        },
+        {
+          id: 3,
           title: 'Reading list',
-          body: 'The Pragmatic Programmer, A Philosophy of Software Design.',
+          body: 'A Philosophy of Software Design. The Design of Everyday Things. Thinking in Systems.',
           pinned: false,
           at: 'last week',
         },
         {
-          id: 3,
-          title: 'Release checklist',
-          body: 'Changelog, tag, notes, announce.',
+          id: 4,
+          title: 'Standup notes',
+          body: 'Search is faster now. Next: export to Markdown, then sync.',
           pinned: false,
           at: 'last week',
         },
+        {
+          id: 5,
+          title: 'Gift ideas',
+          body: 'A good chef’s knife for Sam. Film camera for Mia.',
+          pinned: false,
+          at: 'Nov 28',
+        },
       ]
-      let current = 1,
-        query = ''
+      let current = 1
+      let query = ''
       const $ = (id) => document.getElementById(id)
+      const escape = (text) =>
+        text.replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        )
+      const PIN =
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h4l-.5 4 2.5 2.5H4l2.5-2.5zM8 9v4.5" /></svg>'
+      const TRASH =
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" /></svg>'
       const toast = (text) => {
         const t = $('toast')
         t.textContent = text
@@ -261,23 +367,28 @@
         const shown = notes
           .filter((n) => (n.title + ' ' + n.body).toLowerCase().includes(query.toLowerCase()))
           .sort((a, b) => b.pinned - a.pinned)
-        $('list').innerHTML = shown
-          .map(
-            (n) =>
-              `<li role="option" aria-selected="${n.id === current}" data-id="${n.id}"><div class="t">${n.title || 'Untitled'}${n.pinned ? '<span class="pin">Pinned</span>' : ''}</div><div class="p">${n.body || 'No text yet'}</div></li>`,
-          )
-          .join('')
+        $('count').textContent = notes.length
+        $('list').innerHTML =
+          shown
+            .map(
+              (n) =>
+                `<li role="option" aria-selected="${n.id === current}" data-id="${n.id}"><div class="t">${escape(n.title) || 'Untitled'}${n.pinned ? '<span class="pin">Pinned</span>' : ''}</div><div class="when">${n.at}</div><div class="p">${escape(n.body.split('\n')[0]) || 'No text yet'}</div></li>`,
+            )
+            .join('') ||
+          `<li class="nothing" role="option" aria-disabled="true">No notes match “${escape(query)}”</li>`
       }
       function editor() {
         const n = notes.find((x) => x.id === current)
         if (!n) {
-          $('main').innerHTML = '<div class="empty">No note selected</div>'
+          $('main').innerHTML =
+            '<div class="empty"><strong>No note open</strong><span>Pick one on the left, or start a new one.</span></div>'
           return
         }
-        $('main').innerHTML =
-          `<div class="bar"><span class="grow">Edited ${n.at}</span><button id="pin">${n.pinned ? 'Unpin' : 'Pin'}</button><button id="del">Delete</button></div>
-    <input class="title" aria-label="Title" placeholder="Title" value="${n.title.replace(/"/g, '&quot;')}">
-    <textarea aria-label="Note" placeholder="Start writing…">${n.body}</textarea>`
+        $('main').innerHTML = `<div class="doc">
+          <div class="bar"><span class="grow">Edited ${n.at}</span><button id="pin">${PIN}${n.pinned ? 'Unpin' : 'Pin'}</button><button id="del">${TRASH}Delete</button></div>
+          <input class="title" aria-label="Title" placeholder="Untitled" value="${escape(n.title)}">
+          <textarea aria-label="Note" placeholder="Start writing…">${escape(n.body)}</textarea>
+        </div>`
         $('main').querySelector('.title').oninput = (e) => {
           n.title = e.target.value
           n.at = 'just now'
@@ -303,7 +414,7 @@
         }
       }
       $('list').onclick = (e) => {
-        const li = e.target.closest('li')
+        const li = e.target.closest('li[data-id]')
         if (li) {
           current = +li.dataset.id
           list()

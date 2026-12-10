@@ -1,15 +1,14 @@
 /**
- * The phone pass, the last part of every run on a web app: each flow the personas recorded is
- * walked again at 390×844 with no model, and the detectors look at every screen, so what breaks
- * only on a phone (a page wider than the screen) is found without a persona at that width. A step
- * that cannot be done on the small screen ends that flow's walk; what was found up to there stays.
+ * The phone pass, which a tester asks for with `phone_pass`: each flow of the run is walked again
+ * at 390×844 with no model, and the detectors look at every screen, so what breaks only on a phone
+ * (a page wider than the screen) is found without testing at that width by hand. A step that
+ * cannot be done on the small screen ends that flow's walk; what was found up to there stays.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { Bug, PersonaRun, Target } from '@test-anything/contracts'
 import { parseFlow } from '@test-anything/contracts'
-import { NO_MODEL } from '@test-anything/core'
 
 import type { DetectorOptions } from './driver.ts'
 import { StepError } from './driver.ts'
@@ -18,7 +17,7 @@ import { openSession } from './session.ts'
 import { readJson } from './sys.ts'
 
 const PHONE_PASS = 'phone-pass'
-const PHONE = { width: 390, height: 844 }
+export const PHONE = { width: 390, height: 844 }
 const SIDE_BY_SIDE = 3
 
 /** Walks one flow at the phone's size; what the detectors found, screenshots under `name/`. */
@@ -51,10 +50,7 @@ async function walk(file: string, evidence: string, detectors: DetectorOptions):
   })
 }
 
-/**
- * The phone pass over `flows` (the start page alone when there are none), as one more run of the
- * report with no model, no turns and no cost.
- */
+/** The phone pass over `flows` (the start page alone when there are none), as one more session. */
 export async function phonePass(
   target: Target,
   flows: readonly string[],
@@ -82,10 +78,7 @@ export async function phonePass(
   }
   return {
     persona: PHONE_PASS,
-    model: NO_MODEL,
-    turns: 0,
     durationMs: Date.now() - started,
-    costUsd: 0,
     finished: true,
     summary: `Walked ${flows.length} recorded flows again at ${PHONE.width}×${PHONE.height} with no model.`,
     bugs: bugs.map((bug, at) => ({ ...bug, id: `${PHONE_PASS}-d${at + 1}` })),

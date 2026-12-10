@@ -50,10 +50,7 @@ const reported = (persona: string, title: string, name?: string): Bug => ({
 
 const runOf = (persona: string, bugs: Bug[]): PersonaRun => ({
   persona,
-  model: 'm',
-  turns: 1,
   durationMs: 1,
-  costUsd: 0,
   finished: true,
   summary: '',
   bugs,

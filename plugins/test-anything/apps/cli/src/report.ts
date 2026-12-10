@@ -1,7 +1,6 @@
 /**
- * Writes a run's report: `report.json` (the model, every persona's run) and `report.html`, one
- * offline file with each bug's screenshot and clip embedded. `rerender` builds the page again from
- * `report.json`, for `test-anything report`.
+ * Writes a run's report: `report.json` (the model, every session) and `report.html`, one offline
+ * file with each bug's screenshot and clip embedded.
  */
 import { existsSync } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -10,7 +9,7 @@ import type { PersonaRun } from '@test-anything/contracts'
 import type { ReportHead } from '@test-anything/core'
 import type { MergeBars } from '@test-anything/core'
 import { buildReport, renderHtml } from '@test-anything/core'
-import { readBase64, readJson, writeText } from './sys.ts'
+import { readBase64, writeText } from './sys.ts'
 
 const TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -41,9 +40,6 @@ async function assets(out: string, runs: readonly PersonaRun[]): Promise<Map<str
 const prefix = (persona: string, file: string | undefined): string | undefined =>
   file === undefined ? undefined : `${persona}/${file}`
 
-const strip = (persona: string, file: string | undefined): string | undefined =>
-  file?.startsWith(`${persona}/`) ? file.slice(persona.length + 1) : file
-
 /** Bug files are named per persona; the page keys them by persona so two `bug-1.png` stay apart. */
 function scoped(runs: readonly PersonaRun[]): PersonaRun[] {
   return runs.map((run) => ({
@@ -71,28 +67,4 @@ export async function writeReport(
   const page = join(out, 'report.html')
   await writeText(page, renderHtml(report, await assets(out, runs)))
   return page
-}
-
-/** The page again from a run folder's `report.json`. */
-export async function rerender(out: string, bars?: MergeBars): Promise<string> {
-  const saved = await readJson<ReportHead & { runs: PersonaRun[] }>(join(out, 'report.json'))
-  const unscoped = saved.runs.map((run) => ({
-    ...run,
-    bugs: run.bugs.map((bug) => {
-      const screenshot = strip(run.persona, bug.evidence.screenshot)
-      const clip = strip(run.persona, bug.evidence.clip)
-      const { screenshot: _s, clip: _c, ...rest } = bug.evidence
-      return {
-        ...bug,
-        evidence: { ...rest, ...(screenshot ? { screenshot } : {}), ...(clip ? { clip } : {}) },
-      }
-    }),
-  }))
-  const { target, startedAt, replay } = saved
-  return writeReport(
-    out,
-    { target, startedAt, ...(replay === undefined ? {} : { replay }) },
-    unscoped,
-    bars,
-  )
 }

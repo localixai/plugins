@@ -35,16 +35,22 @@ test('with no target, open names the app and the session records it', async () =
   await client.connect(
     new StdioClientTransport({
       command: 'bun',
-      args: [MAIN, 'mcp', '--out', dir],
+      args: [MAIN],
       stderr: 'ignore',
     }),
   )
   const early = (await client.callTool({ name: 'snapshot', arguments: {} })) as Answer
   expect(early.isError).toBe(true)
-  expect(said(early)).toContain('call open first')
-  const wrong = (await client.callTool({ name: 'open', arguments: { url: 'shop' } })) as Answer
-  expect(said(wrong)).toContain('not a target')
-  const opened = (await client.callTool({ name: 'open', arguments: { url: shop.url } })) as Answer
+  expect(said(early)).toContain('call open with the app')
+  const wrong = (await client.callTool({
+    name: 'open',
+    arguments: { url: 'shop', out: dir },
+  })) as Answer
+  expect(said(wrong)).toContain('not an app to test')
+  const opened = (await client.callTool({
+    name: 'open',
+    arguments: { url: shop.url, as: 'agent', out: dir },
+  })) as Answer
   expect(said(opened)).toContain('Buggy Shop')
   const { tools } = await client.listTools()
   const names = tools.map((one) => one.name)
@@ -63,6 +69,8 @@ test('with no target, open names the app and the session records it', async () =
   expect(said(found)).toContain('Reported: none')
   await client.callTool({ name: 'finish', arguments: { summary: 'looked' } })
   await client.close()
-  const flow = JSON.parse(readFileSync(join(dir, 'flow.json'), 'utf8')) as { steps: unknown[] }
+  const flow = JSON.parse(readFileSync(join(dir, 'agent', 'flow.json'), 'utf8')) as {
+    steps: unknown[]
+  }
   expect(flow.steps).toHaveLength(1)
 }, 60_000)

@@ -1,6 +1,6 @@
 /**
- * The report's model: every persona's run, and the findings merged across personas, since two
- * testers often find the same defect and a reader wants it once, with who found it. Detected
+ * The report's model: every session of a run, and the findings merged across them, since two
+ * sessions often find the same defect and a reader wants it once, with who found it. Detected
  * findings merge by kind and subject; reported ones by the page and element they point at, and by
  * their words only when one of them points at nothing; a report of what a detector found joins it.
  */
@@ -11,9 +11,6 @@ import { maskVolatile } from './checkpoint.ts'
 import { describe } from './locator.ts'
 import { repeatsDetection } from './repeat.ts'
 import { words } from './words.ts'
-
-/** The model of a run that used none, such as the phone pass. */
-export const NO_MODEL = 'none'
 
 export interface MergedBug {
   /** The persona's report when there is one, as it has the steps; else the detector's finding. */
@@ -28,8 +25,8 @@ export interface ReportHead {
   readonly target: string
   /** An ISO time. */
   readonly startedAt: string
-  /** The command that replays the run's flows with no model. */
-  readonly replay?: string
+  /** The folder of the run's recorded flows, which the `replay` tool walks with no model. */
+  readonly tests?: string
 }
 
 export interface Report extends ReportHead {
@@ -40,9 +37,8 @@ export interface Report extends ReportHead {
     readonly reports: number
     readonly bySeverity: Readonly<Record<Severity, number>>
     readonly bySource: Readonly<Record<Source, number>>
-    readonly turns: number
-    readonly costUsd: number
-    readonly wallMs: number
+    /** The sessions' time added up: a tester works through them one after another. */
+    readonly durationMs: number
   }
 }
 
@@ -145,16 +141,7 @@ function countBy<K extends string>(
   return counts
 }
 
-/** Personas run side by side, so the longest counts; the passes with no model come after them. */
-function wall(runs: readonly PersonaRun[]): number {
-  const longest = runs
-    .filter((run) => run.model !== NO_MODEL)
-    .reduce((max, run) => Math.max(max, run.durationMs), 0)
-  const after = runs.filter((run) => run.model === NO_MODEL)
-  return after.reduce((sum, run) => sum + run.durationMs, longest)
-}
-
-/** The report for runs that started together; `wallMs` as `wall` counts it. */
+/** The report of a run's sessions. */
 export function buildReport(
   head: ReportHead,
   runs: readonly PersonaRun[],
@@ -170,9 +157,7 @@ export function buildReport(
       reports: runs.reduce((sum, run) => sum + run.bugs.length, 0),
       bySeverity: countBy(SEVERITIES, (item) => item.bug.severity, bugs),
       bySource: countBy(SOURCES, (item) => SOURCE_OF[item.bug.kind], bugs),
-      turns: runs.reduce((sum, run) => sum + run.turns, 0),
-      costUsd: runs.reduce((sum, run) => sum + run.costUsd, 0),
-      wallMs: wall(runs),
+      durationMs: runs.reduce((sum, run) => sum + run.durationMs, 0),
     },
   }
 }

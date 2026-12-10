@@ -22,10 +22,11 @@ The first release, as a plugin of the Localix Lab marketplace.
   included; when neither is free the film keeps a band below the picture.
 - **An edit the agent can change.** `edit` prints the automatic edit with every value spelled out
   (camera taste, the shot list, cuts, caption reading time and places, the captions' words and
-  times, title, output sizes); `render --edit` cuts the take again with any part replaced, without
-  filming again. `frames` takes stills at chosen seconds to look at up close.
-- **Tools for the agent.** An MCP server with one tool per command (`inspect`, `check`, `record`,
-  `edit`, `render`, `frames`, `plan`), and the same commands through
-  `node ${CLAUDE_PLUGIN_ROOT}/dist/launch.js`. Installs from the marketplace with nothing to build:
-  the first start fetches Playwright 1.65.2 and a headless Chromium into the plugin's data folder.
-  Needs ffmpeg and Node 20.6 or newer.
+  times, title, output sizes); `render` cuts the take again with any part replaced, without filming
+  again. `frames` takes stills at chosen seconds to look at up close.
+- **Tools for the agent.** An MCP server with `inspect`, `check`, `record`, `edit`, `render` and
+  `frames`, which the agent composes in any order, and the `demo` skill. An Agent Plugins 1.1
+  plugin (`plugin.json`, `mcp.json`, `skills/`) and a Claude Code plugin in the `localix-lab`
+  marketplace, with nothing to build: the first start fetches Playwright 1.65.2 (checked against
+  pinned sums) and a headless Chromium into the plugin's data folder. Needs ffmpeg and Node 20.6
+  or newer.

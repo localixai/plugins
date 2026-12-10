@@ -33,12 +33,12 @@
     {
       "name": "test-anything",
       "source": "./plugins/test-anything",
-      "description": "AI testers for any app: personas explore a web or macOS app, report bugs with video, and leave tests that replay with no model."
+      "description": "Your agent tests any app: it explores a web or macOS app, reports bugs with video and evidence, and leaves flows that replay with no model."
     },
     {
       "name": "demo-anything",
       "source": "./plugins/demo-anything",
-      "description": "Your coding agent films a polished demo of your app: a scenario played with a human feel, recorded crisp, cut automatically into an MP4, a README GIF and a poster."
+      "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster."
     }
   ]
 }

@@ -28,14 +28,14 @@ var TOOLS = {
   },
   check: {
     description: "Plays every step of a scenario (demo.json) at once with no video: each step ok or FAIL with why, and the page as it was when a step failed. Seconds.",
-    schema: object({ scenario: str("path to demo.json") }, ["scenario"]),
+    schema: object({ scenario: str("path to demo.json, absolute") }, ["scenario"]),
     args: (input, h) => ["check", h.path(input["scenario"])]
   },
   record: {
     description: "Films a scenario and cuts it with the automatic edit: demo.mp4, demo.gif, poster.png, sheet.png (12 frames to look at) and the take (frames, timeline.json) in the out folder. Answers with a report: sizes, seconds, stages, caption places. Re-cut the take with `render`, no new filming.",
     schema: object({
-      scenario: str("path to demo.json"),
-      out: str("take folder; demo-out beside the scenario by default")
+      scenario: str("path to demo.json, absolute"),
+      out: str("take folder, absolute; demo-out beside the scenario by default")
     }, ["scenario"]),
     args: (input, h) => [
       "record",
@@ -45,13 +45,13 @@ var TOOLS = {
   },
   edit: {
     description: "The edit a take gets by itself, every value spelled out as JSON: camera taste (maxZoom, minZoom, groupZoom, joinMs, holdMs, moveMs, lookWidth, lookHeight), the shot list (recording ms, crops in viewport px), cuts (keepMs, edgeMs, fastMs, speed), captions (reading time, a place per caption: auto|bottom|top|band, the marks' words and times), title, titleMs and output (aspect, size, fps, zoom, gifWidth, gifMaxBytes). Change any part and pass it to `render`. The take's timeline.json holds every event with its box.",
-    schema: object({ take: str("take folder") }, ["take"]),
+    schema: object({ take: str("take folder, absolute") }, ["take"]),
     args: (input, h) => ["edit", h.path(input["take"])]
   },
   render: {
     description: "Cuts a filmed take again without filming: the automatic edit with any part replaced by `edit` (same shape as the `edit` tool's answer; leave out what you keep). Writes the take's edit.json and the outputs again; answers with the report.",
     schema: object({
-      take: str("take folder"),
+      take: str("take folder, absolute"),
       edit: { type: "object", description: "parts of the edit to replace" }
     }, ["take"]),
     args: (input, h) => {
@@ -63,9 +63,9 @@ var TOOLS = {
   frames: {
     description: "Stills of a film at chosen seconds, full size unless a width is given: read them to judge a moment as the viewer sees it (text legible, nothing covered, the camera on the action).",
     schema: object({
-      film: str("path to demo.mp4"),
+      film: str("path to demo.mp4, absolute"),
       at: { type: "array", items: { type: "number" }, description: "film seconds" },
-      out: str("folder for the stills; stills/ beside the film by default"),
+      out: str("folder for the stills, absolute; stills/ beside the film by default"),
       width: int("scale to this width")
     }, ["film", "at"]),
     args: (input, h) => [
@@ -76,35 +76,24 @@ var TOOLS = {
       ...input["out"] ? ["--out", h.path(input["out"])] : [],
       ...options(input, ["width"])
     ]
-  },
-  plan: {
-    description: "A convenience over the same primitives: writes a scenario for a goal with headless claude, then checks it. Writing the scenario yourself after `inspect` gives you more control.",
-    schema: object({
-      url: str("address to film"),
-      goal: str("what the demo should show"),
-      out: str("demo.json path")
-    }, ["url", "goal"]),
-    args: (input, h) => [
-      "plan",
-      word(input["url"]),
-      "--goal",
-      word(input["goal"]),
-      ...input["out"] ? ["--out", h.path(input["out"])] : []
-    ]
   }
 };
 
 // src/mcp.ts
 var LAUNCH = join(dirname(fileURLToPath(import.meta.url)), "launch.js");
 var VERSION = "0.1.0";
-var project = process.env["CLAUDE_PROJECT_DIR"] || process.cwd();
+var project = process.env["CLAUDE_PROJECT_DIR"] || undefined;
 var send = (message) => {
   process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}
 `);
 };
 var pathOf = (value) => {
   const text = word(value);
-  return isAbsolute(text) ? text : resolve(project, text);
+  if (isAbsolute(text))
+    return text;
+  if (project === undefined)
+    throw new Error(`give an absolute path, not ${text}`);
+  return resolve(project, text);
 };
 var tail = (text, lines = 40) => text.trimEnd().split(`
 `).slice(-lines).join(`
@@ -125,7 +114,7 @@ var stopAll = () => {
 };
 var runCli = (args) => new Promise((done) => {
   const child = spawn(process.execPath, [LAUNCH, ...args], {
-    cwd: project,
+    cwd: project ?? process.cwd(),
     stdio: ["ignore", "pipe", "pipe"],
     detached: process.platform !== "win32"
   });
@@ -148,7 +137,12 @@ var writeEdit = (take, edit) => {
   return path;
 };
 var call = async (tool, input) => {
-  const args = tool.args(input, { path: pathOf, writeEdit });
+  let args;
+  try {
+    args = tool.args(input, { path: pathOf, writeEdit });
+  } catch (error) {
+    return { content: [{ type: "text", text: error.message }], isError: true };
+  }
   const { code, out, err } = await runCli(args);
   const said = err.trim() ? `
 

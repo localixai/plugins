@@ -22,3 +22,8 @@ test("the data folder is the plugin's, else a cache folder", () => {
   })
   expect(runtimeOf({}).data.endsWith(join('.cache', 'demo-anything'))).toBe(true)
 })
+
+test("an Agent Plugins client's PLUGIN_DATA comes first; a placeholder left unexpanded is no folder", () => {
+  expect(runtimeOf({ PLUGIN_DATA: '/a', CLAUDE_PLUGIN_DATA: '/c' }).data).toBe('/a')
+  expect(runtimeOf({ PLUGIN_DATA: '${PLUGIN_DATA}', CLAUDE_PLUGIN_DATA: '/c' }).data).toBe('/c')
+})

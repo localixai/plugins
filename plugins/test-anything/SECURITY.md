@@ -12,16 +12,17 @@ Only the latest release is supported.
 
 ## What test-anything can reach
 
-`test-anything` runs as you, against an app you point it at.
+test-anything's MCP server runs as you, against the app your agent opens.
 
-- **The app under test.** A persona clicks, types and submits forms in it as a person would, so
+- **The app under test.** Your agent clicks, types and submits forms in it as a person would, so
   point it at a build or an account where that is safe, never at production data.
-- **The model.** `run` starts `claude -p` for each persona, with only the test-anything MCP tools
-  allowed (`--tools ""`, `--strict-mcp-config`): a persona cannot run commands or read files. What
-  the page shows (its accessibility tree and screenshots) goes to the model.
+- **The model.** The plugin starts no model. What the page shows (its accessibility tree and
+  screenshots) goes to the agent that calls the tools, and through it to that agent's model.
 - **The network.** The browser reaches what the app loads. The link detector requests each link
   on the app's own origin once; it requests nothing on other origins. No telemetry is sent.
-- **Files.** A run writes its folder (`runs/<time>` or `--out`) and the flows (`--tests`). On
-  first use Playwright downloads Chromium into its own cache folder.
+- **Files.** A run writes its folder (in the plugin's data folder, or `out` when the agent names
+  one). On first start the launcher downloads Playwright's two packages from the npm registry and
+  refuses them unless they match the SHA-256 sums pinned in `scripts/test-anything`; on first use
+  Playwright downloads Chromium into the data folder.
 - **A desktop app.** The macOS driver runs `twin` and `agent-desktop` in a twin you name; with
-  `--fresh` it clones that twin and removes the clone when the session ends.
+  `fresh` it clones that twin and removes the clone when the session ends.
