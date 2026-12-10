@@ -6,6 +6,12 @@ own changelog in its folder: [tokendoctor](plugins/tokendoctor/CHANGELOG.md),
 
 ## Unreleased
 
+- **demo-anything joins the hub** (`plugins/demo-anything`): your coding agent films a demo of your
+  app; the edit is a default the agent can read and replace.
+  `claude plugin install demo-anything@localix-lab`.
+- **test-anything joins the hub** (`plugins/test-anything`): AI testers for any app, with MCP tools an
+  agent composes itself and tests that replay with no model.
+  `claude plugin install test-anything@localix-lab`.
 - **One repository and one marketplace for Localix Lab's Claude Code plugins.** `localixai/tokendoctor`
   is now `localixai/plugins`; awake and localix-loop moved in with their history. Add the marketplace
   with `claude plugin marketplace add localixai/plugins` and install with

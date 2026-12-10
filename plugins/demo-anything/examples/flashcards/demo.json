@@ -1,0 +1,33 @@
+{
+  "url": "http://localhost:5183/",
+  "title": "Localix Flashcards",
+  "setup": [{ "click": { "role": "button", "name": "Close" } }],
+  "steps": [
+    { "chapter": "Make a deck" },
+    { "click": { "role": "button", "name": "New deck", "nth": 0 } },
+    { "type": "Spanish basics", "into": { "label": "Name" } },
+    { "click": { "role": "button", "name": "Studied language" } },
+    { "type": "Span", "into": { "role": "combobox", "name": "Studied language" } },
+    { "click": { "role": "option", "name": "Spanish" } },
+    { "pause": 400 },
+    { "click": { "role": "button", "name": "Create deck" } },
+    { "pause": 700 },
+    { "chapter": "Add cards" },
+    { "type": "hola", "into": { "label": "Word or sentence" } },
+    { "type": "hello", "into": { "label": "Your translation" }, "enter": true },
+    { "type": "gracias", "into": { "label": "Word or sentence" } },
+    { "type": "thank you", "into": { "label": "Your translation" }, "enter": true },
+    { "type": "buenos días", "into": { "label": "Word or sentence" } },
+    { "type": "good morning", "into": { "label": "Your translation" }, "enter": true },
+    { "caption": "Any language into any, stored in your browser" },
+    { "pause": 1200 },
+    { "chapter": "Study" },
+    { "click": { "role": "link", "name": "Study" } },
+    { "pause": 900 },
+    { "click": { "role": "button", "name": "Show answer" } },
+    { "pause": 900 },
+    { "click": { "role": "button", "name": "Good" } },
+    { "caption": "Spaced repetition decides when you see it again" },
+    { "pause": 1500 }
+  ]
+}

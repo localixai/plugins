@@ -1,0 +1,127 @@
+body {
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  margin: 0;
+  color: #1b1d21;
+  background: #f6f6f4;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+}
+header h1 {
+  font-size: 20px;
+  margin: 0;
+  flex: 1;
+}
+nav button[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+main,
+#settings {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+form {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  align-items: end;
+}
+label {
+  display: grid;
+  font-size: 13px;
+  color: #555;
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e3e3e0;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+li.done .title {
+  text-decoration: line-through;
+  color: #888;
+}
+.compact li {
+  padding: 4px 10px;
+  margin: 2px 0;
+}
+.title {
+  flex: 1;
+}
+.due,
+.priority {
+  font-size: 13px;
+  color: #666;
+}
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+[role='dialog'] {
+  position: fixed;
+  inset: 30% 25% auto;
+  background: #fff;
+  border: 1px solid #aaa;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 10px 40px #0003;
+}
+button.icon {
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 4px;
+}
+/* The same page in the dark: colours only, so every size stays. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    color: #e4e6ea;
+    background: #121316;
+  }
+  header {
+    background: #1a1b1f;
+    border-bottom-color: #33353b;
+  }
+  label,
+  .due,
+  .priority {
+    color: #a4a7ae;
+  }
+  li {
+    background: #1a1b1f;
+    border-color: #2e3036;
+  }
+  li.done .title {
+    color: #7c7f86;
+  }
+  [role='dialog'] {
+    background: #1d1e23;
+    border-color: #4a4c54;
+    box-shadow: 0 10px 40px #0009;
+  }
+  button.icon {
+    border-color: #4a4c54;
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "test-anything": {
+      "type": "stdio",
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/test-anything",
+      "args": ["mcp"],
+      "env": { "TEST_ANYTHING_DATA": "${CLAUDE_PLUGIN_DATA}" }
+    }
+  }
+}

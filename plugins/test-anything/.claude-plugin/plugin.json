@@ -1,0 +1,13 @@
+{
+  "name": "test-anything",
+  "displayName": "test-anything",
+  "version": "0.1.0",
+  "description": "AI testers for any app: personas explore a web or macOS app, report bugs with video, and leave tests that replay with no model.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "homepage": "https://plugins.localix.ai/test-anything",
+  "repository": "https://github.com/localixai/plugins",
+  "license": "MIT",
+  "keywords": ["testing", "qa", "playwright", "accessibility", "regression", "mcp", "agents"]
+}

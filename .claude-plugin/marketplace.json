@@ -29,6 +29,16 @@
         "ref": "v0.2.0"
       },
       "description": "Disposable twins of a computer for agents and people: macOS, Linux, Android and iPhone to see, click, type into, run and style in seconds, then throw away."
+    },
+    {
+      "name": "test-anything",
+      "source": "./plugins/test-anything",
+      "description": "AI testers for any app: personas explore a web or macOS app, report bugs with video, and leave tests that replay with no model."
+    },
+    {
+      "name": "demo-anything",
+      "source": "./plugins/demo-anything",
+      "description": "Your coding agent films a polished demo of your app: a scenario played with a human feel, recorded crisp, cut automatically into an MP4, a README GIF and a poster."
     }
   ]
 }

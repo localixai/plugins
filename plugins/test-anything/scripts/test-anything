@@ -1,0 +1,74 @@
+#!/bin/sh
+# test-anything as the plugin ships it: .mcp.json starts the MCP server as `test-anything mcp`, and
+# the `test` skill runs the command by this path (not bin/, which claude.ai refuses). Stdout may be the MCP channel, so all it
+# says itself goes to stderr. It runs the first it finds, as this same process: $TEST_ANYTHING_BIN,
+# another `test-anything` on PATH (an install of the npm package), else the bundle this plugin
+# ships (dist/main.js). The bundle needs Playwright beside it, so the first start fetches Playwright
+# at the pinned version (about 10 MB, once) into the plugin's data folder ($TEST_ANYTHING_DATA,
+# which .mcp.json sets from Claude Code's ${CLAUDE_PLUGIN_DATA}; else ~/.cache/test-anything) and
+# runs the bundle from there, where Node's import finds it (ESM ignores NODE_PATH). Chromium (about
+# 300 MB) comes on the first `open`, into the same folder.
+set -eu
+
+if [ -n "${TEST_ANYTHING_BIN:-}" ]; then
+  exec "$TEST_ANYTHING_BIN" "$@"
+fi
+# A link to this file on PATH is this file: only another command of that name is taken.
+other=$(command -v test-anything 2>/dev/null || true)
+if [ -n "$other" ] && [ ! "$other" -ef "$0" ]; then
+  exec "$other" "$@"
+fi
+
+say() { echo "test-anything: $*" >&2; }
+
+# Equal to apps/cli/package.json's; scripts/check holds the two together.
+PLAYWRIGHT=1.65.2
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+data=${TEST_ANYTHING_DATA:-}
+# A variable Claude Code did not fill in arrives as its own text.
+case "$data" in '' | *'${'*) data=${CLAUDE_PLUGIN_DATA:-} ;; esac
+case "$data" in '' | *'${'*) data="$HOME/.cache/test-anything" ;; esac
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  say "needs Node 20 or later with npm on PATH (https://nodejs.org)."
+  exit 1
+fi
+major=$(node -p 'process.versions.node.split(".")[0]')
+if [ "$major" -lt 20 ]; then
+  say "needs Node 20 or later; this is Node $(node -v)."
+  exit 1
+fi
+
+runtime="$data/runtime-playwright-$PLAYWRIGHT"
+if [ ! -f "$runtime/node_modules/playwright/package.json" ]; then
+  say "first start: fetching Playwright $PLAYWRIGHT into $runtime (once, about 10 MB)..."
+  mkdir -p "$data"
+  # Built aside and moved in whole, so a start that runs beside this one never sees half of it.
+  partial="$data/.runtime.$$"
+  rm -rf "$partial"
+  mkdir -p "$partial"
+  printf '{ "private": true }\n' >"$partial/package.json"
+  if ! npm install --prefix "$partial" --no-audit --no-fund --loglevel=error \
+    "playwright@$PLAYWRIGHT" >&2; then
+    rm -rf "$partial"
+    say "could not fetch Playwright with npm; check the network and start again."
+    exit 1
+  fi
+  if ! mv "$partial" "$runtime" 2>/dev/null; then
+    rm -rf "$partial"
+  fi
+  say "Playwright is ready."
+fi
+
+# One copy of the bundle per build, beside node_modules; .mjs so Node reads it as a module.
+sum=$(cksum <"$root/dist/main.js" | cut -d ' ' -f 1)
+main="$runtime/main-$sum.mjs"
+if [ ! -f "$main" ]; then
+  cp "$root/dist/main.js" "$main.$$"
+  mv -f "$main.$$" "$main"
+fi
+
+PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$data/browsers}
+export PLAYWRIGHT_BROWSERS_PATH
+exec node "$main" "$@"

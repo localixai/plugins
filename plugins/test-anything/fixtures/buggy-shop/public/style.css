@@ -1,0 +1,102 @@
+/** Buggy Shop's look: plain, readable, one column on a phone. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #1b1b1f;
+  background: #fafafa;
+}
+header,
+main,
+footer {
+  padding: 16px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+nav a {
+  margin-right: 16px;
+}
+.promo {
+  width: 640px;
+  padding: 12px;
+  background: #ffe9a8;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+article {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px;
+}
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: #fff;
+  cursor: pointer;
+}
+input {
+  font: inherit;
+  padding: 6px 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+td,
+th {
+  border-bottom: 1px solid #ddd;
+  padding: 6px;
+  text-align: left;
+}
+.field {
+  display: block;
+  margin: 8px 0;
+}
+.error {
+  color: #b00020;
+}
+/* The same page in the dark: colours only, so every size (and the promo's width) stays. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    color: #e6e6ea;
+    background: #121215;
+  }
+  a {
+    color: #8ab4ff;
+  }
+  .promo {
+    color: #ffe9a8;
+    background: #3d3212;
+  }
+  article {
+    background: #1b1b20;
+    border-color: #33333b;
+  }
+  button {
+    color: inherit;
+    background: #24242b;
+    border-color: #6a6a74;
+  }
+  td,
+  th {
+    border-bottom-color: #33333b;
+  }
+  .error {
+    color: #ff7a8a;
+  }
+}
