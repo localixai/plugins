@@ -217,6 +217,43 @@ const movingAt = (timeline: Timeline, t: number): Box[] => {
 const apart = (a: Box, b: Box): boolean =>
   a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
 
+/**
+ * Found by the property on 2026-12-10: two scrolls overlap, and the second one moves the page.
+ * Placement once guarded only the first, so a caption sat over where the page slid to.
+ */
+const OVERLAPPING_SCROLLS: { timeline: Timeline; sprites: CaptionSprite[] } = {
+  timeline: {
+    duration: 34_000,
+    width: 1280,
+    height: 720,
+    scale: 2,
+    events: [
+      { on: 'scroll', at: 500, end: 900, dy: 0 },
+      { on: 'scroll', at: 501, end: 901, dy: 556 },
+    ],
+    marks: [],
+    glances: [
+      { at: 0, layout: { groups: [{ x: 0, y: 0, width: 20, height: 12 }], atoms: [] } },
+      {
+        at: 901,
+        box: { x: 0, y: 0, width: 20, height: 12 },
+        layout: {
+          groups: [{ x: 0, y: 0, width: 166, height: 82 }],
+          atoms: [
+            { x: 0, y: 64, width: 166, height: 18 },
+            { x: 0, y: 22, width: 20, height: 18 },
+            { x: 0, y: 44, width: 20, height: 18 },
+          ],
+        },
+      },
+    ],
+  },
+  sprites: [
+    { at: 0, end: 1000, width: 1498, height: 112, inset: 37 },
+    { at: 0, end: 1000, width: 300, height: 112, inset: 37 },
+  ],
+}
+
 test('a caption covers nothing near the target while it is up, or sits in a band below the picture', () => {
   const seen = { bottom: 0, top: 0, band: 0 }
   fc.assert(
@@ -248,7 +285,7 @@ test('a caption covers nothing near the target while it is up, or sits in a band
         }
       })
     }),
-    { numRuns: 300 },
+    { numRuns: 300, examples: [[OVERLAPPING_SCROLLS]] },
   )
   // Not vacuous: every outcome happens on these pages.
   expect(seen.bottom).toBeGreaterThan(0)

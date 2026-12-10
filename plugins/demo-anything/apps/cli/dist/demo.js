@@ -1063,18 +1063,19 @@ var swept = (box, dy) => ({
 var guardedAt = (timeline, t) => {
   const glances = timeline.glances ?? [];
   const now = glanceAt(glances, t);
-  const still = now ? guarded(now) : [];
-  const scroll = timeline.events.find((event) => ("dy" in event) && event.at <= t && t <= event.end);
-  if (!scroll || !("dy" in scroll) || scroll.dy === undefined)
-    return still;
-  const dy = scroll.dy;
-  const before = glances.findLast((glance) => glance.at <= scroll.at);
-  const after = glances.find((glance) => glance.at >= scroll.end);
-  return [
-    ...still,
-    ...before ? guarded(before).map((box) => swept(box, dy)) : [],
-    ...after ? guarded(after).map((box) => swept(box, -dy)) : []
-  ];
+  const boxes = now ? [...guarded(now)] : [];
+  for (const scroll of timeline.events) {
+    if (!("dy" in scroll) || scroll.dy === undefined || t < scroll.at || t > scroll.end)
+      continue;
+    const dy = scroll.dy;
+    const before = glances.findLast((glance) => glance.at <= scroll.at);
+    const after = glances.find((glance) => glance.at >= scroll.end);
+    if (before)
+      boxes.push(...guarded(before).map((box) => swept(box, dy)));
+    if (after)
+      boxes.push(...guarded(after).map((box) => swept(box, -dy)));
+  }
+  return boxes;
 };
 var freePlace = (request, caption) => {
   const covered = samplesOf(caption, request.spans, request.timeline.duration).flatMap((t) => guardedAt(request.timeline, t).map((box) => inFilm(box, t, request)));

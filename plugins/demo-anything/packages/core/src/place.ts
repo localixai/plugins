@@ -151,22 +151,22 @@ const swept = (box: Box, dy: number): Box => ({
 /**
  * What must stay clear at recording ms `t`. Glances see the page at rest; while a scroll runs, the
  * page between them slides, so the boxes seen before it are guarded over their whole way up and
- * the ones seen after it over their whole way in.
+ * the ones seen after it over their whole way in. Every scroll running at `t` counts: two can
+ * overlap, and the one that moves the page is not always the first.
  */
 const guardedAt = (timeline: Timeline, t: number): readonly Box[] => {
   const glances = timeline.glances ?? []
   const now = glanceAt(glances, t)
-  const still = now ? guarded(now) : []
-  const scroll = timeline.events.find((event) => 'dy' in event && event.at <= t && t <= event.end)
-  if (!scroll || !('dy' in scroll) || scroll.dy === undefined) return still
-  const dy = scroll.dy
-  const before = glances.findLast((glance) => glance.at <= scroll.at)
-  const after = glances.find((glance) => glance.at >= scroll.end)
-  return [
-    ...still,
-    ...(before ? guarded(before).map((box) => swept(box, dy)) : []),
-    ...(after ? guarded(after).map((box) => swept(box, -dy)) : []),
-  ]
+  const boxes: Box[] = now ? [...guarded(now)] : []
+  for (const scroll of timeline.events) {
+    if (!('dy' in scroll) || scroll.dy === undefined || t < scroll.at || t > scroll.end) continue
+    const dy = scroll.dy
+    const before = glances.findLast((glance) => glance.at <= scroll.at)
+    const after = glances.find((glance) => glance.at >= scroll.end)
+    if (before) boxes.push(...guarded(before).map((box) => swept(box, dy)))
+    if (after) boxes.push(...guarded(after).map((box) => swept(box, -dy)))
+  }
+  return boxes
 }
 
 /** The first place, bottom then top, where the pill covers no guarded box at any sample. */
