@@ -30,6 +30,10 @@
         "@demo/core": "workspace:*",
       },
     },
+    "apps/plugin": {
+      "name": "@demo/plugin",
+      "version": "0.1.0",
+    },
     "packages/contracts": {
       "name": "@demo/contracts",
       "version": "0.0.0",
@@ -46,6 +50,8 @@
     "@demo/contracts": ["@demo/contracts@workspace:packages/contracts"],
 
     "@demo/core": ["@demo/core@workspace:packages/core"],
+
+    "@demo/plugin": ["@demo/plugin@workspace:apps/plugin"],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
 
