@@ -48,6 +48,11 @@ export interface GraphInput {
   /** A ripple's frames (`%03d` in the path) and the size of one, centred on the click. */
   readonly ripple: { readonly pattern: string; readonly size: number }
   readonly overlays: readonly Overlay[]
+  /**
+   * The stage laid over the film when the recording does not fill it: a picture of the film's
+   * size with a hole where the recording sits (`drawStage`). Absent, the margin is plain dark.
+   */
+  readonly stage?: string
 }
 
 export interface Graph {
@@ -177,8 +182,17 @@ export const buildGraph = (input: GraphInput): Graph => {
       `:shortest=1:format=yuv444[pointed]`,
     `[pointed]${cameraFilter(input)}[shot]`,
     `[shot]setpts='(${filmTimeExpr(input.spans)})/TB',fps=${fps},` +
-      `pad=${frame.width}:${frame.height}:${frame.content.x}:${frame.content.y}:color=0x0a0a0b[f0]`,
+      `pad=${frame.width}:${frame.height}:${frame.content.x}:${frame.content.y}:color=0x0a0a0b` +
+      (input.stage ? '[padded]' : '[f0]'),
   )
+  if (input.stage) {
+    const k = inputs.length
+    inputs.push(['-loop', '1', '-framerate', String(fps), '-i', input.stage])
+    chain.push(
+      `[${k}:v]format=rgba,${SPRITE}[stage]`,
+      `[padded][stage]overlay=x=0:y=0:shortest=1:format=yuv444[f0]`,
+    )
+  }
   const overlays = overlayInputs(input, inputs.length)
   const last = input.overlays.length
   return {

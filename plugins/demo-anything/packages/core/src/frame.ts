@@ -54,8 +54,15 @@ export const frameOf = (timeline: Timeline, output: Output): Frame => {
  * would cover the content anywhere over it: the recording shrinks to fit above the band.
  */
 export const withBand = (frame: Frame, band: number): Frame => {
-  const room = frame.height - band
-  const fit = Math.min(frame.width / frame.content.width, room / frame.content.height, 1)
+  // The same margin on the top and the sides as the band leaves below, at most: the picture is
+  // then a window on its stage, never cut by the film's edge.
+  const margin = Math.round(Math.min(band * 0.5, Math.min(frame.width, frame.height) * 0.04))
+  const room = frame.height - band - margin
+  const fit = Math.min(
+    (frame.width - 2 * margin) / frame.content.width,
+    room / frame.content.height,
+    1,
+  )
   const width = even(frame.content.width * fit)
   const height = even(frame.content.height * fit)
   return {
@@ -64,7 +71,7 @@ export const withBand = (frame: Frame, band: number): Frame => {
       width,
       height,
       x: Math.round((frame.width - width) / 2),
-      y: Math.max(0, Math.round((room - height) / 2)),
+      y: margin + Math.max(0, Math.round((room - height) / 2)),
     },
   }
 }

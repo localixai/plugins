@@ -19,7 +19,9 @@ The first release, as a plugin of the Localix Lab marketplace.
   still while things happen; `"zoom": false` keeps a step wide.
 - **Captions that cover nothing.** A caption stays for its reading time (`"hold": true` keeps it
   until the next), at the bottom or the top wherever it covers nothing near the action, scrolls
-  included; when neither is free the film keeps a band below the picture.
+  included; when neither is free the film keeps a band below the picture, and the picture sits
+  above it on a stage: a window with rounded corners, a hairline edge and a soft shadow, never a
+  black margin.
 - **An edit the agent can change.** `edit` prints the automatic edit with every value spelled out
   (camera taste, the shot list, cuts, caption reading time and places, the captions' words and
   times, title, output sizes); `render` cuts the take again with any part replaced, without filming

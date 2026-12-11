@@ -1,22 +1,69 @@
 {
   "url": "../../fixtures/notes/index.html",
   "title": "Notes, in twenty seconds",
+  "viewport": {
+    "width": 1024,
+    "height": 640
+  },
+  "output": {
+    "gifWidth": 1024
+  },
   "steps": [
-    { "chapter": "Write a note" },
-    { "click": { "role": "button", "name": "New note" } },
-    { "type": "Groceries for Sunday", "into": { "label": "Title" }, "zoom": false },
-    { "caption": "Every note saves as you type" },
     {
-      "type": "Oat milk, eggs, sourdough, coffee beans and a lemon.",
-      "into": { "label": "Note" },
+      "chapter": "Write a note"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "New note"
+      }
+    },
+    {
+      "type": "Groceries for Sunday",
+      "into": {
+        "label": "Title"
+      },
       "zoom": false
     },
-    { "click": { "role": "button", "name": "Pin" } },
-    { "pause": 600 },
-    { "chapter": "Find it again" },
-    { "type": "lisbon", "into": { "placeholder": "Search notes" } },
-    { "click": { "role": "option", "name": "Trip to Lisbon" } },
-    { "caption": "Search reads titles and text" },
-    { "pause": 1200 }
+    {
+      "caption": "Every note saves as you type"
+    },
+    {
+      "type": "Oat milk, eggs, sourdough, coffee beans and a lemon.",
+      "into": {
+        "label": "Note"
+      },
+      "zoom": false
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Pin"
+      }
+    },
+    {
+      "pause": 600
+    },
+    {
+      "chapter": "Find it again"
+    },
+    {
+      "type": "lisbon",
+      "into": {
+        "placeholder": "Search notes"
+      }
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Trip to Lisbon"
+      }
+    },
+    {
+      "caption": "Search reads titles and text"
+    },
+    {
+      "pause": 1200
+    }
   ]
 }

@@ -24,7 +24,7 @@ import {
   resolveEdit,
 } from '@demo/core'
 
-import { drawCaption, drawPointer, drawRipple, drawTitle } from './assets.ts'
+import { drawCaption, drawPointer, drawRipple, drawStage, drawTitle } from './assets.ts'
 import { launch } from './browser.ts'
 import type { Report } from './deliver.ts'
 import { deliver } from './deliver.ts'
@@ -109,9 +109,13 @@ const renderWeb = async (dir: string, started: number, edit: Edit): Promise<Repo
       place: 'bottom',
       ...(placed[i] ? { corner: { x: placed[i].x, y: placed[i].y } } : {}),
     }))
+    const framed = frame.content.width < frame.width || frame.content.height < frame.height
+    const stage = join(dir, 'overlays', 'stage.png')
+    if (framed) await drawStage(browser, frame, stage)
     const graph = buildGraph({
       timeline,
       frame,
+      ...(framed ? { stage } : {}),
       camera,
       spans,
       fps: take.output.fps,

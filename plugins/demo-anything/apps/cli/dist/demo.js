@@ -703,8 +703,9 @@ var frameOf = (timeline, output) => {
   };
 };
 var withBand = (frame, band) => {
-  const room = frame.height - band;
-  const fit = Math.min(frame.width / frame.content.width, room / frame.content.height, 1);
+  const margin = Math.round(Math.min(band * 0.5, Math.min(frame.width, frame.height) * 0.04));
+  const room = frame.height - band - margin;
+  const fit = Math.min((frame.width - 2 * margin) / frame.content.width, room / frame.content.height, 1);
   const width = even(frame.content.width * fit);
   const height = even(frame.content.height * fit);
   return {
@@ -713,7 +714,7 @@ var withBand = (frame, band) => {
       width,
       height,
       x: Math.round((frame.width - width) / 2),
-      y: Math.max(0, Math.round((room - height) / 2))
+      y: margin + Math.max(0, Math.round((room - height) / 2))
     }
   };
 };
@@ -788,7 +789,12 @@ var buildGraph = (input) => {
   });
   const px = rampExpr(pointerRamp(timeline, "x"), "t", s);
   const py = rampExpr(pointerRamp(timeline, "y"), "t", s);
-  chain.push(`[1:v]format=rgba,${SPRITE}[ptr]`, `[b${clicks.length}][ptr]overlay=x='${px}-${pointer.tipX}':y='${py}-${pointer.tipY}'` + `:shortest=1:format=yuv444[pointed]`, `[pointed]${cameraFilter(input)}[shot]`, `[shot]setpts='(${filmTimeExpr(input.spans)})/TB',fps=${fps},` + `pad=${frame.width}:${frame.height}:${frame.content.x}:${frame.content.y}:color=0x0a0a0b[f0]`);
+  chain.push(`[1:v]format=rgba,${SPRITE}[ptr]`, `[b${clicks.length}][ptr]overlay=x='${px}-${pointer.tipX}':y='${py}-${pointer.tipY}'` + `:shortest=1:format=yuv444[pointed]`, `[pointed]${cameraFilter(input)}[shot]`, `[shot]setpts='(${filmTimeExpr(input.spans)})/TB',fps=${fps},` + `pad=${frame.width}:${frame.height}:${frame.content.x}:${frame.content.y}:color=0x0a0a0b` + (input.stage ? "[padded]" : "[f0]"));
+  if (input.stage) {
+    const k = inputs.length;
+    inputs.push(["-loop", "1", "-framerate", String(fps), "-i", input.stage]);
+    chain.push(`[${k}:v]format=rgba,${SPRITE}[stage]`, `[padded][stage]overlay=x=0:y=0:shortest=1:format=yuv444[f0]`);
+  }
   const overlays = overlayInputs(input, inputs.length);
   const last = input.overlays.length;
   return {
@@ -1259,6 +1265,26 @@ var drawTitle = (browser, title, film, out) => {
     <div style="font:650 ${unit}px/1.15 Inter;letter-spacing:-.02em;color:#fafafa;text-align:center;max-width:80%">${escapeHtml(title)}</div></div>`;
   return shoot(browser, html, { width: film.width, height: film.height, scale: 1 }, out);
 };
+var drawStage = (browser, frame, out) => {
+  const { width, height, content: c } = frame;
+  const r = Math.round(Math.min(c.width, c.height) * 0.022);
+  const blur = Math.round(Math.min(width, height) * 0.03);
+  const hole = `<rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="${r}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#18191c"/><stop offset="1" stop-color="#0c0c0d"/></radialGradient>
+<mask id="m"><rect width="${width}" height="${height}" fill="#fff"/><g fill="#000">${hole}</g></mask>
+<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${blur}"/></filter>
+</defs>
+<g mask="url(#m)">
+<rect width="${width}" height="${height}" fill="url(#g)"/>
+<g filter="url(#b)" opacity=".7" transform="translate(0 ${Math.round(blur * 0.5)})" fill="#000">${hole}</g>
+</g>
+<g fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5">${hole}</g>
+</svg>`;
+  const html = `<div id="it" style="width:${width}px;height:${height}px;line-height:0">${svg}</div>`;
+  return shoot(browser, html, { width, height, scale: 1 }, out);
+};
 
 // src/browser.ts
 import { createRequire } from "node:module";
@@ -1570,9 +1596,14 @@ var renderWeb = async (dir, started, edit) => {
       place: "bottom",
       ...placed[i] ? { corner: { x: placed[i].x, y: placed[i].y } } : {}
     }));
+    const framed = frame.content.width < frame.width || frame.content.height < frame.height;
+    const stage = join7(dir, "overlays", "stage.png");
+    if (framed)
+      await drawStage(browser, frame, stage);
     const graph = buildGraph({
       timeline,
       frame,
+      ...framed ? { stage } : {},
       camera,
       spans,
       fps: take.output.fps,

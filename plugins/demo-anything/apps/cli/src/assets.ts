@@ -1,7 +1,8 @@
 /**
  * The pictures laid over a film, drawn by Chromium so they look like the web they sit on: the
  * pointer, the ripple a click leaves (one PNG per frame), each caption as a pill set in Inter,
- * and the title card. All with transparency, at the pixel size they are used at.
+ * the title card, and the stage the recording sits on when it does not fill the film. All with
+ * transparency, at the pixel size they are used at.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -152,4 +153,38 @@ export const drawTitle = (
   const html = `<div id="it" style="width:${film.width}px;height:${film.height}px;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 40%,#1b1c20 0%,#0a0a0b 70%)">
     <div style="font:650 ${unit}px/1.15 Inter;letter-spacing:-.02em;color:#fafafa;text-align:center;max-width:80%">${escapeHtml(title)}</div></div>`
   return shoot(browser, html, { width: film.width, height: film.height, scale: 1 }, out)
+}
+
+/**
+ * The stage: the film's ground around a recording smaller than the film, laid over it. A soft
+ * dark gradient with a window-shaped hole: the recording shows through with rounded corners, a
+ * hairline edge and a shadow, so the margin reads as a frame rather than a black void.
+ */
+export const drawStage = (
+  browser: Browser,
+  frame: {
+    width: number
+    height: number
+    content: { width: number; height: number; x: number; y: number }
+  },
+  out: string,
+): Promise<{ width: number; height: number }> => {
+  const { width, height, content: c } = frame
+  const r = Math.round(Math.min(c.width, c.height) * 0.022)
+  const blur = Math.round(Math.min(width, height) * 0.03)
+  const hole = `<rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="${r}"/>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+<defs>
+<radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#18191c"/><stop offset="1" stop-color="#0c0c0d"/></radialGradient>
+<mask id="m"><rect width="${width}" height="${height}" fill="#fff"/><g fill="#000">${hole}</g></mask>
+<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${blur}"/></filter>
+</defs>
+<g mask="url(#m)">
+<rect width="${width}" height="${height}" fill="url(#g)"/>
+<g filter="url(#b)" opacity=".7" transform="translate(0 ${Math.round(blur * 0.5)})" fill="#000">${hole}</g>
+</g>
+<g fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5">${hole}</g>
+</svg>`
+  const html = `<div id="it" style="width:${width}px;height:${height}px;line-height:0">${svg}</div>`
+  return shoot(browser, html, { width, height, scale: 1 }, out)
 }

@@ -217,7 +217,8 @@ camera does.
 
 No. The recorder notes the layout around each target as it plays, and a caption goes at the bottom,
 or else the top, only where it covers none of it for as long as it is up, scrolls included. When
-neither is free, the film keeps a band below the picture and the captions sit there. A caption
+neither is free, the film keeps a band below the picture and the captions sit there; the picture
+then sits on a stage, as a window with rounded corners and a soft shadow. A caption
 stays for its reading time (about 1.2 s plus 60 ms a character, at least 2 s) unless the next one
 starts first; `"ms"` sets its length and `"hold": true` keeps it until the next.
 
