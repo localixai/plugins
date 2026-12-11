@@ -12,6 +12,11 @@
 # --fast) and has its shell entry points parsed. A failing plugin is named at the end.
 set -u
 cd "$(dirname "$0")/.." || exit 1
+# A git hook runs this with GIT_DIR and its kin set, and from a worktree they name the shared
+# repository: a test that runs `git init` or `git config` in a temporary folder would then write
+# into this repository's config. The checks see the tree, never the hook's repository.
+# shellcheck disable=SC2046 # one variable name per word
+unset $(git rev-parse --local-env-vars)
 
 mode=
 names=
