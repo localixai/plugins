@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// A local dashboard of where the tokens went: every session on this machine (or the last --days),
+// by day, project, model, effort, main thread or subagent type, and kind of token. One HTML file,
+// no network; it holds project names and session ids, so it stays on this machine, in
+// <config>/tokendoctor, readable by this user alone.
+// Usage: tokendoctor-dashboard [--days <n>] [--out <file.html in that folder>] [--open] [--json]
+import { spawn } from 'node:child_process'
+import { configDir } from '../lib/collect.mjs'
+import { collect, render, writeDashboard } from '../lib/dashboard.mjs'
+import { daysOption, optionValue } from '../lib/options.mjs'
+
+const args = process.argv.slice(2)
+let days
+try {
+  days = daysOption(args, undefined)
+} catch (e) {
+  console.error(e.message)
+  process.exit(2)
+}
+const data = collect(configDir(), { days })
+
+if (args.includes('--json')) {
+  // Written, not exited: an exit right after a large write to a pipe cuts the output short.
+  process.stdout.write(`${JSON.stringify(data)}\n`)
+} else {
+  let out
+  try {
+    out = writeDashboard(configDir(), optionValue(args, '--out'), render(data))
+  } catch (e) {
+    console.error(e.message)
+    process.exit(2)
+  }
+  const dayList = [...new Set(data.rows.map((r) => r[0]))].sort()
+  console.log(`${out}\n${data.rows.length ? `${dayList[0]} – ${dayList.at(-1)}, ${data.sessions.length} sessions with usage, ${data.runs} subagent runs` : 'No usage found.'}`)
+  if (args.includes('--open')) {
+    const [cmd, ...rest] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
+    spawn(cmd, [...rest, out], { detached: true, stdio: 'ignore' }).unref()
+  }
+}

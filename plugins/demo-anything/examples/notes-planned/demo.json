@@ -1,0 +1,82 @@
+{
+  "url": "../../fixtures/notes/index.html",
+  "title": "Notes: write, pin, search",
+  "steps": [
+    {
+      "chapter": "Write a note"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "New note"
+      }
+    },
+    {
+      "pause": 600
+    },
+    {
+      "type": "Weekend plans",
+      "into": {
+        "label": "Title"
+      }
+    },
+    {
+      "type": "Hike on Saturday, brunch on Sunday.",
+      "into": {
+        "label": "Note"
+      }
+    },
+    {
+      "caption": "The note saves as you type"
+    },
+    {
+      "pause": 900
+    },
+    {
+      "chapter": "Pin it"
+    },
+    {
+      "click": {
+        "role": "button",
+        "name": "Pin"
+      }
+    },
+    {
+      "caption": "Pinned notes stay at the top"
+    },
+    {
+      "pause": 1200
+    },
+    {
+      "chapter": "Find a note"
+    },
+    {
+      "click": {
+        "role": "searchbox",
+        "name": "Search notes"
+      }
+    },
+    {
+      "type": "Lisbon",
+      "into": {
+        "role": "searchbox",
+        "name": "Search notes"
+      }
+    },
+    {
+      "caption": "Search reads titles and text"
+    },
+    {
+      "pause": 1000
+    },
+    {
+      "click": {
+        "role": "option",
+        "name": "Trip to Lisbon"
+      }
+    },
+    {
+      "pause": 1200
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+# Publishes a plugin's GitHub release when its tag is pushed. A tag is `<plugin>-v<version>`, made by
+# scripts/release.mjs on main: here it is checked again (the plugin's manifests say that version, its
+# changelog has a section for it), the plugin's own checks run, and the release takes the changelog's
+# section as its notes, titled "<plugin> <version>". Nothing else makes a release.
+name: release
+
+on:
+  push:
+    tags: ['*-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          # A job that can write releases restores no cache another run could have written.
+          package-manager-cache: false
+      # A tag on a commit from before this workflow (the releases moved here from before the hub) or
+      # one whose release exists already has nothing to publish.
+      - name: Whether there is anything to publish
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ ! -f scripts/release.mjs ]; then echo "::notice::$TAG predates the release workflow"; echo "go=no" >> "$GITHUB_OUTPUT"
+          elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::notice::$TAG has its release already"; echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: The tag, the manifests and the changelog agree
+        if: steps.due.outputs.go == 'yes'
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release.mjs verify "$TAG"
+          echo "plugin=${TAG%-v*}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG##*-v}" >> "$GITHUB_OUTPUT"
+          node scripts/release.mjs notes "$TAG" > "$RUNNER_TEMP/notes.md"
+      - name: The plugin's checks
+        if: steps.due.outputs.go == 'yes'
+        env:
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
+        run: scripts/check "$PLUGIN"
+      - name: The release
+        if: steps.due.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$PLUGIN $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

@@ -1,0 +1,331 @@
+{
+  "date": "2026-12-10",
+  "machine": "MacBook (Apple silicon), Bun 1.4.5, Node 25.6.1 and 20.20.2, Playwright 1.65.2 (Chromium headless shell), ffmpeg 8.1, twin 0.2.0; other work kept the load average at 2 to 19 during the runs",
+  "capture": {
+    "page": "a 1280x800 page of small text with one element moving every frame, device scale 2, 3 s",
+    "psnrAgainst": "a lossless 2x page screenshot, text region only (2560x560)",
+    "methods": [
+      {
+        "method": "Playwright recordVideo at 2560x1600",
+        "fps": 25,
+        "psnrDb": 8.5
+      },
+      {
+        "method": "CDP screencast, emulated device scale 2",
+        "fps": 60.3,
+        "frame": "1280x800",
+        "psnrDb": 25.3
+      },
+      {
+        "method": "CDP screencast, --force-device-scale-factor=2 (chosen)",
+        "fps": 58.5,
+        "frame": "2560x1600",
+        "psnrDb": 49.6
+      },
+      {
+        "method": "page.screenshot per frame, JPEG",
+        "fps": 20.3,
+        "frame": "2560x1600"
+      },
+      {
+        "method": "page.screenshot per frame, PNG",
+        "fps": 10.3,
+        "frame": "2560x1600"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "notes fixture (restyled 2026-12-10), scenario by hand, typing filmed wide",
+      "checkS": 3.4,
+      "recordS": 20.6,
+      "renderS": 12.9,
+      "filmS": 22.87,
+      "size": "1920x1080",
+      "fps": 60,
+      "mp4MB": 1.44,
+      "gifMB": 4.46,
+      "gif": "960 px, 24 fps",
+      "blackFrames": 0,
+      "renderBeforeS": 27.5,
+      "renderPerFilm": 0.56,
+      "stagesMs": {
+        "overlays": 791,
+        "film": 8604,
+        "poster": 67,
+        "gif": 348
+      },
+      "checkNote": "whole command, browser start included",
+      "captions": ["band", "band", "band", "band"],
+      "note": "rendered at a load average of 14 (other builds on the laptop); the earlier take rendered in 9.8 s on a quiet machine"
+    },
+    {
+      "case": "notes fixture, scenario by demo plan",
+      "planS": 8.8,
+      "claudeRuns": 1,
+      "fixes": 0,
+      "recordS": 22.0,
+      "renderS": 11.7,
+      "filmS": 24.27,
+      "size": "1920x1080",
+      "fps": 60,
+      "mp4MB": 1.2,
+      "gifMB": 3.71,
+      "blackFrames": 0,
+      "renderBeforeS": 44.7,
+      "renderPerFilm": 0.48,
+      "stagesMs": {
+        "overlays": 1019,
+        "film": 10182,
+        "poster": 97,
+        "gif": 424
+      },
+      "note": "phase 2 re-filmed the same planned scenario; no new Claude run",
+      "captions": ["bottom", "top", "top", "bottom", "bottom", "bottom"]
+    },
+    {
+      "case": "Localix Flashcards: make a deck, add 3 cards, study one",
+      "recordS": 38.8,
+      "renderS": 17.2,
+      "filmS": 39.9,
+      "size": "1920x1080",
+      "fps": 60,
+      "mp4MB": 1.76,
+      "gifMB": 6.06,
+      "blackFrames": 0,
+      "renderBeforeS": 69.1,
+      "renderPerFilm": 0.43,
+      "stagesMs": {
+        "overlays": 936,
+        "film": 15510,
+        "poster": 69,
+        "gif": 674
+      },
+      "captions": ["band", "band", "band", "band", "band"]
+    },
+    {
+      "case": "twin.localix.ai scroll tour",
+      "recordS": 15.4,
+      "renderS": 8.3,
+      "filmS": 17.47,
+      "size": "1920x1080",
+      "fps": 60,
+      "mp4MB": 2.28,
+      "gifMB": 6.27,
+      "blackFrames": 0,
+      "renderBeforeS": 31.7,
+      "renderPerFilm": 0.48,
+      "stagesMs": {
+        "overlays": 478,
+        "film": 7376,
+        "poster": 68,
+        "gif": 416
+      },
+      "captions": ["band", "band", "band"]
+    },
+    {
+      "case": "twin.localix.ai, phone 390x844 at 3x, 9:16",
+      "recordS": 15.7,
+      "renderS": 7.0,
+      "filmS": 17.78,
+      "size": "1080x1920",
+      "fps": 60,
+      "mp4MB": 1.48,
+      "gifMB": 4.14,
+      "gif": "480 px, 24 fps",
+      "blackFrames": 0,
+      "renderBeforeS": 27.8,
+      "renderPerFilm": 0.39,
+      "stagesMs": {
+        "overlays": 500,
+        "film": 6107,
+        "poster": 135,
+        "gif": 326
+      },
+      "captions": ["band", "band", "band"]
+    },
+    {
+      "case": "TextEdit in a macOS twin (twin:demo-mac)",
+      "twinUpS": 29.8,
+      "recordS": 26.6,
+      "renderS": 7.0,
+      "filmS": 16.3,
+      "size": "1920x1080",
+      "fps": 60,
+      "mp4MB": 0.99,
+      "gifMB": 6.19,
+      "blackFrames": 0,
+      "renderBeforeS": 9.6,
+      "renderPerFilm": 0.43,
+      "stagesMs": {
+        "overlays": 566,
+        "film": 5377,
+        "poster": 142,
+        "gif": 952
+      },
+      "note": "the phase 1 take cut again with render; twin films use twin's own camera, so the no-cut framing does not apply",
+      "captions": ["bottom (twin: no layout recorded)"]
+    }
+  ],
+  "notes": "recordS: from the command to the last frame, including opening the browser and setup steps. renderS: overlays drawn, the one ffmpeg pass (libx264 medium, CRF 20, 4 threads), the GIF, the poster and the black-frame check; renderBeforeS is phase 1 (perspective, libx264 slow, separate passes). Sizes are megabytes of 2^20 bytes.",
+  "render": {
+    "how": "one ffmpeg pass decodes the frames once and writes the MP4 with chapters, the contact sheet, a lossless GIF source at the GIF size and its palette; the GIF (paletteuse) and the poster run after it in parallel",
+    "camera": "scale (lanczos, eval per frame) and crop with expressions in t, instead of perspective with cubic interpolation",
+    "cameraAgainstPerspective": {
+      "framesAtRestMeanPsnrDb": 57.7,
+      "framesAtRestAbove28Db": "1219 of 1362",
+      "note": "the 143 others are mid-pan frames, a quarter frame apart in phase; identical at 1:1 by eye"
+    },
+    "compositeToNullS": {
+      "perspective": 27.0,
+      "scaleCrop": 5.9,
+      "case": "notes"
+    },
+    "encoders": {
+      "case": "notes, against a lossless reference",
+      "rows": [
+        {
+          "encoder": "libx264 slow crf 20 (phase 1)",
+          "wallS": 8.75,
+          "cpuS": 21.7,
+          "MB": 1.28,
+          "psnrDb": 51.8
+        },
+        {
+          "encoder": "libx264 medium crf 20 (chosen)",
+          "wallS": 6.97,
+          "cpuS": 19.2,
+          "MB": 1.27,
+          "psnrDb": 51.7
+        },
+        {
+          "encoder": "libx264 veryfast crf 20",
+          "wallS": 4.8,
+          "MB": 1.3,
+          "psnrDb": 49.9
+        },
+        {
+          "encoder": "libx264 veryfast crf 18",
+          "MB": 1.61,
+          "psnrDb": 51.1
+        },
+        {
+          "encoder": "h264_videotoolbox q:v 65",
+          "wallS": 5.3,
+          "cpuS": 2.4,
+          "MB": 3.65,
+          "psnrDb": 50.8
+        },
+        {
+          "encoder": "h264_videotoolbox q:v 75",
+          "MB": 5.57,
+          "psnrDb": 53.6
+        },
+        {
+          "encoder": "h264_videotoolbox 4 Mbit/s",
+          "wallS": 5.3,
+          "MB": 5.88,
+          "psnrDb": 51.9
+        }
+      ],
+      "why": "medium keeps slow's size and quality at less CPU; VideoToolbox frees the CPU but needs 3 to 4.6 times the bytes for the same PSNR"
+    },
+    "gifDenoise": {
+      "tried": "hqdn3d=0:0:3:3 on the GIF branch",
+      "textEditMB": [6.17, 3.38],
+      "notesMB": [3.8, 3.71],
+      "kept": false,
+      "why": "a faint double edge on moving borders while the camera pans"
+    }
+  },
+  "install": {
+    "package": "demo-anything 0.1.0 (npm pack of apps/cli): 84.4 kB packed, 157.1 kB unpacked, 5 files; dist/demo.js is a 92 kB Node bundle, Playwright the one dependency",
+    "how": "a fresh folder, an empty npm cache and an empty Playwright browser folder; the README Quick start run as written, the package named by its tarball path",
+    "installS": 1.3,
+    "installedMiB": 18.7,
+    "firstCheckWithChromiumFetchS": 11.7,
+    "chromiumDownloadMiB": 100.8,
+    "browsersOnDiskMiB": 209,
+    "quickStartRecordS": 14,
+    "quickStart": {
+      "recordS": 8.9,
+      "renderS": 4.8,
+      "filmS": 10.42,
+      "mp4MB": 1.25,
+      "gifMB": 3.97,
+      "captions": ["band"],
+      "blackFrames": 0
+    },
+    "notesRecordS": 32.1,
+    "notes": {
+      "recordS": 20.4,
+      "renderS": 11.5,
+      "filmS": 22.7
+    },
+    "node20": {
+      "node": "20.20.2 through npx -p node@20",
+      "notesRecordS": 35.8,
+      "recordS": 20.7,
+      "renderS": 10.3,
+      "filmS": 22.82
+    }
+  },
+  "captions": {
+    "lifeMs": "max(2000, 1200 + 60 * characters); cut at the next mark and the film end; ms sets it, hold keeps it to the next mark",
+    "placement": "bottom, else top, where the pill covers no guarded box (target and its group of >= 3 lines or controls) at any 40 ms sample, boxes swept over each scroll; else a band below the picture for the whole film",
+    "quickStart": {
+      "recordS": 8.9,
+      "renderS": 4.8,
+      "filmS": 10.42,
+      "mp4MB": 1.25,
+      "gifMB": 3.97,
+      "captions": ["band"],
+      "blackFrames": 0
+    }
+  },
+  "dogfood": {
+    "case": "test-anything report tour (runs/hero-dark/report.html: dark fixture, dark screenshots), viewport 960x600, camera in on each hovered target",
+    "recordS": 15.7,
+    "renderS": 8.2,
+    "filmS": 18.82,
+    "mp4MB": 3.1,
+    "gifMB": 7.18,
+    "gifBytes": 7526952,
+    "gif": "960 px, 24 fps, gifMaxMB 7.5",
+    "blackFrames": 0,
+    "captions": ["band", "band", "band", "band"]
+  },
+  "camera": {
+    "hover": "a hover (after the glide) and a scroll-to target are look events: the camera frames them as clicks, no-cut; \"zoom\": false on click, hover, type or scroll opts out"
+  },
+  "plugin": {
+    "how": "the plugin's tracked files in a throwaway directory marketplace, a throwaway CLAUDE_CONFIG_DIR, `claude plugin install demo-anything@localix-lab` (Claude Code 2.1.339), `claude mcp list` reports the server Connected; then a small MCP client starts dist/mcp.js as Claude Code does and calls the tools on fixtures/notes, on Node 25.6.1",
+    "trackedFiles": 112,
+    "trackedMB": 4.11,
+    "heroGifBytes": 3226068,
+    "firstCheckWithFetchS": 12.9,
+    "playwrightNpmInstallS": 0.46,
+    "chromiumDownloadMiB": 100.8,
+    "dataFolderMB": {
+      "browsers": 221,
+      "node_modules": 19
+    },
+    "record": {
+      "firstS": 35.3,
+      "warmS": 37.7,
+      "recordMs": [20492, 20793],
+      "renderMs": [14557, 16608],
+      "mp4Bytes": 1132879,
+      "gifBytes": 3276123,
+      "blackFrames": 0
+    },
+    "rerenderWithEdit": {
+      "s": [12.0, 15.0],
+      "edit": "one shot made wide, every caption on top, gifWidth 720",
+      "gifWidth": 720,
+      "blackFrames": 0
+    },
+    "editS": 0.2,
+    "framesS": 0.4
+  }
+}

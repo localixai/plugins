@@ -1,0 +1,17 @@
+{
+  "name": "demo-anything",
+  "displayName": "demo-anything",
+  "version": "0.1.0",
+  "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/demo-anything",
+  "repository": "https://github.com/localixai/plugins",
+  "license": "MIT",
+  "keywords": ["demo", "screen-recording", "gif", "readme", "playwright", "video", "agents"],
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": ["cdn.playwright.dev", "playwright.download.prss.microsoft.com", "registry.npmjs.org"]
+  }
+}

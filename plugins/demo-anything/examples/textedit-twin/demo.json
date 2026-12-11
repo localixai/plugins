@@ -1,0 +1,60 @@
+{
+  "url": "twin:demo-mac",
+  "title": "TextEdit, filmed in a twin",
+  "output": {
+    "aspect": "16:9",
+    "gifWidth": 960,
+    "zoom": 1.3
+  },
+  "setup": [
+    {
+      "click": [700, 420]
+    },
+    {
+      "press": "cmd+a"
+    },
+    {
+      "press": "delete"
+    },
+    {
+      "press": "cmd+shift+="
+    },
+    {
+      "press": "cmd+shift+="
+    }
+  ],
+  "steps": [
+    {
+      "chapter": "Write"
+    },
+    {
+      "click": [520, 230]
+    },
+    {
+      "type": "Launch notes",
+      "enter": true
+    },
+    {
+      "press": "return"
+    },
+    {
+      "type": "Film the demo, put the GIF at the top of the README and post the video on launch day.",
+      "cps": 16
+    },
+    {
+      "caption": "Typed at a human pace, filmed at 60 fps"
+    },
+    {
+      "pause": 900
+    },
+    {
+      "press": "cmd+s"
+    },
+    {
+      "caption": "Saved with Cmd+S"
+    },
+    {
+      "pause": 1500
+    }
+  ]
+}

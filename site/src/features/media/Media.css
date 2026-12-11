@@ -1,0 +1,14 @@
+/* A picture or a clip that shows a claim: framed as the terminals are, at its own shape. */
+.media-shot {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.media-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

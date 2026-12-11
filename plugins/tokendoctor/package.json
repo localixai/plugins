@@ -1,0 +1,17 @@
+{
+  "name": "tokendoctor",
+  "version": "0.8.0",
+  "private": true,
+  "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "scripts/check",
+    "check:fast": "scripts/check --fast",
+    "prepare": "scripts/setup",
+    "test": "node --test test/*.test.mjs",
+    "test:mod": "node scripts/test-mod.mjs",
+    "validate": "claude plugin validate . --strict",
+    "docs:check": "node scripts/docs-check.mjs"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "localix-loop",
+  "displayName": "localix-loop",
+  "version": "0.1.0",
+  "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "loop",
+    "agent",
+    "tests",
+    "scorekeeper",
+    "hooks",
+    "autonomy"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "homepage": "https://plugins.localix.ai/localix-loop",
+  "repository": "https://github.com/localixai/plugins",
+  "types": "./types/index.d.ts"
+}

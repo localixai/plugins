@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+// Applies one finding's fix. Dry run by default; --write backs up, writes and journals for undo.
+// --dry-run wins over --write, so a permission rule may allow `tokendoctor-apply * --dry-run` alone.
+// Usage: tokendoctor-apply <finding-id> [--scope user|project|local] [--project <dir>] [--write|--dry-run]
+import { describePlan, planFixes, writePlans } from '../lib/apply.mjs'
+import { collect } from '../lib/collect.mjs'
+import { runRules } from '../lib/rules.mjs'
+
+const args = process.argv.slice(2)
+const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
+const id = args.find((a, i) => !a.startsWith('--') && !['--scope', '--project'].includes(args[i - 1]))
+const scope = value('--scope')
+if (scope && !['user', 'project', 'local'].includes(scope)) {
+  console.error('--scope must be user, project or local')
+  process.exit(2)
+}
+
+const snapshot = collect(value('--project') ?? process.cwd())
+const finding = runRules(snapshot).find((f) => f.id === id)
+if (!finding) {
+  console.error(`No current finding "${id}". Run tokendoctor-audit to list them.`)
+  process.exit(1)
+}
+if (!finding.fixes?.length) {
+  console.error(`Finding "${id}" has no automatic fix; ${finding.doc}`)
+  process.exit(1)
+}
+
+let plans
+try {
+  plans = planFixes(finding, snapshot.project, scope)
+} catch (e) {
+  console.error(`${e.message} Run it without --scope, or with the scope it names.`)
+  process.exit(2)
+}
+const write = args.includes('--write') && !args.includes('--dry-run')
+for (const plan of plans) console.log(`${write ? 'Applying' : 'Would change'} (${plan.scope}): ${describePlan(plan)}`)
+// One fix's files (a script and the setting that runs it) are journalled as one change, undone together.
+if (write) {
+  let results
+  try {
+    results = writePlans(plans)
+  } catch (e) {
+    // writePlans has taken back what it wrote, or journalled exactly what stays: say why, no stack.
+    console.error(e.message)
+    process.exit(1)
+  }
+  results.forEach((result, i) =>
+    console.log(`${plans[i].path}: ${result.written ? `written${result.backup ? `, backup: ${result.backup}` : ''}` : `skipped: ${result.reason}`}`),
+  )
+} else console.log('\nDry run. Re-run with --write to apply.')

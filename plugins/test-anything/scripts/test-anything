@@ -1,0 +1,85 @@
+#!/bin/sh
+# The plugin's MCP server: mcp.json (Agent Plugins) and .mcp.json (Claude Code) start this script.
+# Stdout is the MCP channel, so all it says itself goes to stderr.
+#
+# The server is the bundle this plugin ships (dist/main.js, Node 20 or later). It needs Playwright
+# beside it, so the first start fetches Playwright's two packages at the pinned version straight
+# from the npm registry (about 10 MB, once, checked against the SHA-256 sums below) into the
+# plugin's data folder and runs the bundle from there, where Node's import finds them. Chromium
+# (about 300 MB) comes on the first `open`, into the same folder. The data folder is the client's
+# $PLUGIN_DATA, Claude Code's $CLAUDE_PLUGIN_DATA, else ~/.cache/test-anything.
+set -eu
+
+say() { echo "test-anything: $*" >&2; }
+
+PLAYWRIGHT=1.65.2
+SUM_PLAYWRIGHT=260eead18a57d0cfb65a2373b0cfd36a0f1ae2bdf40edbfd18c7d3db215cfe98
+SUM_CORE=7430e43aaff66666975cef27e2268c670d79ad35da50215e654d9cb7be53643e
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+data=${PLUGIN_DATA:-}
+case "$data" in '' | *'${'*) data=${CLAUDE_PLUGIN_DATA:-} ;; esac
+case "$data" in '' | *'${'*) data="$HOME/.cache/test-anything" ;; esac
+
+if ! command -v node >/dev/null 2>&1; then
+  say "needs Node 20 or later on PATH (https://nodejs.org)."
+  exit 1
+fi
+major=$(node -p 'process.versions.node.split(".")[0]')
+if [ "$major" -lt 20 ]; then
+  say "needs Node 20 or later; this is Node $(node -v)."
+  exit 1
+fi
+
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d ' ' -f 1
+  else shasum -a 256 "$1" | cut -d ' ' -f 1; fi
+}
+
+# One package from the registry into $1/node_modules/$2, refused unless its sum is $3.
+fetch() {
+  tgz="$1/$2.tgz"
+  if ! curl -fsSL --retry 2 -o "$tgz" "https://registry.npmjs.org/$2/-/$2-$PLAYWRIGHT.tgz"; then
+    say "could not download $2 $PLAYWRIGHT; check the network and start again."
+    return 1
+  fi
+  if [ "$(sha256 "$tgz")" != "$3" ]; then
+    say "$2 $PLAYWRIGHT does not match its pinned checksum; refusing it."
+    return 1
+  fi
+  mkdir -p "$1/node_modules/$2"
+  tar -xzf "$tgz" -C "$1/node_modules/$2" --strip-components 1
+  rm -f "$tgz"
+}
+
+runtime="$data/runtime-playwright-$PLAYWRIGHT"
+if [ ! -f "$runtime/node_modules/playwright/package.json" ]; then
+  say "first start: fetching Playwright $PLAYWRIGHT into $runtime (once, about 10 MB)..."
+  mkdir -p "$data"
+  partial="$data/.runtime.$$"
+  rm -rf "$partial"
+  mkdir -p "$partial"
+  if ! fetch "$partial" playwright "$SUM_PLAYWRIGHT" || ! fetch "$partial" playwright-core "$SUM_CORE"; then
+    rm -rf "$partial"
+    exit 1
+  fi
+  # Another start may have finished first; its copy is as good as this one.
+  if ! mv "$partial" "$runtime" 2>/dev/null; then
+    rm -rf "$partial"
+  fi
+  say "Playwright is ready."
+fi
+
+# One copy of the bundle per build, beside node_modules; .mjs so Node reads it as a module.
+sum=$(cksum <"$root/dist/main.js" | cut -d ' ' -f 1)
+main="$runtime/main-$sum.mjs"
+if [ ! -f "$main" ]; then
+  cp "$root/dist/main.js" "$main.$$"
+  mv -f "$main.$$" "$main"
+fi
+
+PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$data/browsers}
+export PLAYWRIGHT_BROWSERS_PATH
+PLUGIN_DATA=$data
+export PLUGIN_DATA
+exec node "$main" "$@"

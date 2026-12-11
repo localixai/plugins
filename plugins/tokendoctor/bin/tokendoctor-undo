@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// Lists the changes tokendoctor wrote and reverts one: settings keys, list entries, hook groups and
+// the files it installed. Dry run by default; --write writes.
+// Usage: tokendoctor-undo [--json]        the last 20 changes, newest first (1 is the newest)
+//        tokendoctor-undo <n> [--write]   put back what change n replaced
+import { describeEntry, describePlan, planUndo, readJournal, writePlans } from '../lib/apply.mjs'
+
+const args = process.argv.slice(2)
+const journal = readJournal().slice(0, 20)
+const n = args.find((a) => /^\d+$/.test(a))
+if (!n) {
+  if (args.includes('--json')) console.log(JSON.stringify(journal))
+  else if (!journal.length) console.log('No changes by tokendoctor yet.')
+  else journal.forEach((e, i) => console.log(`${String(i + 1).padStart(2)}  ${e.at}  ${e.scope}  ${describeEntry(e)}`))
+  process.exit(0)
+}
+const entry = journal[Number(n) - 1]
+if (!entry) {
+  console.error(`No change ${n}: there are ${journal.length}.`)
+  process.exit(1)
+}
+const { plans, kept } = planUndo(entry)
+for (const k of kept) console.log(`  kept ${k}`)
+if (!plans.length) {
+  console.log('Nothing to put back.')
+  process.exit(0)
+}
+const write = args.includes('--write')
+for (const plan of plans) console.log(`${write ? 'Applying' : 'Would change'} (${plan.scope}): ${describePlan(plan)}`)
+if (write) {
+  let results
+  try {
+    results = writePlans(plans)
+  } catch (e) {
+    // writePlans has taken back what it wrote, or journalled exactly what stays: say why, no stack.
+    console.error(e.message)
+    process.exit(1)
+  }
+  results.forEach((result, i) =>
+    console.log(`${plans[i].path}: ${result.written ? `written${result.backup ? `, backup: ${result.backup}` : ''}` : `skipped: ${result.reason}`}`),
+  )
+} else console.log('\nDry run. Re-run with --write to apply.')

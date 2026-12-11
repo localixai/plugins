@@ -1,0 +1,354 @@
+/**
+ * Team Tasks' look: dark first with neutral greys, light when the browser asks for it. Styles
+ * only: the markup, its names and the seeded bugs belong to app.js and SEEDED.md.
+ */
+:root {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --raised: #141413;
+  --hover: #1c1c1b;
+  --line: #222221;
+  --line-strong: #2e2e2c;
+  --text: #f4f4f2;
+  --text-2: #b0b0ad;
+  --text-3: #8b8b87;
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Inter, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #fafaf9;
+    --raised: #ffffff;
+    --hover: #f1f1ef;
+    --line: #e7e7e4;
+    --line-strong: #d6d6d2;
+    --text: #161615;
+    --text-2: #4a4a47;
+    --text-3: #6b6b67;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+/* A display rule below must never show what the app hides. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 15px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: #3a3a37;
+}
+:focus-visible {
+  outline: 2px solid var(--text-2);
+  outline-offset: 2px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+button:hover {
+  background: var(--hover);
+}
+input,
+select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 14px;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--text-3);
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--text);
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.6);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 60px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+nav {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+nav button {
+  border-color: transparent;
+  color: var(--text-3);
+}
+nav button[aria-current='page'] {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--text);
+}
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+  color: var(--text-2);
+}
+button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+main,
+#settings {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+#settings {
+  padding-bottom: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+#settings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+main > p {
+  color: var(--text-3);
+}
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 120px auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+form button[type='submit'] {
+  height: 36px;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--page);
+}
+form button[type='submit']:hover {
+  background: var(--text-2);
+  border-color: var(--text-2);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0 8px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.toolbar #count {
+  flex: 1;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar select {
+  height: 32px;
+  font-size: 13px;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 4px 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+li:hover {
+  background: var(--raised);
+}
+.compact li {
+  min-height: 40px;
+  padding-block: 4px;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+li label.title:has(input) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+li label.title input {
+  flex: 1;
+}
+li.done .title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.due,
+.priority {
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.due {
+  min-width: 84px;
+  text-align: right;
+}
+.priority {
+  min-width: 72px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  text-align: center;
+}
+li button {
+  height: 30px;
+  padding: 0 10px;
+  border-color: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+}
+li button:hover {
+  color: var(--text);
+}
+[role='dialog'] {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  width: min(400px, 100% - 48px);
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / 0.55),
+    0 24px 64px rgb(0 0 0 / 0.5);
+  text-align: right;
+  transform: translateX(-50%);
+}
+[role='dialog'] h2,
+[role='dialog'] p {
+  text-align: left;
+}
+[role='dialog'] h2 {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+[role='dialog'] p {
+  margin: 0 0 20px;
+  color: var(--text-2);
+}
+#confirm-delete {
+  margin-left: 8px;
+  border-color: #c2410c;
+  background: #c2410c;
+  color: #ffffff;
+}
+#confirm-delete:hover {
+  background: #9a3412;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  header {
+    gap: 12px;
+    padding: 0 16px;
+  }
+  main,
+  #settings {
+    padding: 20px 16px;
+  }
+  form {
+    grid-template-columns: 1fr 1fr;
+  }
+  form label:first-child,
+  form button[type='submit'] {
+    grid-column: 1 / -1;
+  }
+  /* A row is the title first, then its date, priority and actions under it. */
+  li {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 12px 0 8px 4px;
+  }
+  .title {
+    flex: 1 1 calc(100% - 32px);
+  }
+  .due {
+    min-width: 0;
+    margin-left: 28px;
+    text-align: left;
+  }
+  .priority {
+    margin-right: auto;
+  }
+}

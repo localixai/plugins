@@ -1,0 +1,18 @@
+/* This site's own look. The template's tokens are in src/shared/styles/global.css (and the code
+   colours in syntax.css); redefine here the ones this site changes, and nothing else. This file is
+   loaded last on every page, and `npm run sync` never touches it.
+
+:root {
+  --black: #0b0b0b;   the page
+  --white: #f4f4f2;   text, and the one filled action
+  --radius: 12px;
+}
+*/
+
+/* localix-loop's how-it-works film is a tall 4:5 picture with text in it: flowdown caps a figure
+   at 20rem high, which shrinks it past reading, so this one is let grow to its column's width. */
+.flowdown .fd-figure img[src$='/localix-loop/assets/how-it-works.gif'] {
+  max-height: none;
+  width: min(100%, 34rem);
+  height: auto;
+}

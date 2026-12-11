@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The fast static checks before a commit (LS-GATE-2, LS-GATE-3); never the tests.
+exec "$(git rev-parse --show-toplevel)/scripts/check" --fast

@@ -1,0 +1,7 @@
+# Cloudflare Pages: a plugin's docs folder opens on its first page.
+/docs/tokendoctor /docs/tokendoctor/getting-started 301
+/docs/tokendoctor/ /docs/tokendoctor/getting-started 301
+/docs/awake /docs/awake/getting-started 301
+/docs/awake/ /docs/awake/getting-started 301
+/docs/localix-loop /docs/localix-loop/getting-started 301
+/docs/localix-loop/ /docs/localix-loop/getting-started 301
