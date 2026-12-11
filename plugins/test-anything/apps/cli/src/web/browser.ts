@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { chromium } from 'playwright'
 import type { Browser } from 'playwright'
 
+import type { BrowserChoice } from '../driver.ts'
 import { runShown } from '../sys.ts'
 
 /** How Playwright says its browser is not there. */
@@ -27,7 +28,9 @@ async function install(): Promise<void> {
   process.stderr.write('test-anything: Chromium is installed.\n')
 }
 
-export async function launchChromium(): Promise<Browser> {
+export async function launchChromium(choice: BrowserChoice = {}): Promise<Browser> {
+  if (choice.endpoint !== undefined) return chromium.connectOverCDP(choice.endpoint)
+  if (choice.channel !== undefined) return chromium.launch({ channel: choice.channel })
   try {
     return await chromium.launch()
   } catch (error) {
@@ -40,7 +43,9 @@ export async function launchChromium(): Promise<Browser> {
 let installed: Promise<void> | undefined
 
 /** Before the first session: a missing Chromium is installed, once per server. */
-export function ensureChromium(): Promise<void> {
+export function ensureChromium(choice: BrowserChoice = {}): Promise<void> {
+  // An installed browser or one already running needs nothing downloaded.
+  if (choice.channel !== undefined || choice.endpoint !== undefined) return Promise.resolve()
   installed ??= launchChromium().then((browser) => browser.close())
   installed.catch(() => {
     installed = undefined

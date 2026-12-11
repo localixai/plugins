@@ -50,7 +50,7 @@ function row(t) {
     <input type="checkbox" id="done-${t.id}" data-toggle="${t.id}" ${t.done ? 'checked' : ''} />
     <label for="done-${t.id}" class="title">${name}</label>
     <span class="due">Due ${shortDate(t.due)}</span>
-    <span class="priority">${t.priority}</span>
+    <span class="priority" data-level="${t.priority}">${t.priority}</span>
     <button type="button" data-edit="${t.id}">Edit<span class="sr"> ${name}</span></button>
     <button type="button" data-delete="${t.id}">Delete<span class="sr"> ${name}</span></button>
   </li>`

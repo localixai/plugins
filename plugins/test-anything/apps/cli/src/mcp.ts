@@ -16,11 +16,13 @@ import type { DetectorOptions, Observation, Session } from './driver.ts'
 import { StepError } from './driver.ts'
 import { asBugs } from './findings.ts'
 import { registerInspecting } from './inspect-tools.ts'
+import { registerMatrix } from './matrix/tool.ts'
 import { Recorder } from './recorder.ts'
 import { RunFolder, dataFolder, defaultRunFolder } from './run-folder.ts'
 import { openSession } from './session.ts'
 import { readBase64 } from './sys.ts'
-import { targetOf } from './target.ts'
+import { systemOf } from './desk/system.ts'
+import { targetOf, twinOf } from './target.ts'
 import type { BugInput, OpenChoice, Reply, Tools } from './tools.ts'
 import { register, text } from './tools.ts'
 import { VERSION } from './version.ts'
@@ -55,6 +57,18 @@ function start(target: Target, recorder: Recorder, detectors: DetectorOptions): 
   })
   void ready.catch(() => undefined)
   return { ready, recorder, target, detectors }
+}
+
+/** The target `open` names; on a twin, its system asked of twin first. */
+async function targetFor(choice: OpenChoice): Promise<Target> {
+  const twin = twinOf(choice.address)
+  const known = twin === undefined ? undefined : await systemOf(twin.twin, choice.os)
+  if (known !== undefined && 'error' in known) throw new NotOpen(known.error)
+  try {
+    return targetOf(choice, known?.system)
+  } catch (error) {
+    throw new NotOpen(error instanceof Error ? error.message : String(error))
+  }
 }
 
 class Tester implements Tools {
@@ -104,12 +118,7 @@ class Tester implements Tools {
     if (this.opened !== undefined && this.closing === undefined)
       return this.act('open', undefined, choice.address)
     return this.guarded(async () => {
-      let target: Target
-      try {
-        target = targetOf(choice)
-      } catch (error) {
-        throw new NotOpen(error instanceof Error ? error.message : String(error))
-      }
+      const target = await targetFor(choice)
       const run = this.run(choice.out)
       const name = run.label(choice.as ?? 'agent')
       const recorder = new Recorder(join(run.dir, name), name, target)
@@ -248,5 +257,6 @@ export async function serveMcp(data: string = dataFolder()): Promise<void> {
   const server = new McpServer({ name: 'test-anything', version: VERSION })
   register(server, tester)
   registerInspecting(server, tester)
+  registerMatrix(server, tester)
   await server.connect(new StdioServerTransport())
 }

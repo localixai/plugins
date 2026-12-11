@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Layout Lab</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <button type="button" class="chip">Menu</button>
+      <strong>Layout Lab</strong>
+      <button type="button" class="chip">Search</button>
+    </header>
+    <main>
+      <h1>Order list</h1>
+      <p class="lead">
+        A page with four layout faults that show on some screens and not on others.
+      </p>
+      <ul class="orders">
+        <li>
+          <span>Order 1001</span>
+          <span class="badge">Awaiting customer confirmation</span>
+          <a class="tool" href="/edit" aria-label="Edit order 1001">✎</a>
+          <a class="tool" href="/delete" aria-label="Delete order 1001">✕</a>
+        </li>
+        <li>
+          <span>Order 1002</span>
+          <span class="badge">Shipped</span>
+          <a class="tool" href="/edit" aria-label="Edit order 1002">✎</a>
+          <a class="tool" href="/delete" aria-label="Delete order 1002">✕</a>
+        </li>
+      </ul>
+      <div class="table-card">
+        Reference 4400-1001-7788-9900-2211 · carrier Northern Freight Lines
+      </div>
+      <p class="filler">
+        Orders shipped within the week are listed first. Orders waiting for a customer stay in the
+        list until they are confirmed or cancelled.
+      </p>
+      <p class="filler">
+        Shipping to remote regions can take longer. The carrier sends a message when the parcel
+        leaves the depot.
+      </p>
+      <p class="filler">
+        Returns are free within thirty days. Print the label from the order page and hand the parcel
+        to any carrier point.
+      </p>
+      <p class="filler">
+        Invoices are issued when an order ships. A corrected invoice replaces the first one and
+        keeps its number.
+      </p>
+      <p class="filler">
+        Customers can change the delivery address until the parcel is handed to the carrier.
+      </p>
+      <p class="filler">
+        Stock is counted every night; a count that differs from the system by more than two units is
+        reviewed by hand.
+      </p>
+      <p class="filler">
+        Pickup orders are held for seven days. After that the goods go back to stock and the
+        customer is refunded.
+      </p>
+      <p class="filler">
+        Bulk orders over fifty units are split into several parcels, each with its own tracking
+        number.
+      </p>
+      <p class="last" id="last">The end of the list: the last line of the page.</p>
+    </main>
+    <nav class="dock" aria-label="Main">
+      <a href="/">Orders</a>
+      <a href="/stock">Stock</a>
+      <a href="/people">People</a>
+      <a href="/more">More</a>
+    </nav>
+    <script src="/app.js"></script>
+  </body>
+</html>

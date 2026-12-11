@@ -53,7 +53,7 @@
 | [tokendoctor](plugins/tokendoctor) | The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick. | `claude plugin install tokendoctor@localix-lab` |
 | [awake](plugins/awake) | Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet. | `claude plugin install awake@localix-lab` |
 | [localix-loop](plugins/localix-loop) | An agent loop where "done" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest. | `claude plugin install localix-loop@localix-lab` |
-| [test-anything](plugins/test-anything) | Your agent tests any app: it explores a web or macOS app, reports bugs with video and evidence, and leaves flows that replay with no model. | `claude plugin install test-anything@localix-lab` |
+| [test-anything](plugins/test-anything) | Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model. | `claude plugin install test-anything@localix-lab` |
 | [demo-anything](plugins/demo-anything) | Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster. | `claude plugin install demo-anything@localix-lab` |
 | [localix-twin](https://github.com/localixai/localix-twin) | Disposable twins of a computer for agents and people: macOS, Linux, Android and iPhone to see, click, type into, run and style in seconds, then throw away. | `claude plugin install localix-twin@localix-lab` |
 

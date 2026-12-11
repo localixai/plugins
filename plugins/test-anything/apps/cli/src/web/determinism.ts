@@ -50,7 +50,10 @@ export async function makeDeterministic(context: BrowserContext): Promise<void> 
   await context.clock.setFixedTime(START)
 }
 
-/** The clock for step `n`: timers keep running, only the date moves. */
-export async function clockAt(context: BrowserContext, n: number): Promise<void> {
-  await context.clock.setFixedTime(START + n * STEP_MS)
+/**
+ * The clock for step `n`: timers keep running, only the date moves. `extraMs` lets the date run on
+ * for a while within the step, which a page that animates by the date needs to show its screen.
+ */
+export async function clockAt(context: BrowserContext, n: number, extraMs = 0): Promise<void> {
+  await context.clock.setFixedTime(START + n * STEP_MS + extraMs)
 }

@@ -54,7 +54,11 @@ test('with no target, open names the app and the session records it', async () =
   expect(said(opened)).toContain('Buggy Shop')
   const { tools } = await client.listTools()
   const names = tools.map((one) => one.name)
-  for (const name of ['detect', 'findings', 'wait_for', 'replay']) expect(names).toContain(name)
+  for (const name of ['detect', 'findings', 'wait_for', 'replay', 'matrix', 'devices'])
+    expect(names).toContain(name)
+  const devices = (await client.callTool({ name: 'devices', arguments: {} })) as Answer
+  expect(said(devices)).toContain('iphone-17: 402×874')
+  expect(said(devices)).toContain('edge-windows: no endpoint given')
   const came = (await client.callTool({
     name: 'wait_for',
     arguments: { text: 'Buggy Shop', timeout_ms: 2000 },

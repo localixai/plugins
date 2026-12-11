@@ -13,8 +13,13 @@ export interface Shop {
   stop(): void
 }
 
-export async function startShop(variant = 'none'): Promise<Shop> {
-  const child = Bun.spawn(['bun', SCRIPT, 'buggy-shop', '--port', '0', '--variant', variant], {
+export function startShop(variant = 'none'): Promise<Shop> {
+  return startFixture('buggy-shop', variant)
+}
+
+/** Any fixture app of `fixtures/` on a free port. */
+export async function startFixture(name: string, variant = 'none'): Promise<Shop> {
+  const child = Bun.spawn(['bun', SCRIPT, name, '--port', '0', '--variant', variant], {
     stdout: 'pipe',
     stderr: 'inherit',
   })

@@ -2,7 +2,7 @@
  * Parses a flow file's JSON into a `Flow` (LS-TS-3): every field checked, the first problem named
  * with its path, so a hand-edited flow fails at load and never halfway through a replay.
  */
-import type { Checkpoint, Flow, Locator, Result, Step, Target } from './types.ts'
+import type { Checkpoint, Device, Flow, Locator, Result, Step, Target } from './types.ts'
 import { ACTIONS, COLOR_SCHEMES, DRIVERS } from './types.ts'
 
 type Json = Record<string, unknown>
@@ -82,16 +82,41 @@ function step(value: unknown, path: string): Step {
   }
 }
 
+function flag(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') throw new Invalid(`${path}: expected true or false`)
+  return value
+}
+
+function device(value: unknown, path: string): Device {
+  const raw = object(value, path)
+  const insets = object(raw['insets'], `${path}.insets`)
+  const scale = raw['scale']
+  if (typeof scale !== 'number' || !(scale > 0))
+    throw new Invalid(`${path}.scale: expected a number`)
+  return {
+    name: text(raw['name'], `${path}.name`),
+    scale,
+    mobile: flag(raw['mobile'], `${path}.mobile`),
+    touch: flag(raw['touch'], `${path}.touch`),
+    insets: {
+      top: count(insets['top'], `${path}.insets.top`),
+      bottom: count(insets['bottom'], `${path}.insets.bottom`),
+    },
+  }
+}
+
 function target(value: unknown, path: string): Target {
   const raw = object(value, path)
   const viewport = object(raw['viewport'], `${path}.viewport`)
   const twin = optionalText(raw['twin'], `${path}.twin`)
   const prepare = optionalText(raw['prepare'], `${path}.prepare`)
+  const shell = optionalText(raw['shell'], `${path}.shell`)
   return {
     driver: oneOf(DRIVERS, raw['driver'], `${path}.driver`),
     address: text(raw['address'], `${path}.address`),
     ...(twin === undefined ? {} : { twin }),
     ...(prepare === undefined ? {} : { prepare }),
+    ...(shell === undefined ? {} : { shell }),
     ...(raw['fresh'] === true ? { fresh: true } : {}),
     viewport: {
       width: count(viewport['width'], `${path}.viewport.width`),
@@ -100,6 +125,7 @@ function target(value: unknown, path: string): Target {
     ...(raw['colorScheme'] === undefined
       ? {}
       : { colorScheme: oneOf(COLOR_SCHEMES, raw['colorScheme'], `${path}.colorScheme`) }),
+    ...(raw['device'] === undefined ? {} : { device: device(raw['device'], `${path}.device`) }),
   }
 }
 

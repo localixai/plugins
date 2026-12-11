@@ -27,6 +27,8 @@ export interface ReportHead {
   readonly startedAt: string
   /** The folder of the run's recorded flows, which the `replay` tool walks with no model. */
   readonly tests?: string
+  /** Contact sheets of a device matrix (pictures, relative to the run folder), shown in the page. */
+  readonly sheets?: readonly string[]
 }
 
 export interface Report extends ReportHead {

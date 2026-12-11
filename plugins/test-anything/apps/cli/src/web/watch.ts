@@ -7,13 +7,14 @@
 import { join } from 'node:path'
 
 import type { Detector, Locator } from '@test-anything/contracts'
-import { DETECTORS } from '@test-anything/contracts'
+import { DETECTORS, GEOMETRY_DETECTORS } from '@test-anything/contracts'
 import type { Detection } from '@test-anything/core'
-import { detectionKey, unnamedControls } from '@test-anything/core'
+import { MIN_TARGET, detectionKey, geometryDetections, unnamedControls } from '@test-anything/core'
 import type { Page } from 'playwright'
 
 import type { DetectorOptions, Found } from '../driver.ts'
 import { sleep } from '../sys.ts'
+import { readGeometry } from './geometry.ts'
 
 /** How long a loading indicator may stay before it counts as stuck. */
 const STUCK_MS = 10_000
@@ -71,6 +72,7 @@ export class Watch {
   private readonly loading = new Map<string, number>()
   private readonly enabled: ReadonlySet<Detector>
   private readonly stuckMs: number
+  private readonly minTarget: number
 
   constructor(
     private readonly page: Page,
@@ -80,6 +82,7 @@ export class Watch {
   ) {
     this.enabled = new Set(options.only ?? DETECTORS)
     this.stuckMs = options.stuckMs ?? STUCK_MS
+    this.minTarget = options.minTarget ?? MIN_TARGET
     page.on('console', (message) => {
       if (message.type() === 'error' && !RESOURCE_LINE.test(message.text()))
         this.queue('console-error', cut(message.text()))
@@ -124,7 +127,28 @@ export class Watch {
       this.fromProbe(probe, atMs)
       if (this.enabled.has('broken-link')) await this.links(probe.links)
     }
+    await this.geometry()
     await this.stamp(atStep, atMs)
+  }
+
+  /** The geometry detectors, when any is on: they measure the page, so they cost a scroll each. */
+  /** A finding the session makes itself, outside a scan (a screen that never painted). */
+  async flag(kind: Detector, subject: string, atStep: number, atMs: number): Promise<void> {
+    this.queue(kind, subject)
+    await this.stamp(atStep, atMs)
+  }
+
+  private async geometry(): Promise<void> {
+    if (!GEOMETRY_DETECTORS.some((kind) => this.enabled.has(kind))) return
+    const facts = await readGeometry(this.page)
+    if (facts === undefined) return
+    this.queued.push(
+      ...geometryDetections(facts, {
+        page: this.where(this.page.url()),
+        kinds: this.enabled,
+        minTarget: this.minTarget,
+      }),
+    )
   }
 
   private fromProbe(probe: Probe, atMs: number): void {

@@ -46,6 +46,8 @@ async function withClips(dir: string, session: SessionFile): Promise<Bug[]> {
 export class RunFolder {
   readonly startedAt = new Date().toISOString()
   readonly sessions: PersonaRun[] = []
+  /** Contact sheets (relative to the run folder) the report shows. */
+  readonly sheets: string[] = []
   readonly tests: string
   private target = ''
 
@@ -105,6 +107,7 @@ export class RunFolder {
         target: this.target,
         startedAt: this.startedAt,
         ...(flows.length > 0 ? { tests: this.tests } : {}),
+        ...(this.sheets.length > 0 ? { sheets: this.sheets } : {}),
       },
       this.sessions,
     )

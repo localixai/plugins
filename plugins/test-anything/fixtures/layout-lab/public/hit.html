@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What a finger can reach</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px 24px 24px 40px;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      .row {
+        margin: 0 0 24px;
+        position: relative;
+      }
+      button {
+        position: relative;
+        height: 30px;
+        padding: 0 12px;
+        border: 1px solid #888;
+        background: #fff;
+      }
+      button.grown {
+        height: 36px;
+      }
+      button.grown::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
+      }
+      .cover {
+        position: absolute;
+        inset: -10px;
+        background: #ddd;
+      }
+      .edge {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 20px;
+        height: 100vh;
+        z-index: 79;
+        touch-action: none;
+        background: rgba(0, 0, 0, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A draggable strip as a drag library draws it: transparent, an inline transform, pan-y. -->
+    <div class="edge" style="opacity: 0; transform: translateX(0px); touch-action: pan-y"></div>
+    <!-- The one control a finger can reach and that is too small: the only finding. -->
+    <div class="row"><button type="button">Real small</button></div>
+    <!-- Under another layer: no finger reaches it. -->
+    <div class="row">
+      <button type="button">Under overlay</button>
+      <div class="cover"></div>
+    </div>
+    <!-- Invisible or inert up the tree. -->
+    <div class="row" aria-hidden="true"><button type="button">Aria hidden</button></div>
+    <div class="row" style="opacity: 0"><button type="button">Faded</button></div>
+    <div class="row" inert><button type="button">Inert</button></div>
+    <!-- Words inside running text: the inline exception. -->
+    <p class="row">
+      Read the <button type="button">terms</button> of the deal and the
+      <button type="button" style="display: inline-block; height: 28px">privacy</button> notes.
+    </p>
+    <!-- Grown to 44 px but at the left edge, where a swipe strip lies: judged as if the strip were not there. -->
+    <div class="row" style="margin-left: -40px">
+      <button type="button" class="grown">Edge pill</button>
+    </div>
+  </body>
+</html>

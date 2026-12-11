@@ -4,7 +4,7 @@
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { Action, Bug } from '@test-anything/contracts'
-import { COLOR_SCHEMES, DETECTORS, SEVERITIES } from '@test-anything/contracts'
+import { ALL_DETECTORS, COLOR_SCHEMES, SEVERITIES, SYSTEMS } from '@test-anything/contracts'
 import { z } from 'zod'
 
 import type { DetectorOptions } from './driver.ts'
@@ -44,22 +44,47 @@ export interface Tools {
 }
 
 const OPEN = {
-  url: z.string().describe('the app: a URL, or twin:NAME:APP for a macOS app in a twin'),
+  url: z
+    .string()
+    .describe(
+      'the app: a URL, or twin:NAME:APP for an app on a twin (APP is the name on macOS, the command or .desktop name on Linux, the package on Android, the bundle id on iPhone, the program or app id on Windows)',
+    ),
   as: z.string().optional().describe('who you play this session, e.g. first-time; names it'),
   viewport: z.string().optional().describe('WIDTHxHEIGHT; 1280x800 by default, 390x844 a phone'),
   color_scheme: z.enum(COLOR_SCHEMES).optional(),
-  detectors: z
-    .array(z.enum(DETECTORS))
+  device: z
+    .string()
     .optional()
-    .describe('which detectors look (all by default; [] for none)'),
+    .describe('a device preset (iphone-17, fold-closed, tablet-768…): its size, density and touch'),
+  detectors: z
+    .array(z.enum(ALL_DETECTORS))
+    .optional()
+    .describe(
+      'which detectors look (the first seven by default; [] for none; add clipped-text, small-target, under-fixed-bar, safe-area for layout geometry)',
+    ),
   stuck_ms: z
     .number()
     .int()
     .positive()
     .optional()
     .describe('how long a loading indicator may last before it counts as stuck (10000)'),
-  prepare: z.string().optional().describe('twin only: a shell command run before the app opens'),
-  fresh: z.boolean().optional().describe('twin only: start from a fresh clone of its image'),
+  prepare: z
+    .string()
+    .optional()
+    .describe('twin only: a shell command run on the machine once the app is up'),
+  fresh: z.boolean().optional().describe('twin only: start from a fresh clone of the twin'),
+  os: z
+    .enum(SYSTEMS)
+    .optional()
+    .describe(
+      'twin only: the system of a machine attached by its screen (windows); twin knows the rest',
+    ),
+  shell: z
+    .string()
+    .optional()
+    .describe(
+      'Windows only: the command that runs PowerShell on the machine, e.g. ssh -p 2222 me@127.0.0.1',
+    ),
   out: z
     .string()
     .optional()
@@ -77,9 +102,12 @@ function choiceOf(a: OpenInput): OpenChoice {
     address: a.url,
     as: a.as,
     viewport: a.viewport,
+    device: a.device,
     colorScheme: a.color_scheme,
     prepare: a.prepare,
     fresh: a.fresh,
+    os: a.os,
+    shell: a.shell,
     out: a.out,
     detectors,
   }
@@ -161,12 +189,14 @@ function registerActions(server: McpServer, tester: Tools): void {
     'press',
     {
       description:
-        'Press a key (Tab, Enter, Escape, ArrowDown…), on an element or on whatever has focus.',
+        'Press a key (Tab, Enter, Escape, ArrowDown…), on an element or on whatever has focus. On a twin with no element: a key or chord as twin names it (return, escape, cmd+t; back and gohome on a phone).',
       inputSchema: { key: z.string(), ref: ref.optional() },
     },
     (a) => tester.act('press', a.ref, a.key),
   )
-  tool('back', { description: 'Go back in history.' }, () => tester.act('back'))
+  tool('back', { description: 'Go back: the browser history, or the back key on Android.' }, () =>
+    tester.act('back'),
+  )
   tool(
     'expect',
     {
@@ -177,7 +207,50 @@ function registerActions(server: McpServer, tester: Tools): void {
   )
 }
 
+const pixel = z.number().int().nonnegative()
+
+/** The screen's own actions: any twin, with or without a tree, and a canvas on the web. */
+function registerScreen(server: McpServer, tester: Tools): void {
+  const tool = server.registerTool.bind(server)
+  tool(
+    'tap',
+    {
+      description:
+        'Tap or click at a point of the last screenshot, in its pixels (CSS pixels on the web). For what the tree does not show: a game, a canvas, a system with no tree. Kept in the test as the screen point pressed.',
+      inputSchema: { x: pixel, y: pixel },
+    },
+    (a) => tester.act('tap', undefined, `${a.x},${a.y}`),
+  )
+  tool(
+    'swipe',
+    {
+      description:
+        'Press at one point of the last screenshot and move to another: scroll a list, pull to refresh, drag.',
+      inputSchema: { x1: pixel, y1: pixel, x2: pixel, y2: pixel },
+    },
+    (a) => tester.act('swipe', undefined, `${a.x1},${a.y1},${a.x2},${a.y2}`),
+  )
+  tool(
+    'type',
+    {
+      description: 'Type text into whatever has the focus.',
+      inputSchema: { text: z.string() },
+    },
+    (a) => tester.act('type', undefined, a.text),
+  )
+  tool(
+    'run',
+    {
+      description:
+        "Run a command on the twin's machine and see what it printed: install or reset the app, read its log, change a setting. A shell command on macOS, Linux and Android; PowerShell on Windows; on iPhone, simctl's arguments after its device (install App.app, launch com.x.y, openurl, spawn log show). Kept in the test, so a replay does it too.",
+      inputSchema: { command: z.string() },
+    },
+    (a) => tester.act('run', undefined, a.command),
+  )
+}
+
 export function register(server: McpServer, tester: Tools): void {
   registerLooking(server, tester)
   registerActions(server, tester)
+  registerScreen(server, tester)
 }

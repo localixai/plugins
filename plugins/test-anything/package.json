@@ -24,7 +24,7 @@
     "test": "bun test",
     "build": "bun scripts/build.ts",
     "check": "bun run check:static && bun run test",
-    "test:unit": "bun test packages apps/cli/tests/version.test.ts apps/cli/tests/choices.test.ts"
+    "test:unit": "bun test packages apps/cli/tests/version.test.ts apps/cli/tests/desks.test.ts apps/cli/tests/paint.test.ts"
   },
   "devDependencies": {
     "@swc/core": "1.16.30",

@@ -18,8 +18,16 @@ const TYPES: Record<string, string> = {
 }
 
 /** Each bug's files as data URLs, keyed `persona/file` as the scoped report names them. */
-async function assets(out: string, runs: readonly PersonaRun[]): Promise<Map<string, string>> {
+async function assets(
+  out: string,
+  runs: readonly PersonaRun[],
+  sheets: readonly string[],
+): Promise<Map<string, string>> {
   const found = new Map<string, string>()
+  for (const sheet of sheets) {
+    const path = join(out, sheet)
+    if (existsSync(path)) found.set(sheet, `data:image/png;base64,${await readBase64(path)}`)
+  }
   for (const run of runs) {
     for (const bug of run.bugs) {
       for (const file of [bug.evidence.screenshot, bug.evidence.clip]) {
@@ -65,6 +73,6 @@ export async function writeReport(
   const report = buildReport(head, scoped(runs), bars)
   await writeText(join(out, 'report.json'), JSON.stringify(report, null, 2))
   const page = join(out, 'report.html')
-  await writeText(page, renderHtml(report, await assets(out, runs)))
+  await writeText(page, renderHtml(report, await assets(out, runs, head.sheets ?? [])))
   return page
 }

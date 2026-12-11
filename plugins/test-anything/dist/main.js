@@ -35,6 +35,1893 @@ var __toESM = (mod, isNodeMode, target) => {
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 var __require = /* @__PURE__ */ createRequire(import.meta.url);
 
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/chunkstream.js
+var require_chunkstream = __commonJS(function(exports, module) {
+  var util = __require("util");
+  var Stream = __require("stream");
+  var ChunkStream = module.exports = function() {
+    Stream.call(this);
+    this._buffers = [];
+    this._buffered = 0;
+    this._reads = [];
+    this._paused = false;
+    this._encoding = "utf8";
+    this.writable = true;
+  };
+  util.inherits(ChunkStream, Stream);
+  ChunkStream.prototype.read = function(length, callback) {
+    this._reads.push({
+      length: Math.abs(length),
+      allowLess: length < 0,
+      func: callback
+    });
+    process.nextTick(function() {
+      this._process();
+      if (this._paused && this._reads && this._reads.length > 0) {
+        this._paused = false;
+        this.emit("drain");
+      }
+    }.bind(this));
+  };
+  ChunkStream.prototype.write = function(data, encoding) {
+    if (!this.writable) {
+      this.emit("error", new Error("Stream not writable"));
+      return false;
+    }
+    let dataBuffer;
+    if (Buffer.isBuffer(data)) {
+      dataBuffer = data;
+    } else {
+      dataBuffer = Buffer.from(data, encoding || this._encoding);
+    }
+    this._buffers.push(dataBuffer);
+    this._buffered += dataBuffer.length;
+    this._process();
+    if (this._reads && this._reads.length === 0) {
+      this._paused = true;
+    }
+    return this.writable && !this._paused;
+  };
+  ChunkStream.prototype.end = function(data, encoding) {
+    if (data) {
+      this.write(data, encoding);
+    }
+    this.writable = false;
+    if (!this._buffers) {
+      return;
+    }
+    if (this._buffers.length === 0) {
+      this._end();
+    } else {
+      this._buffers.push(null);
+      this._process();
+    }
+  };
+  ChunkStream.prototype.destroySoon = ChunkStream.prototype.end;
+  ChunkStream.prototype._end = function() {
+    if (this._reads.length > 0) {
+      this.emit("error", new Error("Unexpected end of input"));
+    }
+    this.destroy();
+  };
+  ChunkStream.prototype.destroy = function() {
+    if (!this._buffers) {
+      return;
+    }
+    this.writable = false;
+    this._reads = null;
+    this._buffers = null;
+    this.emit("close");
+  };
+  ChunkStream.prototype._processReadAllowingLess = function(read) {
+    this._reads.shift();
+    let smallerBuf = this._buffers[0];
+    if (smallerBuf.length > read.length) {
+      this._buffered -= read.length;
+      this._buffers[0] = smallerBuf.slice(read.length);
+      read.func.call(this, smallerBuf.slice(0, read.length));
+    } else {
+      this._buffered -= smallerBuf.length;
+      this._buffers.shift();
+      read.func.call(this, smallerBuf);
+    }
+  };
+  ChunkStream.prototype._processRead = function(read) {
+    this._reads.shift();
+    let pos = 0;
+    let count = 0;
+    let data = Buffer.alloc(read.length);
+    while (pos < read.length) {
+      let buf = this._buffers[count++];
+      let len = Math.min(buf.length, read.length - pos);
+      buf.copy(data, pos, 0, len);
+      pos += len;
+      if (len !== buf.length) {
+        this._buffers[--count] = buf.slice(len);
+      }
+    }
+    if (count > 0) {
+      this._buffers.splice(0, count);
+    }
+    this._buffered -= read.length;
+    read.func.call(this, data);
+  };
+  ChunkStream.prototype._process = function() {
+    try {
+      while (this._buffered > 0 && this._reads && this._reads.length > 0) {
+        let read = this._reads[0];
+        if (read.allowLess) {
+          this._processReadAllowingLess(read);
+        } else if (this._buffered >= read.length) {
+          this._processRead(read);
+        } else {
+          break;
+        }
+      }
+      if (this._buffers && !this.writable) {
+        this._end();
+      }
+    } catch (ex) {
+      this.emit("error", ex);
+    }
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/interlace.js
+var require_interlace = __commonJS(function(exports) {
+  var imagePasses = [
+    {
+      x: [0],
+      y: [0]
+    },
+    {
+      x: [4],
+      y: [0]
+    },
+    {
+      x: [0, 4],
+      y: [4]
+    },
+    {
+      x: [2, 6],
+      y: [0, 4]
+    },
+    {
+      x: [0, 2, 4, 6],
+      y: [2, 6]
+    },
+    {
+      x: [1, 3, 5, 7],
+      y: [0, 2, 4, 6]
+    },
+    {
+      x: [0, 1, 2, 3, 4, 5, 6, 7],
+      y: [1, 3, 5, 7]
+    }
+  ];
+  exports.getImagePasses = function(width, height) {
+    let images = [];
+    let xLeftOver = width % 8;
+    let yLeftOver = height % 8;
+    let xRepeats = (width - xLeftOver) / 8;
+    let yRepeats = (height - yLeftOver) / 8;
+    for (let i = 0;i < imagePasses.length; i++) {
+      let pass = imagePasses[i];
+      let passWidth = xRepeats * pass.x.length;
+      let passHeight = yRepeats * pass.y.length;
+      for (let j = 0;j < pass.x.length; j++) {
+        if (pass.x[j] < xLeftOver) {
+          passWidth++;
+        } else {
+          break;
+        }
+      }
+      for (let j = 0;j < pass.y.length; j++) {
+        if (pass.y[j] < yLeftOver) {
+          passHeight++;
+        } else {
+          break;
+        }
+      }
+      if (passWidth > 0 && passHeight > 0) {
+        images.push({ width: passWidth, height: passHeight, index: i });
+      }
+    }
+    return images;
+  };
+  exports.getInterlaceIterator = function(width) {
+    return function(x, y, pass) {
+      let outerXLeftOver = x % imagePasses[pass].x.length;
+      let outerX = (x - outerXLeftOver) / imagePasses[pass].x.length * 8 + imagePasses[pass].x[outerXLeftOver];
+      let outerYLeftOver = y % imagePasses[pass].y.length;
+      let outerY = (y - outerYLeftOver) / imagePasses[pass].y.length * 8 + imagePasses[pass].y[outerYLeftOver];
+      return outerX * 4 + outerY * width * 4;
+    };
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/paeth-predictor.js
+var require_paeth_predictor = __commonJS(function(exports, module) {
+  module.exports = function paethPredictor(left, above, upLeft) {
+    let paeth = left + above - upLeft;
+    let pLeft = Math.abs(paeth - left);
+    let pAbove = Math.abs(paeth - above);
+    let pUpLeft = Math.abs(paeth - upLeft);
+    if (pLeft <= pAbove && pLeft <= pUpLeft) {
+      return left;
+    }
+    if (pAbove <= pUpLeft) {
+      return above;
+    }
+    return upLeft;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse.js
+var require_filter_parse = __commonJS(function(exports, module) {
+  var interlaceUtils = require_interlace();
+  var paethPredictor = require_paeth_predictor();
+  function getByteWidth(width, bpp, depth) {
+    let byteWidth = width * bpp;
+    if (depth !== 8) {
+      byteWidth = Math.ceil(byteWidth / (8 / depth));
+    }
+    return byteWidth;
+  }
+  var Filter = module.exports = function(bitmapInfo, dependencies) {
+    let width = bitmapInfo.width;
+    let height = bitmapInfo.height;
+    let interlace = bitmapInfo.interlace;
+    let bpp = bitmapInfo.bpp;
+    let depth = bitmapInfo.depth;
+    this.read = dependencies.read;
+    this.write = dependencies.write;
+    this.complete = dependencies.complete;
+    this._imageIndex = 0;
+    this._images = [];
+    if (interlace) {
+      let passes = interlaceUtils.getImagePasses(width, height);
+      for (let i = 0;i < passes.length; i++) {
+        this._images.push({
+          byteWidth: getByteWidth(passes[i].width, bpp, depth),
+          height: passes[i].height,
+          lineIndex: 0
+        });
+      }
+    } else {
+      this._images.push({
+        byteWidth: getByteWidth(width, bpp, depth),
+        height,
+        lineIndex: 0
+      });
+    }
+    if (depth === 8) {
+      this._xComparison = bpp;
+    } else if (depth === 16) {
+      this._xComparison = bpp * 2;
+    } else {
+      this._xComparison = 1;
+    }
+  };
+  Filter.prototype.start = function() {
+    this.read(this._images[this._imageIndex].byteWidth + 1, this._reverseFilterLine.bind(this));
+  };
+  Filter.prototype._unFilterType1 = function(rawData, unfilteredLine, byteWidth) {
+    let xComparison = this._xComparison;
+    let xBiggerThan = xComparison - 1;
+    for (let x = 0;x < byteWidth; x++) {
+      let rawByte = rawData[1 + x];
+      let f1Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
+      unfilteredLine[x] = rawByte + f1Left;
+    }
+  };
+  Filter.prototype._unFilterType2 = function(rawData, unfilteredLine, byteWidth) {
+    let lastLine = this._lastLine;
+    for (let x = 0;x < byteWidth; x++) {
+      let rawByte = rawData[1 + x];
+      let f2Up = lastLine ? lastLine[x] : 0;
+      unfilteredLine[x] = rawByte + f2Up;
+    }
+  };
+  Filter.prototype._unFilterType3 = function(rawData, unfilteredLine, byteWidth) {
+    let xComparison = this._xComparison;
+    let xBiggerThan = xComparison - 1;
+    let lastLine = this._lastLine;
+    for (let x = 0;x < byteWidth; x++) {
+      let rawByte = rawData[1 + x];
+      let f3Up = lastLine ? lastLine[x] : 0;
+      let f3Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
+      let f3Add = Math.floor((f3Left + f3Up) / 2);
+      unfilteredLine[x] = rawByte + f3Add;
+    }
+  };
+  Filter.prototype._unFilterType4 = function(rawData, unfilteredLine, byteWidth) {
+    let xComparison = this._xComparison;
+    let xBiggerThan = xComparison - 1;
+    let lastLine = this._lastLine;
+    for (let x = 0;x < byteWidth; x++) {
+      let rawByte = rawData[1 + x];
+      let f4Up = lastLine ? lastLine[x] : 0;
+      let f4Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
+      let f4UpLeft = x > xBiggerThan && lastLine ? lastLine[x - xComparison] : 0;
+      let f4Add = paethPredictor(f4Left, f4Up, f4UpLeft);
+      unfilteredLine[x] = rawByte + f4Add;
+    }
+  };
+  Filter.prototype._reverseFilterLine = function(rawData) {
+    let filter = rawData[0];
+    let unfilteredLine;
+    let currentImage = this._images[this._imageIndex];
+    let byteWidth = currentImage.byteWidth;
+    if (filter === 0) {
+      unfilteredLine = rawData.slice(1, byteWidth + 1);
+    } else {
+      unfilteredLine = Buffer.alloc(byteWidth);
+      switch (filter) {
+        case 1:
+          this._unFilterType1(rawData, unfilteredLine, byteWidth);
+          break;
+        case 2:
+          this._unFilterType2(rawData, unfilteredLine, byteWidth);
+          break;
+        case 3:
+          this._unFilterType3(rawData, unfilteredLine, byteWidth);
+          break;
+        case 4:
+          this._unFilterType4(rawData, unfilteredLine, byteWidth);
+          break;
+        default:
+          throw new Error("Unrecognised filter type - " + filter);
+      }
+    }
+    this.write(unfilteredLine);
+    currentImage.lineIndex++;
+    if (currentImage.lineIndex >= currentImage.height) {
+      this._lastLine = null;
+      this._imageIndex++;
+      currentImage = this._images[this._imageIndex];
+    } else {
+      this._lastLine = unfilteredLine;
+    }
+    if (currentImage) {
+      this.read(currentImage.byteWidth + 1, this._reverseFilterLine.bind(this));
+    } else {
+      this._lastLine = null;
+      this.complete();
+    }
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse-async.js
+var require_filter_parse_async = __commonJS(function(exports, module) {
+  var util = __require("util");
+  var ChunkStream = require_chunkstream();
+  var Filter = require_filter_parse();
+  var FilterAsync = module.exports = function(bitmapInfo) {
+    ChunkStream.call(this);
+    let buffers = [];
+    let that = this;
+    this._filter = new Filter(bitmapInfo, {
+      read: this.read.bind(this),
+      write: function(buffer) {
+        buffers.push(buffer);
+      },
+      complete: function() {
+        that.emit("complete", Buffer.concat(buffers));
+      }
+    });
+    this._filter.start();
+  };
+  util.inherits(FilterAsync, ChunkStream);
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/constants.js
+var require_constants = __commonJS(function(exports, module) {
+  module.exports = {
+    PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
+    TYPE_IHDR: 1229472850,
+    TYPE_IEND: 1229278788,
+    TYPE_IDAT: 1229209940,
+    TYPE_PLTE: 1347179589,
+    TYPE_tRNS: 1951551059,
+    TYPE_gAMA: 1732332865,
+    COLORTYPE_GRAYSCALE: 0,
+    COLORTYPE_PALETTE: 1,
+    COLORTYPE_COLOR: 2,
+    COLORTYPE_ALPHA: 4,
+    COLORTYPE_PALETTE_COLOR: 3,
+    COLORTYPE_COLOR_ALPHA: 6,
+    COLORTYPE_TO_BPP_MAP: {
+      0: 1,
+      2: 3,
+      3: 1,
+      4: 2,
+      6: 4
+    },
+    GAMMA_DIVISION: 1e5
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/crc.js
+var require_crc = __commonJS(function(exports, module) {
+  var crcTable = [];
+  (function() {
+    for (let i = 0;i < 256; i++) {
+      let currentCrc = i;
+      for (let j = 0;j < 8; j++) {
+        if (currentCrc & 1) {
+          currentCrc = 3988292384 ^ currentCrc >>> 1;
+        } else {
+          currentCrc = currentCrc >>> 1;
+        }
+      }
+      crcTable[i] = currentCrc;
+    }
+  })();
+  var CrcCalculator = module.exports = function() {
+    this._crc = -1;
+  };
+  CrcCalculator.prototype.write = function(data) {
+    for (let i = 0;i < data.length; i++) {
+      this._crc = crcTable[(this._crc ^ data[i]) & 255] ^ this._crc >>> 8;
+    }
+    return true;
+  };
+  CrcCalculator.prototype.crc32 = function() {
+    return this._crc ^ -1;
+  };
+  CrcCalculator.crc32 = function(buf) {
+    let crc = -1;
+    for (let i = 0;i < buf.length; i++) {
+      crc = crcTable[(crc ^ buf[i]) & 255] ^ crc >>> 8;
+    }
+    return crc ^ -1;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser.js
+var require_parser = __commonJS(function(exports, module) {
+  var constants = require_constants();
+  var CrcCalculator = require_crc();
+  var Parser = module.exports = function(options, dependencies) {
+    this._options = options;
+    options.checkCRC = options.checkCRC !== false;
+    this._hasIHDR = false;
+    this._hasIEND = false;
+    this._emittedHeadersFinished = false;
+    this._palette = [];
+    this._colorType = 0;
+    this._chunks = {};
+    this._chunks[constants.TYPE_IHDR] = this._handleIHDR.bind(this);
+    this._chunks[constants.TYPE_IEND] = this._handleIEND.bind(this);
+    this._chunks[constants.TYPE_IDAT] = this._handleIDAT.bind(this);
+    this._chunks[constants.TYPE_PLTE] = this._handlePLTE.bind(this);
+    this._chunks[constants.TYPE_tRNS] = this._handleTRNS.bind(this);
+    this._chunks[constants.TYPE_gAMA] = this._handleGAMA.bind(this);
+    this.read = dependencies.read;
+    this.error = dependencies.error;
+    this.metadata = dependencies.metadata;
+    this.gamma = dependencies.gamma;
+    this.transColor = dependencies.transColor;
+    this.palette = dependencies.palette;
+    this.parsed = dependencies.parsed;
+    this.inflateData = dependencies.inflateData;
+    this.finished = dependencies.finished;
+    this.simpleTransparency = dependencies.simpleTransparency;
+    this.headersFinished = dependencies.headersFinished || function() {};
+  };
+  Parser.prototype.start = function() {
+    this.read(constants.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+  };
+  Parser.prototype._parseSignature = function(data) {
+    let signature = constants.PNG_SIGNATURE;
+    for (let i = 0;i < signature.length; i++) {
+      if (data[i] !== signature[i]) {
+        this.error(new Error("Invalid file signature"));
+        return;
+      }
+    }
+    this.read(8, this._parseChunkBegin.bind(this));
+  };
+  Parser.prototype._parseChunkBegin = function(data) {
+    let length = data.readUInt32BE(0);
+    let type = data.readUInt32BE(4);
+    let name = "";
+    for (let i = 4;i < 8; i++) {
+      name += String.fromCharCode(data[i]);
+    }
+    let ancillary = Boolean(data[4] & 32);
+    if (!this._hasIHDR && type !== constants.TYPE_IHDR) {
+      this.error(new Error("Expected IHDR on beggining"));
+      return;
+    }
+    this._crc = new CrcCalculator;
+    this._crc.write(Buffer.from(name));
+    if (this._chunks[type]) {
+      return this._chunks[type](length);
+    }
+    if (!ancillary) {
+      this.error(new Error("Unsupported critical chunk type " + name));
+      return;
+    }
+    this.read(length + 4, this._skipChunk.bind(this));
+  };
+  Parser.prototype._skipChunk = function() {
+    this.read(8, this._parseChunkBegin.bind(this));
+  };
+  Parser.prototype._handleChunkEnd = function() {
+    this.read(4, this._parseChunkEnd.bind(this));
+  };
+  Parser.prototype._parseChunkEnd = function(data) {
+    let fileCrc = data.readInt32BE(0);
+    let calcCrc = this._crc.crc32();
+    if (this._options.checkCRC && calcCrc !== fileCrc) {
+      this.error(new Error("Crc error - " + fileCrc + " - " + calcCrc));
+      return;
+    }
+    if (!this._hasIEND) {
+      this.read(8, this._parseChunkBegin.bind(this));
+    }
+  };
+  Parser.prototype._handleIHDR = function(length) {
+    this.read(length, this._parseIHDR.bind(this));
+  };
+  Parser.prototype._parseIHDR = function(data) {
+    this._crc.write(data);
+    let width = data.readUInt32BE(0);
+    let height = data.readUInt32BE(4);
+    let depth = data[8];
+    let colorType = data[9];
+    let compr = data[10];
+    let filter = data[11];
+    let interlace = data[12];
+    if (depth !== 8 && depth !== 4 && depth !== 2 && depth !== 1 && depth !== 16) {
+      this.error(new Error("Unsupported bit depth " + depth));
+      return;
+    }
+    if (!(colorType in constants.COLORTYPE_TO_BPP_MAP)) {
+      this.error(new Error("Unsupported color type"));
+      return;
+    }
+    if (compr !== 0) {
+      this.error(new Error("Unsupported compression method"));
+      return;
+    }
+    if (filter !== 0) {
+      this.error(new Error("Unsupported filter method"));
+      return;
+    }
+    if (interlace !== 0 && interlace !== 1) {
+      this.error(new Error("Unsupported interlace method"));
+      return;
+    }
+    this._colorType = colorType;
+    let bpp = constants.COLORTYPE_TO_BPP_MAP[this._colorType];
+    this._hasIHDR = true;
+    this.metadata({
+      width,
+      height,
+      depth,
+      interlace: Boolean(interlace),
+      palette: Boolean(colorType & constants.COLORTYPE_PALETTE),
+      color: Boolean(colorType & constants.COLORTYPE_COLOR),
+      alpha: Boolean(colorType & constants.COLORTYPE_ALPHA),
+      bpp,
+      colorType
+    });
+    this._handleChunkEnd();
+  };
+  Parser.prototype._handlePLTE = function(length) {
+    this.read(length, this._parsePLTE.bind(this));
+  };
+  Parser.prototype._parsePLTE = function(data) {
+    this._crc.write(data);
+    let entries = Math.floor(data.length / 3);
+    for (let i = 0;i < entries; i++) {
+      this._palette.push([data[i * 3], data[i * 3 + 1], data[i * 3 + 2], 255]);
+    }
+    this.palette(this._palette);
+    this._handleChunkEnd();
+  };
+  Parser.prototype._handleTRNS = function(length) {
+    this.simpleTransparency();
+    this.read(length, this._parseTRNS.bind(this));
+  };
+  Parser.prototype._parseTRNS = function(data) {
+    this._crc.write(data);
+    if (this._colorType === constants.COLORTYPE_PALETTE_COLOR) {
+      if (this._palette.length === 0) {
+        this.error(new Error("Transparency chunk must be after palette"));
+        return;
+      }
+      if (data.length > this._palette.length) {
+        this.error(new Error("More transparent colors than palette size"));
+        return;
+      }
+      for (let i = 0;i < data.length; i++) {
+        this._palette[i][3] = data[i];
+      }
+      this.palette(this._palette);
+    }
+    if (this._colorType === constants.COLORTYPE_GRAYSCALE) {
+      this.transColor([data.readUInt16BE(0)]);
+    }
+    if (this._colorType === constants.COLORTYPE_COLOR) {
+      this.transColor([
+        data.readUInt16BE(0),
+        data.readUInt16BE(2),
+        data.readUInt16BE(4)
+      ]);
+    }
+    this._handleChunkEnd();
+  };
+  Parser.prototype._handleGAMA = function(length) {
+    this.read(length, this._parseGAMA.bind(this));
+  };
+  Parser.prototype._parseGAMA = function(data) {
+    this._crc.write(data);
+    this.gamma(data.readUInt32BE(0) / constants.GAMMA_DIVISION);
+    this._handleChunkEnd();
+  };
+  Parser.prototype._handleIDAT = function(length) {
+    if (!this._emittedHeadersFinished) {
+      this._emittedHeadersFinished = true;
+      this.headersFinished();
+    }
+    this.read(-length, this._parseIDAT.bind(this, length));
+  };
+  Parser.prototype._parseIDAT = function(length, data) {
+    this._crc.write(data);
+    if (this._colorType === constants.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      throw new Error("Expected palette not found");
+    }
+    this.inflateData(data);
+    let leftOverLength = length - data.length;
+    if (leftOverLength > 0) {
+      this._handleIDAT(leftOverLength);
+    } else {
+      this._handleChunkEnd();
+    }
+  };
+  Parser.prototype._handleIEND = function(length) {
+    this.read(length, this._parseIEND.bind(this));
+  };
+  Parser.prototype._parseIEND = function(data) {
+    this._crc.write(data);
+    this._hasIEND = true;
+    this._handleChunkEnd();
+    if (this.finished) {
+      this.finished();
+    }
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/bitmapper.js
+var require_bitmapper = __commonJS(function(exports) {
+  var interlaceUtils = require_interlace();
+  var pixelBppMapper = [
+    function() {},
+    function(pxData, data, pxPos, rawPos) {
+      if (rawPos === data.length) {
+        throw new Error("Ran out of data");
+      }
+      let pixel = data[rawPos];
+      pxData[pxPos] = pixel;
+      pxData[pxPos + 1] = pixel;
+      pxData[pxPos + 2] = pixel;
+      pxData[pxPos + 3] = 255;
+    },
+    function(pxData, data, pxPos, rawPos) {
+      if (rawPos + 1 >= data.length) {
+        throw new Error("Ran out of data");
+      }
+      let pixel = data[rawPos];
+      pxData[pxPos] = pixel;
+      pxData[pxPos + 1] = pixel;
+      pxData[pxPos + 2] = pixel;
+      pxData[pxPos + 3] = data[rawPos + 1];
+    },
+    function(pxData, data, pxPos, rawPos) {
+      if (rawPos + 2 >= data.length) {
+        throw new Error("Ran out of data");
+      }
+      pxData[pxPos] = data[rawPos];
+      pxData[pxPos + 1] = data[rawPos + 1];
+      pxData[pxPos + 2] = data[rawPos + 2];
+      pxData[pxPos + 3] = 255;
+    },
+    function(pxData, data, pxPos, rawPos) {
+      if (rawPos + 3 >= data.length) {
+        throw new Error("Ran out of data");
+      }
+      pxData[pxPos] = data[rawPos];
+      pxData[pxPos + 1] = data[rawPos + 1];
+      pxData[pxPos + 2] = data[rawPos + 2];
+      pxData[pxPos + 3] = data[rawPos + 3];
+    }
+  ];
+  var pixelBppCustomMapper = [
+    function() {},
+    function(pxData, pixelData, pxPos, maxBit) {
+      let pixel = pixelData[0];
+      pxData[pxPos] = pixel;
+      pxData[pxPos + 1] = pixel;
+      pxData[pxPos + 2] = pixel;
+      pxData[pxPos + 3] = maxBit;
+    },
+    function(pxData, pixelData, pxPos) {
+      let pixel = pixelData[0];
+      pxData[pxPos] = pixel;
+      pxData[pxPos + 1] = pixel;
+      pxData[pxPos + 2] = pixel;
+      pxData[pxPos + 3] = pixelData[1];
+    },
+    function(pxData, pixelData, pxPos, maxBit) {
+      pxData[pxPos] = pixelData[0];
+      pxData[pxPos + 1] = pixelData[1];
+      pxData[pxPos + 2] = pixelData[2];
+      pxData[pxPos + 3] = maxBit;
+    },
+    function(pxData, pixelData, pxPos) {
+      pxData[pxPos] = pixelData[0];
+      pxData[pxPos + 1] = pixelData[1];
+      pxData[pxPos + 2] = pixelData[2];
+      pxData[pxPos + 3] = pixelData[3];
+    }
+  ];
+  function bitRetriever(data, depth) {
+    let leftOver = [];
+    let i = 0;
+    function split() {
+      if (i === data.length) {
+        throw new Error("Ran out of data");
+      }
+      let byte = data[i];
+      i++;
+      let byte8, byte7, byte6, byte5, byte4, byte3, byte2, byte1;
+      switch (depth) {
+        default:
+          throw new Error("unrecognised depth");
+        case 16:
+          byte2 = data[i];
+          i++;
+          leftOver.push((byte << 8) + byte2);
+          break;
+        case 4:
+          byte2 = byte & 15;
+          byte1 = byte >> 4;
+          leftOver.push(byte1, byte2);
+          break;
+        case 2:
+          byte4 = byte & 3;
+          byte3 = byte >> 2 & 3;
+          byte2 = byte >> 4 & 3;
+          byte1 = byte >> 6 & 3;
+          leftOver.push(byte1, byte2, byte3, byte4);
+          break;
+        case 1:
+          byte8 = byte & 1;
+          byte7 = byte >> 1 & 1;
+          byte6 = byte >> 2 & 1;
+          byte5 = byte >> 3 & 1;
+          byte4 = byte >> 4 & 1;
+          byte3 = byte >> 5 & 1;
+          byte2 = byte >> 6 & 1;
+          byte1 = byte >> 7 & 1;
+          leftOver.push(byte1, byte2, byte3, byte4, byte5, byte6, byte7, byte8);
+          break;
+      }
+    }
+    return {
+      get: function(count) {
+        while (leftOver.length < count) {
+          split();
+        }
+        let returner = leftOver.slice(0, count);
+        leftOver = leftOver.slice(count);
+        return returner;
+      },
+      resetAfterLine: function() {
+        leftOver.length = 0;
+      },
+      end: function() {
+        if (i !== data.length) {
+          throw new Error("extra data found");
+        }
+      }
+    };
+  }
+  function mapImage8Bit(image, pxData, getPxPos, bpp, data, rawPos) {
+    let imageWidth = image.width;
+    let imageHeight = image.height;
+    let imagePass = image.index;
+    for (let y = 0;y < imageHeight; y++) {
+      for (let x = 0;x < imageWidth; x++) {
+        let pxPos = getPxPos(x, y, imagePass);
+        pixelBppMapper[bpp](pxData, data, pxPos, rawPos);
+        rawPos += bpp;
+      }
+    }
+    return rawPos;
+  }
+  function mapImageCustomBit(image, pxData, getPxPos, bpp, bits, maxBit) {
+    let imageWidth = image.width;
+    let imageHeight = image.height;
+    let imagePass = image.index;
+    for (let y = 0;y < imageHeight; y++) {
+      for (let x = 0;x < imageWidth; x++) {
+        let pixelData = bits.get(bpp);
+        let pxPos = getPxPos(x, y, imagePass);
+        pixelBppCustomMapper[bpp](pxData, pixelData, pxPos, maxBit);
+      }
+      bits.resetAfterLine();
+    }
+  }
+  exports.dataToBitMap = function(data, bitmapInfo) {
+    let width = bitmapInfo.width;
+    let height = bitmapInfo.height;
+    let depth = bitmapInfo.depth;
+    let bpp = bitmapInfo.bpp;
+    let interlace = bitmapInfo.interlace;
+    let bits;
+    if (depth !== 8) {
+      bits = bitRetriever(data, depth);
+    }
+    let pxData;
+    if (depth <= 8) {
+      pxData = Buffer.alloc(width * height * 4);
+    } else {
+      pxData = new Uint16Array(width * height * 4);
+    }
+    let maxBit = Math.pow(2, depth) - 1;
+    let rawPos = 0;
+    let images;
+    let getPxPos;
+    if (interlace) {
+      images = interlaceUtils.getImagePasses(width, height);
+      getPxPos = interlaceUtils.getInterlaceIterator(width, height);
+    } else {
+      let nonInterlacedPxPos = 0;
+      getPxPos = function() {
+        let returner = nonInterlacedPxPos;
+        nonInterlacedPxPos += 4;
+        return returner;
+      };
+      images = [{ width, height }];
+    }
+    for (let imageIndex = 0;imageIndex < images.length; imageIndex++) {
+      if (depth === 8) {
+        rawPos = mapImage8Bit(images[imageIndex], pxData, getPxPos, bpp, data, rawPos);
+      } else {
+        mapImageCustomBit(images[imageIndex], pxData, getPxPos, bpp, bits, maxBit);
+      }
+    }
+    if (depth === 8) {
+      if (rawPos !== data.length) {
+        throw new Error("extra data found");
+      }
+    } else {
+      bits.end();
+    }
+    return pxData;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/format-normaliser.js
+var require_format_normaliser = __commonJS(function(exports, module) {
+  function dePalette(indata, outdata, width, height, palette) {
+    let pxPos = 0;
+    for (let y = 0;y < height; y++) {
+      for (let x = 0;x < width; x++) {
+        let color = palette[indata[pxPos]];
+        if (!color) {
+          throw new Error("index " + indata[pxPos] + " not in palette");
+        }
+        for (let i = 0;i < 4; i++) {
+          outdata[pxPos + i] = color[i];
+        }
+        pxPos += 4;
+      }
+    }
+  }
+  function replaceTransparentColor(indata, outdata, width, height, transColor) {
+    let pxPos = 0;
+    for (let y = 0;y < height; y++) {
+      for (let x = 0;x < width; x++) {
+        let makeTrans = false;
+        if (transColor.length === 1) {
+          if (transColor[0] === indata[pxPos]) {
+            makeTrans = true;
+          }
+        } else if (transColor[0] === indata[pxPos] && transColor[1] === indata[pxPos + 1] && transColor[2] === indata[pxPos + 2]) {
+          makeTrans = true;
+        }
+        if (makeTrans) {
+          for (let i = 0;i < 4; i++) {
+            outdata[pxPos + i] = 0;
+          }
+        }
+        pxPos += 4;
+      }
+    }
+  }
+  function scaleDepth(indata, outdata, width, height, depth) {
+    let maxOutSample = 255;
+    let maxInSample = Math.pow(2, depth) - 1;
+    let pxPos = 0;
+    for (let y = 0;y < height; y++) {
+      for (let x = 0;x < width; x++) {
+        for (let i = 0;i < 4; i++) {
+          outdata[pxPos + i] = Math.floor(indata[pxPos + i] * maxOutSample / maxInSample + 0.5);
+        }
+        pxPos += 4;
+      }
+    }
+  }
+  module.exports = function(indata, imageData, skipRescale = false) {
+    let depth = imageData.depth;
+    let width = imageData.width;
+    let height = imageData.height;
+    let colorType = imageData.colorType;
+    let transColor = imageData.transColor;
+    let palette = imageData.palette;
+    let outdata = indata;
+    if (colorType === 3) {
+      dePalette(indata, outdata, width, height, palette);
+    } else {
+      if (transColor) {
+        replaceTransparentColor(indata, outdata, width, height, transColor);
+      }
+      if (depth !== 8 && !skipRescale) {
+        if (depth === 16) {
+          outdata = Buffer.alloc(width * height * 4);
+        }
+        scaleDepth(indata, outdata, width, height, depth);
+      }
+    }
+    return outdata;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser-async.js
+var require_parser_async = __commonJS(function(exports, module) {
+  var util = __require("util");
+  var zlib = __require("zlib");
+  var ChunkStream = require_chunkstream();
+  var FilterAsync = require_filter_parse_async();
+  var Parser = require_parser();
+  var bitmapper = require_bitmapper();
+  var formatNormaliser = require_format_normaliser();
+  var ParserAsync = module.exports = function(options) {
+    ChunkStream.call(this);
+    this._parser = new Parser(options, {
+      read: this.read.bind(this),
+      error: this._handleError.bind(this),
+      metadata: this._handleMetaData.bind(this),
+      gamma: this.emit.bind(this, "gamma"),
+      palette: this._handlePalette.bind(this),
+      transColor: this._handleTransColor.bind(this),
+      finished: this._finished.bind(this),
+      inflateData: this._inflateData.bind(this),
+      simpleTransparency: this._simpleTransparency.bind(this),
+      headersFinished: this._headersFinished.bind(this)
+    });
+    this._options = options;
+    this.writable = true;
+    this._parser.start();
+  };
+  util.inherits(ParserAsync, ChunkStream);
+  ParserAsync.prototype._handleError = function(err) {
+    this.emit("error", err);
+    this.writable = false;
+    this.destroy();
+    if (this._inflate && this._inflate.destroy) {
+      this._inflate.destroy();
+    }
+    if (this._filter) {
+      this._filter.destroy();
+      this._filter.on("error", function() {});
+    }
+    this.errord = true;
+  };
+  ParserAsync.prototype._inflateData = function(data) {
+    if (!this._inflate) {
+      if (this._bitmapInfo.interlace) {
+        this._inflate = zlib.createInflate();
+        this._inflate.on("error", this.emit.bind(this, "error"));
+        this._filter.on("complete", this._complete.bind(this));
+        this._inflate.pipe(this._filter);
+      } else {
+        let rowSize = (this._bitmapInfo.width * this._bitmapInfo.bpp * this._bitmapInfo.depth + 7 >> 3) + 1;
+        let imageSize = rowSize * this._bitmapInfo.height;
+        let chunkSize = Math.max(imageSize, zlib.Z_MIN_CHUNK);
+        this._inflate = zlib.createInflate({ chunkSize });
+        let leftToInflate = imageSize;
+        let emitError = this.emit.bind(this, "error");
+        this._inflate.on("error", function(err) {
+          if (!leftToInflate) {
+            return;
+          }
+          emitError(err);
+        });
+        this._filter.on("complete", this._complete.bind(this));
+        let filterWrite = this._filter.write.bind(this._filter);
+        this._inflate.on("data", function(chunk) {
+          if (!leftToInflate) {
+            return;
+          }
+          if (chunk.length > leftToInflate) {
+            chunk = chunk.slice(0, leftToInflate);
+          }
+          leftToInflate -= chunk.length;
+          filterWrite(chunk);
+        });
+        this._inflate.on("end", this._filter.end.bind(this._filter));
+      }
+    }
+    this._inflate.write(data);
+  };
+  ParserAsync.prototype._handleMetaData = function(metaData) {
+    this._metaData = metaData;
+    this._bitmapInfo = Object.create(metaData);
+    this._filter = new FilterAsync(this._bitmapInfo);
+  };
+  ParserAsync.prototype._handleTransColor = function(transColor) {
+    this._bitmapInfo.transColor = transColor;
+  };
+  ParserAsync.prototype._handlePalette = function(palette) {
+    this._bitmapInfo.palette = palette;
+  };
+  ParserAsync.prototype._simpleTransparency = function() {
+    this._metaData.alpha = true;
+  };
+  ParserAsync.prototype._headersFinished = function() {
+    this.emit("metadata", this._metaData);
+  };
+  ParserAsync.prototype._finished = function() {
+    if (this.errord) {
+      return;
+    }
+    if (!this._inflate) {
+      this.emit("error", "No Inflate block");
+    } else {
+      this._inflate.end();
+    }
+  };
+  ParserAsync.prototype._complete = function(filteredData) {
+    if (this.errord) {
+      return;
+    }
+    let normalisedBitmapData;
+    try {
+      let bitmapData = bitmapper.dataToBitMap(filteredData, this._bitmapInfo);
+      normalisedBitmapData = formatNormaliser(bitmapData, this._bitmapInfo, this._options.skipRescale);
+      bitmapData = null;
+    } catch (ex) {
+      this._handleError(ex);
+      return;
+    }
+    this.emit("parsed", normalisedBitmapData);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/bitpacker.js
+var require_bitpacker = __commonJS(function(exports, module) {
+  var constants = require_constants();
+  module.exports = function(dataIn, width, height, options) {
+    let outHasAlpha = [constants.COLORTYPE_COLOR_ALPHA, constants.COLORTYPE_ALPHA].indexOf(options.colorType) !== -1;
+    if (options.colorType === options.inputColorType) {
+      let bigEndian = function() {
+        let buffer = new ArrayBuffer(2);
+        new DataView(buffer).setInt16(0, 256, true);
+        return new Int16Array(buffer)[0] !== 256;
+      }();
+      if (options.bitDepth === 8 || options.bitDepth === 16 && bigEndian) {
+        return dataIn;
+      }
+    }
+    let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
+    let maxValue = 255;
+    let inBpp = constants.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+    if (inBpp === 4 && !options.inputHasAlpha) {
+      inBpp = 3;
+    }
+    let outBpp = constants.COLORTYPE_TO_BPP_MAP[options.colorType];
+    if (options.bitDepth === 16) {
+      maxValue = 65535;
+      outBpp *= 2;
+    }
+    let outData = Buffer.alloc(width * height * outBpp);
+    let inIndex = 0;
+    let outIndex = 0;
+    let bgColor = options.bgColor || {};
+    if (bgColor.red === undefined) {
+      bgColor.red = maxValue;
+    }
+    if (bgColor.green === undefined) {
+      bgColor.green = maxValue;
+    }
+    if (bgColor.blue === undefined) {
+      bgColor.blue = maxValue;
+    }
+    function getRGBA() {
+      let red;
+      let green;
+      let blue;
+      let alpha = maxValue;
+      switch (options.inputColorType) {
+        case constants.COLORTYPE_COLOR_ALPHA:
+          alpha = data[inIndex + 3];
+          red = data[inIndex];
+          green = data[inIndex + 1];
+          blue = data[inIndex + 2];
+          break;
+        case constants.COLORTYPE_COLOR:
+          red = data[inIndex];
+          green = data[inIndex + 1];
+          blue = data[inIndex + 2];
+          break;
+        case constants.COLORTYPE_ALPHA:
+          alpha = data[inIndex + 1];
+          red = data[inIndex];
+          green = red;
+          blue = red;
+          break;
+        case constants.COLORTYPE_GRAYSCALE:
+          red = data[inIndex];
+          green = red;
+          blue = red;
+          break;
+        default:
+          throw new Error("input color type:" + options.inputColorType + " is not supported at present");
+      }
+      if (options.inputHasAlpha) {
+        if (!outHasAlpha) {
+          alpha /= maxValue;
+          red = Math.min(Math.max(Math.round((1 - alpha) * bgColor.red + alpha * red), 0), maxValue);
+          green = Math.min(Math.max(Math.round((1 - alpha) * bgColor.green + alpha * green), 0), maxValue);
+          blue = Math.min(Math.max(Math.round((1 - alpha) * bgColor.blue + alpha * blue), 0), maxValue);
+        }
+      }
+      return { red, green, blue, alpha };
+    }
+    for (let y = 0;y < height; y++) {
+      for (let x = 0;x < width; x++) {
+        let rgba = getRGBA(data, inIndex);
+        switch (options.colorType) {
+          case constants.COLORTYPE_COLOR_ALPHA:
+          case constants.COLORTYPE_COLOR:
+            if (options.bitDepth === 8) {
+              outData[outIndex] = rgba.red;
+              outData[outIndex + 1] = rgba.green;
+              outData[outIndex + 2] = rgba.blue;
+              if (outHasAlpha) {
+                outData[outIndex + 3] = rgba.alpha;
+              }
+            } else {
+              outData.writeUInt16BE(rgba.red, outIndex);
+              outData.writeUInt16BE(rgba.green, outIndex + 2);
+              outData.writeUInt16BE(rgba.blue, outIndex + 4);
+              if (outHasAlpha) {
+                outData.writeUInt16BE(rgba.alpha, outIndex + 6);
+              }
+            }
+            break;
+          case constants.COLORTYPE_ALPHA:
+          case constants.COLORTYPE_GRAYSCALE: {
+            let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
+            if (options.bitDepth === 8) {
+              outData[outIndex] = grayscale;
+              if (outHasAlpha) {
+                outData[outIndex + 1] = rgba.alpha;
+              }
+            } else {
+              outData.writeUInt16BE(grayscale, outIndex);
+              if (outHasAlpha) {
+                outData.writeUInt16BE(rgba.alpha, outIndex + 2);
+              }
+            }
+            break;
+          }
+          default:
+            throw new Error("unrecognised color Type " + options.colorType);
+        }
+        inIndex += inBpp;
+        outIndex += outBpp;
+      }
+    }
+    return outData;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-pack.js
+var require_filter_pack = __commonJS(function(exports, module) {
+  var paethPredictor = require_paeth_predictor();
+  function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
+    for (let x = 0;x < byteWidth; x++) {
+      rawData[rawPos + x] = pxData[pxPos + x];
+    }
+  }
+  function filterSumNone(pxData, pxPos, byteWidth) {
+    let sum = 0;
+    let length = pxPos + byteWidth;
+    for (let i = pxPos;i < length; i++) {
+      sum += Math.abs(pxData[i]);
+    }
+    return sum;
+  }
+  function filterSub(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let val = pxData[pxPos + x] - left;
+      rawData[rawPos + x] = val;
+    }
+  }
+  function filterSumSub(pxData, pxPos, byteWidth, bpp) {
+    let sum = 0;
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let val = pxData[pxPos + x] - left;
+      sum += Math.abs(val);
+    }
+    return sum;
+  }
+  function filterUp(pxData, pxPos, byteWidth, rawData, rawPos) {
+    for (let x = 0;x < byteWidth; x++) {
+      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
+      let val = pxData[pxPos + x] - up;
+      rawData[rawPos + x] = val;
+    }
+  }
+  function filterSumUp(pxData, pxPos, byteWidth) {
+    let sum = 0;
+    let length = pxPos + byteWidth;
+    for (let x = pxPos;x < length; x++) {
+      let up = pxPos > 0 ? pxData[x - byteWidth] : 0;
+      let val = pxData[x] - up;
+      sum += Math.abs(val);
+    }
+    return sum;
+  }
+  function filterAvg(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
+      let val = pxData[pxPos + x] - (left + up >> 1);
+      rawData[rawPos + x] = val;
+    }
+  }
+  function filterSumAvg(pxData, pxPos, byteWidth, bpp) {
+    let sum = 0;
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
+      let val = pxData[pxPos + x] - (left + up >> 1);
+      sum += Math.abs(val);
+    }
+    return sum;
+  }
+  function filterPaeth(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
+      let upleft = pxPos > 0 && x >= bpp ? pxData[pxPos + x - (byteWidth + bpp)] : 0;
+      let val = pxData[pxPos + x] - paethPredictor(left, up, upleft);
+      rawData[rawPos + x] = val;
+    }
+  }
+  function filterSumPaeth(pxData, pxPos, byteWidth, bpp) {
+    let sum = 0;
+    for (let x = 0;x < byteWidth; x++) {
+      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
+      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
+      let upleft = pxPos > 0 && x >= bpp ? pxData[pxPos + x - (byteWidth + bpp)] : 0;
+      let val = pxData[pxPos + x] - paethPredictor(left, up, upleft);
+      sum += Math.abs(val);
+    }
+    return sum;
+  }
+  var filters = {
+    0: filterNone,
+    1: filterSub,
+    2: filterUp,
+    3: filterAvg,
+    4: filterPaeth
+  };
+  var filterSums = {
+    0: filterSumNone,
+    1: filterSumSub,
+    2: filterSumUp,
+    3: filterSumAvg,
+    4: filterSumPaeth
+  };
+  module.exports = function(pxData, width, height, options, bpp) {
+    let filterTypes;
+    if (!("filterType" in options) || options.filterType === -1) {
+      filterTypes = [0, 1, 2, 3, 4];
+    } else if (typeof options.filterType === "number") {
+      filterTypes = [options.filterType];
+    } else {
+      throw new Error("unrecognised filter types");
+    }
+    if (options.bitDepth === 16) {
+      bpp *= 2;
+    }
+    let byteWidth = width * bpp;
+    let rawPos = 0;
+    let pxPos = 0;
+    let rawData = Buffer.alloc((byteWidth + 1) * height);
+    let sel = filterTypes[0];
+    for (let y = 0;y < height; y++) {
+      if (filterTypes.length > 1) {
+        let min = Infinity;
+        for (let i = 0;i < filterTypes.length; i++) {
+          let sum = filterSums[filterTypes[i]](pxData, pxPos, byteWidth, bpp);
+          if (sum < min) {
+            sel = filterTypes[i];
+            min = sum;
+          }
+        }
+      }
+      rawData[rawPos] = sel;
+      rawPos++;
+      filters[sel](pxData, pxPos, byteWidth, rawData, rawPos, bpp);
+      rawPos += byteWidth;
+      pxPos += byteWidth;
+    }
+    return rawData;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer.js
+var require_packer = __commonJS(function(exports, module) {
+  var constants = require_constants();
+  var CrcStream = require_crc();
+  var bitPacker = require_bitpacker();
+  var filter = require_filter_pack();
+  var zlib = __require("zlib");
+  var Packer = module.exports = function(options) {
+    this._options = options;
+    options.deflateChunkSize = options.deflateChunkSize || 32 * 1024;
+    options.deflateLevel = options.deflateLevel != null ? options.deflateLevel : 9;
+    options.deflateStrategy = options.deflateStrategy != null ? options.deflateStrategy : 3;
+    options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
+    options.deflateFactory = options.deflateFactory || zlib.createDeflate;
+    options.bitDepth = options.bitDepth || 8;
+    options.colorType = typeof options.colorType === "number" ? options.colorType : constants.COLORTYPE_COLOR_ALPHA;
+    options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants.COLORTYPE_COLOR_ALPHA;
+    if ([
+      constants.COLORTYPE_GRAYSCALE,
+      constants.COLORTYPE_COLOR,
+      constants.COLORTYPE_COLOR_ALPHA,
+      constants.COLORTYPE_ALPHA
+    ].indexOf(options.colorType) === -1) {
+      throw new Error("option color type:" + options.colorType + " is not supported at present");
+    }
+    if ([
+      constants.COLORTYPE_GRAYSCALE,
+      constants.COLORTYPE_COLOR,
+      constants.COLORTYPE_COLOR_ALPHA,
+      constants.COLORTYPE_ALPHA
+    ].indexOf(options.inputColorType) === -1) {
+      throw new Error("option input color type:" + options.inputColorType + " is not supported at present");
+    }
+    if (options.bitDepth !== 8 && options.bitDepth !== 16) {
+      throw new Error("option bit depth:" + options.bitDepth + " is not supported at present");
+    }
+  };
+  Packer.prototype.getDeflateOptions = function() {
+    return {
+      chunkSize: this._options.deflateChunkSize,
+      level: this._options.deflateLevel,
+      strategy: this._options.deflateStrategy
+    };
+  };
+  Packer.prototype.createDeflate = function() {
+    return this._options.deflateFactory(this.getDeflateOptions());
+  };
+  Packer.prototype.filterData = function(data, width, height) {
+    let packedData = bitPacker(data, width, height, this._options);
+    let bpp = constants.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+    let filteredData = filter(packedData, width, height, this._options, bpp);
+    return filteredData;
+  };
+  Packer.prototype._packChunk = function(type, data) {
+    let len = data ? data.length : 0;
+    let buf = Buffer.alloc(len + 12);
+    buf.writeUInt32BE(len, 0);
+    buf.writeUInt32BE(type, 4);
+    if (data) {
+      data.copy(buf, 8);
+    }
+    buf.writeInt32BE(CrcStream.crc32(buf.slice(4, buf.length - 4)), buf.length - 4);
+    return buf;
+  };
+  Packer.prototype.packGAMA = function(gamma) {
+    let buf = Buffer.alloc(4);
+    buf.writeUInt32BE(Math.floor(gamma * constants.GAMMA_DIVISION), 0);
+    return this._packChunk(constants.TYPE_gAMA, buf);
+  };
+  Packer.prototype.packIHDR = function(width, height) {
+    let buf = Buffer.alloc(13);
+    buf.writeUInt32BE(width, 0);
+    buf.writeUInt32BE(height, 4);
+    buf[8] = this._options.bitDepth;
+    buf[9] = this._options.colorType;
+    buf[10] = 0;
+    buf[11] = 0;
+    buf[12] = 0;
+    return this._packChunk(constants.TYPE_IHDR, buf);
+  };
+  Packer.prototype.packIDAT = function(data) {
+    return this._packChunk(constants.TYPE_IDAT, data);
+  };
+  Packer.prototype.packIEND = function() {
+    return this._packChunk(constants.TYPE_IEND, null);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer-async.js
+var require_packer_async = __commonJS(function(exports, module) {
+  var util = __require("util");
+  var Stream = __require("stream");
+  var constants = require_constants();
+  var Packer = require_packer();
+  var PackerAsync = module.exports = function(opt) {
+    Stream.call(this);
+    let options = opt || {};
+    this._packer = new Packer(options);
+    this._deflate = this._packer.createDeflate();
+    this.readable = true;
+  };
+  util.inherits(PackerAsync, Stream);
+  PackerAsync.prototype.pack = function(data, width, height, gamma) {
+    this.emit("data", Buffer.from(constants.PNG_SIGNATURE));
+    this.emit("data", this._packer.packIHDR(width, height));
+    if (gamma) {
+      this.emit("data", this._packer.packGAMA(gamma));
+    }
+    let filteredData = this._packer.filterData(data, width, height);
+    this._deflate.on("error", this.emit.bind(this, "error"));
+    this._deflate.on("data", function(compressedData) {
+      this.emit("data", this._packer.packIDAT(compressedData));
+    }.bind(this));
+    this._deflate.on("end", function() {
+      this.emit("data", this._packer.packIEND());
+      this.emit("end");
+    }.bind(this));
+    this._deflate.end(filteredData);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/sync-inflate.js
+var require_sync_inflate = __commonJS(function(exports, module) {
+  var assert = __require("assert").ok;
+  var zlib = __require("zlib");
+  var util = __require("util");
+  var kMaxLength = __require("buffer").kMaxLength;
+  function Inflate(opts) {
+    if (!(this instanceof Inflate)) {
+      return new Inflate(opts);
+    }
+    if (opts && opts.chunkSize < zlib.Z_MIN_CHUNK) {
+      opts.chunkSize = zlib.Z_MIN_CHUNK;
+    }
+    zlib.Inflate.call(this, opts);
+    this._offset = this._offset === undefined ? this._outOffset : this._offset;
+    this._buffer = this._buffer || this._outBuffer;
+    if (opts && opts.maxLength != null) {
+      this._maxLength = opts.maxLength;
+    }
+  }
+  function createInflate(opts) {
+    return new Inflate(opts);
+  }
+  function _close(engine, callback) {
+    if (callback) {
+      process.nextTick(callback);
+    }
+    if (!engine._handle) {
+      return;
+    }
+    engine._handle.close();
+    engine._handle = null;
+  }
+  Inflate.prototype._processChunk = function(chunk, flushFlag, asyncCb) {
+    if (typeof asyncCb === "function") {
+      return zlib.Inflate._processChunk.call(this, chunk, flushFlag, asyncCb);
+    }
+    let self = this;
+    let availInBefore = chunk && chunk.length;
+    let availOutBefore = this._chunkSize - this._offset;
+    let leftToInflate = this._maxLength;
+    let inOff = 0;
+    let buffers = [];
+    let nread = 0;
+    let error;
+    this.on("error", function(err) {
+      error = err;
+    });
+    function handleChunk(availInAfter, availOutAfter) {
+      if (self._hadError) {
+        return;
+      }
+      let have = availOutBefore - availOutAfter;
+      assert(have >= 0, "have should not go down");
+      if (have > 0) {
+        let out = self._buffer.slice(self._offset, self._offset + have);
+        self._offset += have;
+        if (out.length > leftToInflate) {
+          out = out.slice(0, leftToInflate);
+        }
+        buffers.push(out);
+        nread += out.length;
+        leftToInflate -= out.length;
+        if (leftToInflate === 0) {
+          return false;
+        }
+      }
+      if (availOutAfter === 0 || self._offset >= self._chunkSize) {
+        availOutBefore = self._chunkSize;
+        self._offset = 0;
+        self._buffer = Buffer.allocUnsafe(self._chunkSize);
+      }
+      if (availOutAfter === 0) {
+        inOff += availInBefore - availInAfter;
+        availInBefore = availInAfter;
+        return true;
+      }
+      return false;
+    }
+    assert(this._handle, "zlib binding closed");
+    let res;
+    do {
+      res = this._handle.writeSync(flushFlag, chunk, inOff, availInBefore, this._buffer, this._offset, availOutBefore);
+      res = res || this._writeState;
+    } while (!this._hadError && handleChunk(res[0], res[1]));
+    if (this._hadError) {
+      throw error;
+    }
+    if (nread >= kMaxLength) {
+      _close(this);
+      throw new RangeError("Cannot create final Buffer. It would be larger than 0x" + kMaxLength.toString(16) + " bytes");
+    }
+    let buf = Buffer.concat(buffers, nread);
+    _close(this);
+    return buf;
+  };
+  util.inherits(Inflate, zlib.Inflate);
+  function zlibBufferSync(engine, buffer) {
+    if (typeof buffer === "string") {
+      buffer = Buffer.from(buffer);
+    }
+    if (!(buffer instanceof Buffer)) {
+      throw new TypeError("Not a string or buffer");
+    }
+    let flushFlag = engine._finishFlushFlag;
+    if (flushFlag == null) {
+      flushFlag = zlib.Z_FINISH;
+    }
+    return engine._processChunk(buffer, flushFlag);
+  }
+  function inflateSync(buffer, opts) {
+    return zlibBufferSync(new Inflate(opts), buffer);
+  }
+  module.exports = exports = inflateSync;
+  exports.Inflate = Inflate;
+  exports.createInflate = createInflate;
+  exports.inflateSync = inflateSync;
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/sync-reader.js
+var require_sync_reader = __commonJS(function(exports, module) {
+  var SyncReader = module.exports = function(buffer) {
+    this._buffer = buffer;
+    this._reads = [];
+  };
+  SyncReader.prototype.read = function(length, callback) {
+    this._reads.push({
+      length: Math.abs(length),
+      allowLess: length < 0,
+      func: callback
+    });
+  };
+  SyncReader.prototype.process = function() {
+    while (this._reads.length > 0 && this._buffer.length) {
+      let read = this._reads[0];
+      if (this._buffer.length && (this._buffer.length >= read.length || read.allowLess)) {
+        this._reads.shift();
+        let buf = this._buffer;
+        this._buffer = buf.slice(read.length);
+        read.func.call(this, buf.slice(0, read.length));
+      } else {
+        break;
+      }
+    }
+    if (this._reads.length > 0) {
+      throw new Error("There are some read requests waitng on finished stream");
+    }
+    if (this._buffer.length > 0) {
+      throw new Error("unrecognised content at end of stream");
+    }
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse-sync.js
+var require_filter_parse_sync = __commonJS(function(exports) {
+  var SyncReader = require_sync_reader();
+  var Filter = require_filter_parse();
+  exports.process = function(inBuffer, bitmapInfo) {
+    let outBuffers = [];
+    let reader = new SyncReader(inBuffer);
+    let filter = new Filter(bitmapInfo, {
+      read: reader.read.bind(reader),
+      write: function(bufferPart) {
+        outBuffers.push(bufferPart);
+      },
+      complete: function() {}
+    });
+    filter.start();
+    reader.process();
+    return Buffer.concat(outBuffers);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser-sync.js
+var require_parser_sync = __commonJS(function(exports, module) {
+  var hasSyncZlib = true;
+  var zlib = __require("zlib");
+  var inflateSync = require_sync_inflate();
+  if (!zlib.deflateSync) {
+    hasSyncZlib = false;
+  }
+  var SyncReader = require_sync_reader();
+  var FilterSync = require_filter_parse_sync();
+  var Parser = require_parser();
+  var bitmapper = require_bitmapper();
+  var formatNormaliser = require_format_normaliser();
+  module.exports = function(buffer, options) {
+    if (!hasSyncZlib) {
+      throw new Error("To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0");
+    }
+    let err;
+    function handleError(_err_) {
+      err = _err_;
+    }
+    let metaData;
+    function handleMetaData(_metaData_) {
+      metaData = _metaData_;
+    }
+    function handleTransColor(transColor) {
+      metaData.transColor = transColor;
+    }
+    function handlePalette(palette) {
+      metaData.palette = palette;
+    }
+    function handleSimpleTransparency() {
+      metaData.alpha = true;
+    }
+    let gamma;
+    function handleGamma(_gamma_) {
+      gamma = _gamma_;
+    }
+    let inflateDataList = [];
+    function handleInflateData(inflatedData) {
+      inflateDataList.push(inflatedData);
+    }
+    let reader = new SyncReader(buffer);
+    let parser = new Parser(options, {
+      read: reader.read.bind(reader),
+      error: handleError,
+      metadata: handleMetaData,
+      gamma: handleGamma,
+      palette: handlePalette,
+      transColor: handleTransColor,
+      inflateData: handleInflateData,
+      simpleTransparency: handleSimpleTransparency
+    });
+    parser.start();
+    reader.process();
+    if (err) {
+      throw err;
+    }
+    let inflateData = Buffer.concat(inflateDataList);
+    inflateDataList.length = 0;
+    let inflatedData;
+    if (metaData.interlace) {
+      inflatedData = zlib.inflateSync(inflateData);
+    } else {
+      let rowSize = (metaData.width * metaData.bpp * metaData.depth + 7 >> 3) + 1;
+      let imageSize = rowSize * metaData.height;
+      inflatedData = inflateSync(inflateData, {
+        chunkSize: imageSize,
+        maxLength: imageSize
+      });
+    }
+    inflateData = null;
+    if (!inflatedData || !inflatedData.length) {
+      throw new Error("bad png - invalid inflate data response");
+    }
+    let unfilteredData = FilterSync.process(inflatedData, metaData);
+    inflateData = null;
+    let bitmapData = bitmapper.dataToBitMap(unfilteredData, metaData);
+    unfilteredData = null;
+    let normalisedBitmapData = formatNormaliser(bitmapData, metaData, options.skipRescale);
+    metaData.data = normalisedBitmapData;
+    metaData.gamma = gamma || 0;
+    return metaData;
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer-sync.js
+var require_packer_sync = __commonJS(function(exports, module) {
+  var hasSyncZlib = true;
+  var zlib = __require("zlib");
+  if (!zlib.deflateSync) {
+    hasSyncZlib = false;
+  }
+  var constants = require_constants();
+  var Packer = require_packer();
+  module.exports = function(metaData, opt) {
+    if (!hasSyncZlib) {
+      throw new Error("To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0");
+    }
+    let options = opt || {};
+    let packer = new Packer(options);
+    let chunks = [];
+    chunks.push(Buffer.from(constants.PNG_SIGNATURE));
+    chunks.push(packer.packIHDR(metaData.width, metaData.height));
+    if (metaData.gamma) {
+      chunks.push(packer.packGAMA(metaData.gamma));
+    }
+    let filteredData = packer.filterData(metaData.data, metaData.width, metaData.height);
+    let compressedData = zlib.deflateSync(filteredData, packer.getDeflateOptions());
+    filteredData = null;
+    if (!compressedData || !compressedData.length) {
+      throw new Error("bad png - invalid compressed data response");
+    }
+    chunks.push(packer.packIDAT(compressedData));
+    chunks.push(packer.packIEND());
+    return Buffer.concat(chunks);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/png-sync.js
+var require_png_sync = __commonJS(function(exports) {
+  var parse = require_parser_sync();
+  var pack = require_packer_sync();
+  exports.read = function(buffer, options) {
+    return parse(buffer, options || {});
+  };
+  exports.write = function(png, options) {
+    return pack(png, options);
+  };
+});
+
+// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/png.js
+var require_png = __commonJS(function(exports) {
+  var util = __require("util");
+  var Stream = __require("stream");
+  var Parser = require_parser_async();
+  var Packer = require_packer_async();
+  var PNGSync = require_png_sync();
+  var PNG = exports.PNG = function(options) {
+    Stream.call(this);
+    options = options || {};
+    this.width = options.width | 0;
+    this.height = options.height | 0;
+    this.data = this.width > 0 && this.height > 0 ? Buffer.alloc(4 * this.width * this.height) : null;
+    if (options.fill && this.data) {
+      this.data.fill(0);
+    }
+    this.gamma = 0;
+    this.readable = this.writable = true;
+    this._parser = new Parser(options);
+    this._parser.on("error", this.emit.bind(this, "error"));
+    this._parser.on("close", this._handleClose.bind(this));
+    this._parser.on("metadata", this._metadata.bind(this));
+    this._parser.on("gamma", this._gamma.bind(this));
+    this._parser.on("parsed", function(data) {
+      this.data = data;
+      this.emit("parsed", data);
+    }.bind(this));
+    this._packer = new Packer(options);
+    this._packer.on("data", this.emit.bind(this, "data"));
+    this._packer.on("end", this.emit.bind(this, "end"));
+    this._parser.on("close", this._handleClose.bind(this));
+    this._packer.on("error", this.emit.bind(this, "error"));
+  };
+  util.inherits(PNG, Stream);
+  PNG.sync = PNGSync;
+  PNG.prototype.pack = function() {
+    if (!this.data || !this.data.length) {
+      this.emit("error", "No data provided");
+      return this;
+    }
+    process.nextTick(function() {
+      this._packer.pack(this.data, this.width, this.height, this.gamma);
+    }.bind(this));
+    return this;
+  };
+  PNG.prototype.parse = function(data, callback) {
+    if (callback) {
+      let onParsed, onError;
+      onParsed = function(parsedData) {
+        this.removeListener("error", onError);
+        this.data = parsedData;
+        callback(null, this);
+      }.bind(this);
+      onError = function(err) {
+        this.removeListener("parsed", onParsed);
+        callback(err, null);
+      }.bind(this);
+      this.once("parsed", onParsed);
+      this.once("error", onError);
+    }
+    this.end(data);
+    return this;
+  };
+  PNG.prototype.write = function(data) {
+    this._parser.write(data);
+    return true;
+  };
+  PNG.prototype.end = function(data) {
+    this._parser.end(data);
+  };
+  PNG.prototype._metadata = function(metadata) {
+    this.width = metadata.width;
+    this.height = metadata.height;
+    this.emit("metadata", metadata);
+  };
+  PNG.prototype._gamma = function(gamma) {
+    this.gamma = gamma;
+  };
+  PNG.prototype._handleClose = function() {
+    if (!this._parser.writable && !this._packer.readable) {
+      this.emit("close");
+    }
+  };
+  PNG.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+    srcX |= 0;
+    srcY |= 0;
+    width |= 0;
+    height |= 0;
+    deltaX |= 0;
+    deltaY |= 0;
+    if (srcX > src.width || srcY > src.height || srcX + width > src.width || srcY + height > src.height) {
+      throw new Error("bitblt reading outside image");
+    }
+    if (deltaX > dst.width || deltaY > dst.height || deltaX + width > dst.width || deltaY + height > dst.height) {
+      throw new Error("bitblt writing outside image");
+    }
+    for (let y = 0;y < height; y++) {
+      src.data.copy(dst.data, (deltaY + y) * dst.width + deltaX << 2, (srcY + y) * src.width + srcX << 2, (srcY + y) * src.width + srcX + width << 2);
+    }
+  };
+  PNG.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+    PNG.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+    return this;
+  };
+  PNG.adjustGamma = function(src) {
+    if (src.gamma) {
+      for (let y = 0;y < src.height; y++) {
+        for (let x = 0;x < src.width; x++) {
+          let idx = src.width * y + x << 2;
+          for (let i = 0;i < 3; i++) {
+            let sample = src.data[idx + i] / 255;
+            sample = Math.pow(sample, 1 / 2.2 / src.gamma);
+            src.data[idx + i] = Math.round(sample * 255);
+          }
+        }
+      }
+      src.gamma = 0;
+    }
+  };
+  PNG.prototype.adjustGamma = function() {
+    PNG.adjustGamma(this);
+  };
+});
+
 // node_modules/.bun/ajv@8.20.0/node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS(function(exports) {
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -6976,1895 +8863,3914 @@ var require_dist = __commonJS(function(exports, module) {
   exports.default = formatsPlugin;
 });
 
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/chunkstream.js
-var require_chunkstream = __commonJS(function(exports, module) {
-  var util = __require("util");
-  var Stream = __require("stream");
-  var ChunkStream = module.exports = function() {
-    Stream.call(this);
-    this._buffers = [];
-    this._buffered = 0;
-    this._reads = [];
-    this._paused = false;
-    this._encoding = "utf8";
-    this.writable = true;
-  };
-  util.inherits(ChunkStream, Stream);
-  ChunkStream.prototype.read = function(length, callback) {
-    this._reads.push({
-      length: Math.abs(length),
-      allowLess: length < 0,
-      func: callback
-    });
-    process.nextTick(function() {
-      this._process();
-      if (this._paused && this._reads && this._reads.length > 0) {
-        this._paused = false;
-        this.emit("drain");
-      }
-    }.bind(this));
-  };
-  ChunkStream.prototype.write = function(data, encoding) {
-    if (!this.writable) {
-      this.emit("error", new Error("Stream not writable"));
-      return false;
-    }
-    let dataBuffer;
-    if (Buffer.isBuffer(data)) {
-      dataBuffer = data;
-    } else {
-      dataBuffer = Buffer.from(data, encoding || this._encoding);
-    }
-    this._buffers.push(dataBuffer);
-    this._buffered += dataBuffer.length;
-    this._process();
-    if (this._reads && this._reads.length === 0) {
-      this._paused = true;
-    }
-    return this.writable && !this._paused;
-  };
-  ChunkStream.prototype.end = function(data, encoding) {
-    if (data) {
-      this.write(data, encoding);
-    }
-    this.writable = false;
-    if (!this._buffers) {
-      return;
-    }
-    if (this._buffers.length === 0) {
-      this._end();
-    } else {
-      this._buffers.push(null);
-      this._process();
-    }
-  };
-  ChunkStream.prototype.destroySoon = ChunkStream.prototype.end;
-  ChunkStream.prototype._end = function() {
-    if (this._reads.length > 0) {
-      this.emit("error", new Error("Unexpected end of input"));
-    }
-    this.destroy();
-  };
-  ChunkStream.prototype.destroy = function() {
-    if (!this._buffers) {
-      return;
-    }
-    this.writable = false;
-    this._reads = null;
-    this._buffers = null;
-    this.emit("close");
-  };
-  ChunkStream.prototype._processReadAllowingLess = function(read) {
-    this._reads.shift();
-    let smallerBuf = this._buffers[0];
-    if (smallerBuf.length > read.length) {
-      this._buffered -= read.length;
-      this._buffers[0] = smallerBuf.slice(read.length);
-      read.func.call(this, smallerBuf.slice(0, read.length));
-    } else {
-      this._buffered -= smallerBuf.length;
-      this._buffers.shift();
-      read.func.call(this, smallerBuf);
-    }
-  };
-  ChunkStream.prototype._processRead = function(read) {
-    this._reads.shift();
-    let pos = 0;
-    let count = 0;
-    let data = Buffer.alloc(read.length);
-    while (pos < read.length) {
-      let buf = this._buffers[count++];
-      let len = Math.min(buf.length, read.length - pos);
-      buf.copy(data, pos, 0, len);
-      pos += len;
-      if (len !== buf.length) {
-        this._buffers[--count] = buf.slice(len);
-      }
-    }
-    if (count > 0) {
-      this._buffers.splice(0, count);
-    }
-    this._buffered -= read.length;
-    read.func.call(this, data);
-  };
-  ChunkStream.prototype._process = function() {
-    try {
-      while (this._buffered > 0 && this._reads && this._reads.length > 0) {
-        let read = this._reads[0];
-        if (read.allowLess) {
-          this._processReadAllowingLess(read);
-        } else if (this._buffered >= read.length) {
-          this._processRead(read);
-        } else {
-          break;
-        }
-      }
-      if (this._buffers && !this.writable) {
-        this._end();
-      }
-    } catch (ex) {
-      this.emit("error", ex);
-    }
-  };
-});
+// apps/cli/src/matrix/cli.ts
+import { readFileSync as readFileSync2 } from "node:fs";
+import { parseArgs } from "node:util";
 
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/interlace.js
-var require_interlace = __commonJS(function(exports) {
-  var imagePasses = [
-    {
-      x: [0],
-      y: [0]
-    },
-    {
-      x: [4],
-      y: [0]
-    },
-    {
-      x: [0, 4],
-      y: [4]
-    },
-    {
-      x: [2, 6],
-      y: [0, 4]
-    },
-    {
-      x: [0, 2, 4, 6],
-      y: [2, 6]
-    },
-    {
-      x: [1, 3, 5, 7],
-      y: [0, 2, 4, 6]
-    },
-    {
-      x: [0, 1, 2, 3, 4, 5, 6, 7],
-      y: [1, 3, 5, 7]
-    }
-  ];
-  exports.getImagePasses = function(width, height) {
-    let images = [];
-    let xLeftOver = width % 8;
-    let yLeftOver = height % 8;
-    let xRepeats = (width - xLeftOver) / 8;
-    let yRepeats = (height - yLeftOver) / 8;
-    for (let i = 0;i < imagePasses.length; i++) {
-      let pass = imagePasses[i];
-      let passWidth = xRepeats * pass.x.length;
-      let passHeight = yRepeats * pass.y.length;
-      for (let j = 0;j < pass.x.length; j++) {
-        if (pass.x[j] < xLeftOver) {
-          passWidth++;
-        } else {
-          break;
-        }
-      }
-      for (let j = 0;j < pass.y.length; j++) {
-        if (pass.y[j] < yLeftOver) {
-          passHeight++;
-        } else {
-          break;
-        }
-      }
-      if (passWidth > 0 && passHeight > 0) {
-        images.push({ width: passWidth, height: passHeight, index: i });
-      }
-    }
-    return images;
+// packages/contracts/src/types.ts
+var ACTIONS = [
+  "open",
+  "click",
+  "fill",
+  "press",
+  "select",
+  "check",
+  "back",
+  "expect",
+  "tap",
+  "swipe",
+  "type",
+  "run"
+];
+var DRIVERS = ["web", "macos", "linux", "android", "ios", "windows"];
+var SYSTEMS = ["macos", "linux", "android", "ios", "windows"];
+var COLOR_SCHEMES = ["dark", "light", "no-preference"];
+var SEVERITIES = ["critical", "major", "minor", "cosmetic"];
+var DETECTORS = [
+  "console-error",
+  "failed-request",
+  "broken-link",
+  "overflow",
+  "unnamed-control",
+  "missing-alt",
+  "stuck-loading"
+];
+var GEOMETRY_DETECTORS = [
+  "clipped-text",
+  "small-target",
+  "under-fixed-bar",
+  "safe-area"
+];
+var SCREEN_DETECTORS = ["blank-screen"];
+var ALL_DETECTORS = [...DETECTORS, ...GEOMETRY_DETECTORS, ...SCREEN_DETECTORS];
+var LANES = ["chrome", "safari-ios", "edge-windows", "android"];
+var KINDS = ["reported", ...ALL_DETECTORS];
+var SOURCES = ["persona", "detected"];
+var SOURCE_OF = {
+  reported: "persona",
+  "console-error": "detected",
+  "failed-request": "detected",
+  "broken-link": "detected",
+  overflow: "detected",
+  "unnamed-control": "detected",
+  "missing-alt": "detected",
+  "stuck-loading": "detected",
+  "clipped-text": "detected",
+  "small-target": "detected",
+  "under-fixed-bar": "detected",
+  "safe-area": "detected",
+  "blank-screen": "detected"
+};
+// packages/contracts/src/parse.ts
+class Invalid extends Error {
+}
+var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function object(value, path) {
+  if (!isObject(value))
+    throw new Invalid(`${path}: expected an object`);
+  return value;
+}
+function text(value, path) {
+  if (typeof value !== "string")
+    throw new Invalid(`${path}: expected a string`);
+  return value;
+}
+function optionalText(value, path) {
+  return value === undefined ? undefined : text(value, path);
+}
+function count(value, path) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
+    throw new Invalid(`${path}: expected a whole number`);
+  return value;
+}
+function oneOf(set, value, path) {
+  const found = set.find((item) => item === value);
+  if (found === undefined)
+    throw new Invalid(`${path}: expected one of ${set.join(", ")}`);
+  return found;
+}
+function locator(value, path) {
+  const raw = object(value, path);
+  const name = optionalText(raw["name"], `${path}.name`);
+  const nth = raw["nth"] === undefined ? undefined : count(raw["nth"], `${path}.nth`);
+  const within = raw["within"] === undefined ? undefined : {
+    role: text(object(raw["within"], `${path}.within`)["role"], `${path}.within.role`),
+    name: text(object(raw["within"], `${path}.within`)["name"], `${path}.within.name`)
   };
-  exports.getInterlaceIterator = function(width) {
-    return function(x, y, pass) {
-      let outerXLeftOver = x % imagePasses[pass].x.length;
-      let outerX = (x - outerXLeftOver) / imagePasses[pass].x.length * 8 + imagePasses[pass].x[outerXLeftOver];
-      let outerYLeftOver = y % imagePasses[pass].y.length;
-      let outerY = (y - outerYLeftOver) / imagePasses[pass].y.length * 8 + imagePasses[pass].y[outerYLeftOver];
-      return outerX * 4 + outerY * width * 4;
+  return {
+    role: text(raw["role"], `${path}.role`),
+    ...name === undefined ? {} : { name },
+    ...within === undefined ? {} : { within },
+    ...nth === undefined ? {} : { nth }
+  };
+}
+function checkpoint(value, path) {
+  const raw = object(value, path);
+  const console2 = raw["console"];
+  if (!Array.isArray(console2))
+    throw new Invalid(`${path}.console: expected a list`);
+  const screenshot = optionalText(raw["screenshot"], `${path}.screenshot`);
+  return {
+    url: text(raw["url"], `${path}.url`),
+    aria: text(raw["aria"], `${path}.aria`),
+    console: console2.map((line, at) => text(line, `${path}.console[${at}]`)),
+    ...screenshot === undefined ? {} : { screenshot }
+  };
+}
+function step(value, path) {
+  const raw = object(value, path);
+  const given = optionalText(raw["value"], `${path}.value`);
+  return {
+    action: oneOf(ACTIONS, raw["action"], `${path}.action`),
+    ...raw["locator"] === undefined ? {} : { locator: locator(raw["locator"], `${path}.locator`) },
+    ...given === undefined ? {} : { value: given },
+    checkpoint: checkpoint(raw["checkpoint"], `${path}.checkpoint`)
+  };
+}
+function flag(value, path) {
+  if (typeof value !== "boolean")
+    throw new Invalid(`${path}: expected true or false`);
+  return value;
+}
+function device(value, path) {
+  const raw = object(value, path);
+  const insets = object(raw["insets"], `${path}.insets`);
+  const scale = raw["scale"];
+  if (typeof scale !== "number" || !(scale > 0))
+    throw new Invalid(`${path}.scale: expected a number`);
+  return {
+    name: text(raw["name"], `${path}.name`),
+    scale,
+    mobile: flag(raw["mobile"], `${path}.mobile`),
+    touch: flag(raw["touch"], `${path}.touch`),
+    insets: {
+      top: count(insets["top"], `${path}.insets.top`),
+      bottom: count(insets["bottom"], `${path}.insets.bottom`)
+    }
+  };
+}
+function target(value, path) {
+  const raw = object(value, path);
+  const viewport = object(raw["viewport"], `${path}.viewport`);
+  const twin = optionalText(raw["twin"], `${path}.twin`);
+  const prepare = optionalText(raw["prepare"], `${path}.prepare`);
+  const shell = optionalText(raw["shell"], `${path}.shell`);
+  return {
+    driver: oneOf(DRIVERS, raw["driver"], `${path}.driver`),
+    address: text(raw["address"], `${path}.address`),
+    ...twin === undefined ? {} : { twin },
+    ...prepare === undefined ? {} : { prepare },
+    ...shell === undefined ? {} : { shell },
+    ...raw["fresh"] === true ? { fresh: true } : {},
+    viewport: {
+      width: count(viewport["width"], `${path}.viewport.width`),
+      height: count(viewport["height"], `${path}.viewport.height`)
+    },
+    ...raw["colorScheme"] === undefined ? {} : { colorScheme: oneOf(COLOR_SCHEMES, raw["colorScheme"], `${path}.colorScheme`) },
+    ...raw["device"] === undefined ? {} : { device: device(raw["device"], `${path}.device`) }
+  };
+}
+function parseFlow(value) {
+  try {
+    const raw = object(value, "flow");
+    if (raw["format"] !== "test-anything/flow@1")
+      throw new Invalid("flow.format: expected test-anything/flow@1");
+    const steps = raw["steps"];
+    if (!Array.isArray(steps))
+      throw new Invalid("flow.steps: expected a list");
+    return {
+      ok: true,
+      value: {
+        format: "test-anything/flow@1",
+        name: text(raw["name"], "flow.name"),
+        persona: text(raw["persona"], "flow.persona"),
+        target: target(raw["target"], "flow.target"),
+        steps: steps.map((item, at) => step(item, `flow.steps[${at}]`))
+      }
     };
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/paeth-predictor.js
-var require_paeth_predictor = __commonJS(function(exports, module) {
-  module.exports = function paethPredictor(left, above, upLeft) {
-    let paeth = left + above - upLeft;
-    let pLeft = Math.abs(paeth - left);
-    let pAbove = Math.abs(paeth - above);
-    let pUpLeft = Math.abs(paeth - upLeft);
-    if (pLeft <= pAbove && pLeft <= pUpLeft) {
-      return left;
-    }
-    if (pAbove <= pUpLeft) {
-      return above;
-    }
-    return upLeft;
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse.js
-var require_filter_parse = __commonJS(function(exports, module) {
-  var interlaceUtils = require_interlace();
-  var paethPredictor = require_paeth_predictor();
-  function getByteWidth(width, bpp, depth) {
-    let byteWidth = width * bpp;
-    if (depth !== 8) {
-      byteWidth = Math.ceil(byteWidth / (8 / depth));
-    }
-    return byteWidth;
+  } catch (error) {
+    if (error instanceof Invalid)
+      return { ok: false, error: error.message };
+    throw error;
   }
-  var Filter = module.exports = function(bitmapInfo, dependencies) {
-    let width = bitmapInfo.width;
-    let height = bitmapInfo.height;
-    let interlace = bitmapInfo.interlace;
-    let bpp = bitmapInfo.bpp;
-    let depth = bitmapInfo.depth;
-    this.read = dependencies.read;
-    this.write = dependencies.write;
-    this.complete = dependencies.complete;
-    this._imageIndex = 0;
-    this._images = [];
-    if (interlace) {
-      let passes = interlaceUtils.getImagePasses(width, height);
-      for (let i = 0;i < passes.length; i++) {
-        this._images.push({
-          byteWidth: getByteWidth(passes[i].width, bpp, depth),
-          height: passes[i].height,
-          lineIndex: 0
-        });
-      }
-    } else {
-      this._images.push({
-        byteWidth: getByteWidth(width, bpp, depth),
-        height,
-        lineIndex: 0
+}
+// apps/cli/src/run-folder.ts
+import { copyFileSync, existsSync as existsSync4, mkdirSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join as join4, relative } from "node:path";
+
+// apps/cli/src/clip.ts
+import { existsSync as existsSync2 } from "node:fs";
+
+// apps/cli/src/sys.ts
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { delimiter, dirname, join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+function runShown(argv) {
+  const [program = "", ...args] = argv;
+  return new Promise((done, fail) => {
+    const child = spawn(program, args, { stdio: ["ignore", 2, 2] });
+    child.on("error", fail);
+    child.on("close", (code) => done(code ?? 1));
+  });
+}
+function run(argv, options = {}) {
+  const [program = "", ...args] = argv;
+  return new Promise((done, fail) => {
+    const child = spawn(program, args, {
+      cwd: options.cwd,
+      env: options.env ?? process.env,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    const out = [];
+    const err = [];
+    child.stdout.on("data", (chunk) => out.push(chunk));
+    child.stderr.on("data", (chunk) => err.push(chunk));
+    const timer = options.timeoutMs === undefined ? undefined : setTimeout(() => child.kill("SIGTERM"), options.timeoutMs);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      fail(error);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      done({
+        code: code ?? 1,
+        stdout: Buffer.concat(out).toString(),
+        stderr: Buffer.concat(err).toString()
       });
-    }
-    if (depth === 8) {
-      this._xComparison = bpp;
-    } else if (depth === 16) {
-      this._xComparison = bpp * 2;
-    } else {
-      this._xComparison = 1;
-    }
-  };
-  Filter.prototype.start = function() {
-    this.read(this._images[this._imageIndex].byteWidth + 1, this._reverseFilterLine.bind(this));
-  };
-  Filter.prototype._unFilterType1 = function(rawData, unfilteredLine, byteWidth) {
-    let xComparison = this._xComparison;
-    let xBiggerThan = xComparison - 1;
-    for (let x = 0;x < byteWidth; x++) {
-      let rawByte = rawData[1 + x];
-      let f1Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
-      unfilteredLine[x] = rawByte + f1Left;
-    }
-  };
-  Filter.prototype._unFilterType2 = function(rawData, unfilteredLine, byteWidth) {
-    let lastLine = this._lastLine;
-    for (let x = 0;x < byteWidth; x++) {
-      let rawByte = rawData[1 + x];
-      let f2Up = lastLine ? lastLine[x] : 0;
-      unfilteredLine[x] = rawByte + f2Up;
-    }
-  };
-  Filter.prototype._unFilterType3 = function(rawData, unfilteredLine, byteWidth) {
-    let xComparison = this._xComparison;
-    let xBiggerThan = xComparison - 1;
-    let lastLine = this._lastLine;
-    for (let x = 0;x < byteWidth; x++) {
-      let rawByte = rawData[1 + x];
-      let f3Up = lastLine ? lastLine[x] : 0;
-      let f3Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
-      let f3Add = Math.floor((f3Left + f3Up) / 2);
-      unfilteredLine[x] = rawByte + f3Add;
-    }
-  };
-  Filter.prototype._unFilterType4 = function(rawData, unfilteredLine, byteWidth) {
-    let xComparison = this._xComparison;
-    let xBiggerThan = xComparison - 1;
-    let lastLine = this._lastLine;
-    for (let x = 0;x < byteWidth; x++) {
-      let rawByte = rawData[1 + x];
-      let f4Up = lastLine ? lastLine[x] : 0;
-      let f4Left = x > xBiggerThan ? unfilteredLine[x - xComparison] : 0;
-      let f4UpLeft = x > xBiggerThan && lastLine ? lastLine[x - xComparison] : 0;
-      let f4Add = paethPredictor(f4Left, f4Up, f4UpLeft);
-      unfilteredLine[x] = rawByte + f4Add;
-    }
-  };
-  Filter.prototype._reverseFilterLine = function(rawData) {
-    let filter = rawData[0];
-    let unfilteredLine;
-    let currentImage = this._images[this._imageIndex];
-    let byteWidth = currentImage.byteWidth;
-    if (filter === 0) {
-      unfilteredLine = rawData.slice(1, byteWidth + 1);
-    } else {
-      unfilteredLine = Buffer.alloc(byteWidth);
-      switch (filter) {
-        case 1:
-          this._unFilterType1(rawData, unfilteredLine, byteWidth);
-          break;
-        case 2:
-          this._unFilterType2(rawData, unfilteredLine, byteWidth);
-          break;
-        case 3:
-          this._unFilterType3(rawData, unfilteredLine, byteWidth);
-          break;
-        case 4:
-          this._unFilterType4(rawData, unfilteredLine, byteWidth);
-          break;
-        default:
-          throw new Error("Unrecognised filter type - " + filter);
-      }
-    }
-    this.write(unfilteredLine);
-    currentImage.lineIndex++;
-    if (currentImage.lineIndex >= currentImage.height) {
-      this._lastLine = null;
-      this._imageIndex++;
-      currentImage = this._images[this._imageIndex];
-    } else {
-      this._lastLine = unfilteredLine;
-    }
-    if (currentImage) {
-      this.read(currentImage.byteWidth + 1, this._reverseFilterLine.bind(this));
-    } else {
-      this._lastLine = null;
-      this.complete();
-    }
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse-async.js
-var require_filter_parse_async = __commonJS(function(exports, module) {
-  var util = __require("util");
-  var ChunkStream = require_chunkstream();
-  var Filter = require_filter_parse();
-  var FilterAsync = module.exports = function(bitmapInfo) {
-    ChunkStream.call(this);
-    let buffers = [];
-    let that = this;
-    this._filter = new Filter(bitmapInfo, {
-      read: this.read.bind(this),
-      write: function(buffer) {
-        buffers.push(buffer);
-      },
-      complete: function() {
-        that.emit("complete", Buffer.concat(buffers));
-      }
     });
-    this._filter.start();
-  };
-  util.inherits(FilterAsync, ChunkStream);
-});
+  });
+}
+var sleep = (ms) => wait(ms);
+async function readJson(file) {
+  return JSON.parse(await readFile(file, "utf8"));
+}
+async function readBase64(file) {
+  return (await readFile(file)).toString("base64");
+}
+async function readBytes(file) {
+  return readFile(file);
+}
+async function writeText(file, text) {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, text);
+}
+function which(program) {
+  for (const dir of (process.env["PATH"] ?? "").split(delimiter)) {
+    const path = join(dir, program);
+    if (dir !== "" && existsSync(path))
+      return path;
+  }
+  return;
+}
 
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/constants.js
-var require_constants = __commonJS(function(exports, module) {
-  module.exports = {
-    PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
-    TYPE_IHDR: 1229472850,
-    TYPE_IEND: 1229278788,
-    TYPE_IDAT: 1229209940,
-    TYPE_PLTE: 1347179589,
-    TYPE_tRNS: 1951551059,
-    TYPE_gAMA: 1732332865,
-    COLORTYPE_GRAYSCALE: 0,
-    COLORTYPE_PALETTE: 1,
-    COLORTYPE_COLOR: 2,
-    COLORTYPE_ALPHA: 4,
-    COLORTYPE_PALETTE_COLOR: 3,
-    COLORTYPE_COLOR_ALPHA: 6,
-    COLORTYPE_TO_BPP_MAP: {
-      0: 1,
-      2: 3,
-      3: 1,
-      4: 2,
-      6: 4
-    },
-    GAMMA_DIVISION: 1e5
-  };
-});
+// apps/cli/src/clip.ts
+var BEFORE_MS = 1e4;
+var AFTER_MS = 1500;
+async function cutClip(video, atMs, out) {
+  if (!existsSync2(video) || which("ffmpeg") === undefined)
+    return false;
+  const from = Math.max(0, atMs - BEFORE_MS) / 1000;
+  const length = (Math.min(atMs, BEFORE_MS) + AFTER_MS) / 1000;
+  const ran = await run([
+    "ffmpeg",
+    "-y",
+    "-loglevel",
+    "error",
+    "-ss",
+    from.toFixed(2),
+    "-i",
+    video,
+    "-t",
+    length.toFixed(2),
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "30",
+    "-pix_fmt",
+    "yuv420p",
+    "-vf",
+    "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+    out
+  ]);
+  return ran.code === 0 && existsSync2(out);
+}
 
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/crc.js
-var require_crc = __commonJS(function(exports, module) {
-  var crcTable = [];
-  (function() {
-    for (let i = 0;i < 256; i++) {
-      let currentCrc = i;
-      for (let j = 0;j < 8; j++) {
-        if (currentCrc & 1) {
-          currentCrc = 3988292384 ^ currentCrc >>> 1;
-        } else {
-          currentCrc = currentCrc >>> 1;
-        }
-      }
-      crcTable[i] = currentCrc;
-    }
-  })();
-  var CrcCalculator = module.exports = function() {
-    this._crc = -1;
-  };
-  CrcCalculator.prototype.write = function(data) {
-    for (let i = 0;i < data.length; i++) {
-      this._crc = crcTable[(this._crc ^ data[i]) & 255] ^ this._crc >>> 8;
-    }
-    return true;
-  };
-  CrcCalculator.prototype.crc32 = function() {
-    return this._crc ^ -1;
-  };
-  CrcCalculator.crc32 = function(buf) {
-    let crc = -1;
-    for (let i = 0;i < buf.length; i++) {
-      crc = crcTable[(crc ^ buf[i]) & 255] ^ crc >>> 8;
-    }
-    return crc ^ -1;
-  };
-});
+// apps/cli/src/report.ts
+import { existsSync as existsSync3 } from "node:fs";
+import { extname, join as join3 } from "node:path";
 
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser.js
-var require_parser = __commonJS(function(exports, module) {
-  var constants = require_constants();
-  var CrcCalculator = require_crc();
-  var Parser = module.exports = function(options, dependencies) {
-    this._options = options;
-    options.checkCRC = options.checkCRC !== false;
-    this._hasIHDR = false;
-    this._hasIEND = false;
-    this._emittedHeadersFinished = false;
-    this._palette = [];
-    this._colorType = 0;
-    this._chunks = {};
-    this._chunks[constants.TYPE_IHDR] = this._handleIHDR.bind(this);
-    this._chunks[constants.TYPE_IEND] = this._handleIEND.bind(this);
-    this._chunks[constants.TYPE_IDAT] = this._handleIDAT.bind(this);
-    this._chunks[constants.TYPE_PLTE] = this._handlePLTE.bind(this);
-    this._chunks[constants.TYPE_tRNS] = this._handleTRNS.bind(this);
-    this._chunks[constants.TYPE_gAMA] = this._handleGAMA.bind(this);
-    this.read = dependencies.read;
-    this.error = dependencies.error;
-    this.metadata = dependencies.metadata;
-    this.gamma = dependencies.gamma;
-    this.transColor = dependencies.transColor;
-    this.palette = dependencies.palette;
-    this.parsed = dependencies.parsed;
-    this.inflateData = dependencies.inflateData;
-    this.finished = dependencies.finished;
-    this.simpleTransparency = dependencies.simpleTransparency;
-    this.headersFinished = dependencies.headersFinished || function() {};
+// packages/core/src/snapshot.ts
+var LINE = /^(\s*)- ([a-zA-Z][\w-]*)(?: "((?:[^"\\]|\\.)*)")?(.*)$/;
+var REF = /\[ref=([\w-]+)\]/;
+function parseLine(line) {
+  const match = LINE.exec(line);
+  if (!match)
+    return;
+  const [, indent = "", role = "", quoted, rest = ""] = match;
+  const ref = REF.exec(rest)?.[1];
+  const name = quoted === undefined ? undefined : JSON.parse(`"${quoted}"`);
+  return {
+    role,
+    depth: indent.length,
+    ...name === undefined ? {} : { name },
+    ...ref === undefined ? {} : { ref }
   };
-  Parser.prototype.start = function() {
-    this.read(constants.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+}
+function parseTree(snapshot) {
+  return snapshot.split(`
+`).map(parseLine).filter((node) => node !== undefined);
+}
+function lineage(snapshot, ref) {
+  const nodes = parseTree(snapshot);
+  const at = nodes.findIndex((node) => node.ref === ref);
+  const node = nodes[at];
+  if (node === undefined)
+    return;
+  const ancestors = [];
+  let depth = node.depth;
+  for (let i = at - 1;i >= 0; i--) {
+    const candidate = nodes[i];
+    if (candidate !== undefined && candidate.depth < depth) {
+      ancestors.push(candidate);
+      depth = candidate.depth;
+    }
+  }
+  return { node, ancestors };
+}
+function normalizeSnapshot(snapshot) {
+  return snapshot.split(`
+`).map((line) => line.replace(/ \[ref=[\w-]+\]/g, "").replace(/ \[cursor=\w+\]/g, "").replace(/ \[active\]/g, "").trimEnd()).filter((line) => line.length > 0).join(`
+`);
+}
+// packages/core/src/locator.ts
+var PLAIN = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
+function candidates(pointed) {
+  const own = {
+    role: pointed.role,
+    ...pointed.name === undefined || pointed.name === "" ? {} : { name: pointed.name }
   };
-  Parser.prototype._parseSignature = function(data) {
-    let signature = constants.PNG_SIGNATURE;
-    for (let i = 0;i < signature.length; i++) {
-      if (data[i] !== signature[i]) {
-        this.error(new Error("Invalid file signature"));
-        return;
-      }
-    }
-    this.read(8, this._parseChunkBegin.bind(this));
-  };
-  Parser.prototype._parseChunkBegin = function(data) {
-    let length = data.readUInt32BE(0);
-    let type = data.readUInt32BE(4);
-    let name = "";
-    for (let i = 4;i < 8; i++) {
-      name += String.fromCharCode(data[i]);
-    }
-    let ancillary = Boolean(data[4] & 32);
-    if (!this._hasIHDR && type !== constants.TYPE_IHDR) {
-      this.error(new Error("Expected IHDR on beggining"));
-      return;
-    }
-    this._crc = new CrcCalculator;
-    this._crc.write(Buffer.from(name));
-    if (this._chunks[type]) {
-      return this._chunks[type](length);
-    }
-    if (!ancillary) {
-      this.error(new Error("Unsupported critical chunk type " + name));
-      return;
-    }
-    this.read(length + 4, this._skipChunk.bind(this));
-  };
-  Parser.prototype._skipChunk = function() {
-    this.read(8, this._parseChunkBegin.bind(this));
-  };
-  Parser.prototype._handleChunkEnd = function() {
-    this.read(4, this._parseChunkEnd.bind(this));
-  };
-  Parser.prototype._parseChunkEnd = function(data) {
-    let fileCrc = data.readInt32BE(0);
-    let calcCrc = this._crc.crc32();
-    if (this._options.checkCRC && calcCrc !== fileCrc) {
-      this.error(new Error("Crc error - " + fileCrc + " - " + calcCrc));
-      return;
-    }
-    if (!this._hasIEND) {
-      this.read(8, this._parseChunkBegin.bind(this));
-    }
-  };
-  Parser.prototype._handleIHDR = function(length) {
-    this.read(length, this._parseIHDR.bind(this));
-  };
-  Parser.prototype._parseIHDR = function(data) {
-    this._crc.write(data);
-    let width = data.readUInt32BE(0);
-    let height = data.readUInt32BE(4);
-    let depth = data[8];
-    let colorType = data[9];
-    let compr = data[10];
-    let filter = data[11];
-    let interlace = data[12];
-    if (depth !== 8 && depth !== 4 && depth !== 2 && depth !== 1 && depth !== 16) {
-      this.error(new Error("Unsupported bit depth " + depth));
-      return;
-    }
-    if (!(colorType in constants.COLORTYPE_TO_BPP_MAP)) {
-      this.error(new Error("Unsupported color type"));
-      return;
-    }
-    if (compr !== 0) {
-      this.error(new Error("Unsupported compression method"));
-      return;
-    }
-    if (filter !== 0) {
-      this.error(new Error("Unsupported filter method"));
-      return;
-    }
-    if (interlace !== 0 && interlace !== 1) {
-      this.error(new Error("Unsupported interlace method"));
-      return;
-    }
-    this._colorType = colorType;
-    let bpp = constants.COLORTYPE_TO_BPP_MAP[this._colorType];
-    this._hasIHDR = true;
-    this.metadata({
-      width,
-      height,
-      depth,
-      interlace: Boolean(interlace),
-      palette: Boolean(colorType & constants.COLORTYPE_PALETTE),
-      color: Boolean(colorType & constants.COLORTYPE_COLOR),
-      alpha: Boolean(colorType & constants.COLORTYPE_ALPHA),
-      bpp,
-      colorType
-    });
-    this._handleChunkEnd();
-  };
-  Parser.prototype._handlePLTE = function(length) {
-    this.read(length, this._parsePLTE.bind(this));
-  };
-  Parser.prototype._parsePLTE = function(data) {
-    this._crc.write(data);
-    let entries = Math.floor(data.length / 3);
-    for (let i = 0;i < entries; i++) {
-      this._palette.push([data[i * 3], data[i * 3 + 1], data[i * 3 + 2], 255]);
-    }
-    this.palette(this._palette);
-    this._handleChunkEnd();
-  };
-  Parser.prototype._handleTRNS = function(length) {
-    this.simpleTransparency();
-    this.read(length, this._parseTRNS.bind(this));
-  };
-  Parser.prototype._parseTRNS = function(data) {
-    this._crc.write(data);
-    if (this._colorType === constants.COLORTYPE_PALETTE_COLOR) {
-      if (this._palette.length === 0) {
-        this.error(new Error("Transparency chunk must be after palette"));
-        return;
-      }
-      if (data.length > this._palette.length) {
-        this.error(new Error("More transparent colors than palette size"));
-        return;
-      }
-      for (let i = 0;i < data.length; i++) {
-        this._palette[i][3] = data[i];
-      }
-      this.palette(this._palette);
-    }
-    if (this._colorType === constants.COLORTYPE_GRAYSCALE) {
-      this.transColor([data.readUInt16BE(0)]);
-    }
-    if (this._colorType === constants.COLORTYPE_COLOR) {
-      this.transColor([
-        data.readUInt16BE(0),
-        data.readUInt16BE(2),
-        data.readUInt16BE(4)
-      ]);
-    }
-    this._handleChunkEnd();
-  };
-  Parser.prototype._handleGAMA = function(length) {
-    this.read(length, this._parseGAMA.bind(this));
-  };
-  Parser.prototype._parseGAMA = function(data) {
-    this._crc.write(data);
-    this.gamma(data.readUInt32BE(0) / constants.GAMMA_DIVISION);
-    this._handleChunkEnd();
-  };
-  Parser.prototype._handleIDAT = function(length) {
-    if (!this._emittedHeadersFinished) {
-      this._emittedHeadersFinished = true;
-      this.headersFinished();
-    }
-    this.read(-length, this._parseIDAT.bind(this, length));
-  };
-  Parser.prototype._parseIDAT = function(length, data) {
-    this._crc.write(data);
-    if (this._colorType === constants.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
-      throw new Error("Expected palette not found");
-    }
-    this.inflateData(data);
-    let leftOverLength = length - data.length;
-    if (leftOverLength > 0) {
-      this._handleIDAT(leftOverLength);
-    } else {
-      this._handleChunkEnd();
-    }
-  };
-  Parser.prototype._handleIEND = function(length) {
-    this.read(length, this._parseIEND.bind(this));
-  };
-  Parser.prototype._parseIEND = function(data) {
-    this._crc.write(data);
-    this._hasIEND = true;
-    this._handleChunkEnd();
-    if (this.finished) {
-      this.finished();
-    }
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/bitmapper.js
-var require_bitmapper = __commonJS(function(exports) {
-  var interlaceUtils = require_interlace();
-  var pixelBppMapper = [
-    function() {},
-    function(pxData, data, pxPos, rawPos) {
-      if (rawPos === data.length) {
-        throw new Error("Ran out of data");
-      }
-      let pixel = data[rawPos];
-      pxData[pxPos] = pixel;
-      pxData[pxPos + 1] = pixel;
-      pxData[pxPos + 2] = pixel;
-      pxData[pxPos + 3] = 255;
-    },
-    function(pxData, data, pxPos, rawPos) {
-      if (rawPos + 1 >= data.length) {
-        throw new Error("Ran out of data");
-      }
-      let pixel = data[rawPos];
-      pxData[pxPos] = pixel;
-      pxData[pxPos + 1] = pixel;
-      pxData[pxPos + 2] = pixel;
-      pxData[pxPos + 3] = data[rawPos + 1];
-    },
-    function(pxData, data, pxPos, rawPos) {
-      if (rawPos + 2 >= data.length) {
-        throw new Error("Ran out of data");
-      }
-      pxData[pxPos] = data[rawPos];
-      pxData[pxPos + 1] = data[rawPos + 1];
-      pxData[pxPos + 2] = data[rawPos + 2];
-      pxData[pxPos + 3] = 255;
-    },
-    function(pxData, data, pxPos, rawPos) {
-      if (rawPos + 3 >= data.length) {
-        throw new Error("Ran out of data");
-      }
-      pxData[pxPos] = data[rawPos];
-      pxData[pxPos + 1] = data[rawPos + 1];
-      pxData[pxPos + 2] = data[rawPos + 2];
-      pxData[pxPos + 3] = data[rawPos + 3];
-    }
+  const scoped = pointed.containers.filter((container) => !PLAIN.has(container.role) && container.name !== "").map((container) => ({ ...own, within: { role: container.role, name: container.name } }));
+  return [own, ...scoped];
+}
+function withPosition(locator, nth) {
+  return { ...locator, nth };
+}
+function describe(locator) {
+  const own = locator.name === undefined ? locator.role : `${locator.role} "${locator.name}"`;
+  const within = locator.within === undefined ? "" : ` in ${locator.within.role} "${locator.within.name}"`;
+  const nth = locator.nth === undefined ? "" : ` (match #${locator.nth + 1})`;
+  return `${own}${within}${nth}`;
+}
+// packages/core/src/checkpoint.ts
+var SAME = { ok: true };
+var VOLATILE = [
+  [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>"],
+  [/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g, "<time>"]
+];
+function maskVolatile(text) {
+  return VOLATILE.reduce((masked, [pattern, mask]) => masked.replace(pattern, mask), text);
+}
+function compareAria(expected, actual) {
+  const want = maskVolatile(normalizeSnapshot(expected)).split(`
+`);
+  const got = maskVolatile(normalizeSnapshot(actual)).split(`
+`);
+  const length = Math.max(want.length, got.length);
+  for (let i = 0;i < length; i++) {
+    if (want[i] === got[i])
+      continue;
+    const from = Math.max(0, i - 2);
+    const context = want.slice(from, i).map((line) => `    ${line}`);
+    const lines = [
+      `accessibility tree differs at line ${i + 1}:`,
+      ...context,
+      `  - ${want[i] ?? "(nothing)"}`,
+      `  + ${got[i] ?? "(nothing)"}`
+    ];
+    return { ok: false, message: lines.join(`
+`) };
+  }
+  return SAME;
+}
+function compareConsole(expected, actual) {
+  const added = actual.filter((line) => !expected.includes(line));
+  const gone = expected.filter((line) => !actual.includes(line));
+  if (added.length === 0 && gone.length === 0)
+    return SAME;
+  const lines = [
+    ...added.map((line) => `  new console error: ${line}`),
+    ...gone.map((line) => `  console error no longer seen: ${line}`)
   ];
-  var pixelBppCustomMapper = [
-    function() {},
-    function(pxData, pixelData, pxPos, maxBit) {
-      let pixel = pixelData[0];
-      pxData[pxPos] = pixel;
-      pxData[pxPos + 1] = pixel;
-      pxData[pxPos + 2] = pixel;
-      pxData[pxPos + 3] = maxBit;
-    },
-    function(pxData, pixelData, pxPos) {
-      let pixel = pixelData[0];
-      pxData[pxPos] = pixel;
-      pxData[pxPos + 1] = pixel;
-      pxData[pxPos + 2] = pixel;
-      pxData[pxPos + 3] = pixelData[1];
-    },
-    function(pxData, pixelData, pxPos, maxBit) {
-      pxData[pxPos] = pixelData[0];
-      pxData[pxPos + 1] = pixelData[1];
-      pxData[pxPos + 2] = pixelData[2];
-      pxData[pxPos + 3] = maxBit;
-    },
-    function(pxData, pixelData, pxPos) {
-      pxData[pxPos] = pixelData[0];
-      pxData[pxPos + 1] = pixelData[1];
-      pxData[pxPos + 2] = pixelData[2];
-      pxData[pxPos + 3] = pixelData[3];
-    }
-  ];
-  function bitRetriever(data, depth) {
-    let leftOver = [];
-    let i = 0;
-    function split() {
-      if (i === data.length) {
-        throw new Error("Ran out of data");
-      }
-      let byte = data[i];
-      i++;
-      let byte8, byte7, byte6, byte5, byte4, byte3, byte2, byte1;
-      switch (depth) {
-        default:
-          throw new Error("unrecognised depth");
-        case 16:
-          byte2 = data[i];
-          i++;
-          leftOver.push((byte << 8) + byte2);
-          break;
-        case 4:
-          byte2 = byte & 15;
-          byte1 = byte >> 4;
-          leftOver.push(byte1, byte2);
-          break;
-        case 2:
-          byte4 = byte & 3;
-          byte3 = byte >> 2 & 3;
-          byte2 = byte >> 4 & 3;
-          byte1 = byte >> 6 & 3;
-          leftOver.push(byte1, byte2, byte3, byte4);
-          break;
-        case 1:
-          byte8 = byte & 1;
-          byte7 = byte >> 1 & 1;
-          byte6 = byte >> 2 & 1;
-          byte5 = byte >> 3 & 1;
-          byte4 = byte >> 4 & 1;
-          byte3 = byte >> 5 & 1;
-          byte2 = byte >> 6 & 1;
-          byte1 = byte >> 7 & 1;
-          leftOver.push(byte1, byte2, byte3, byte4, byte5, byte6, byte7, byte8);
-          break;
-      }
-    }
-    return {
-      get: function(count) {
-        while (leftOver.length < count) {
-          split();
-        }
-        let returner = leftOver.slice(0, count);
-        leftOver = leftOver.slice(count);
-        return returner;
-      },
-      resetAfterLine: function() {
-        leftOver.length = 0;
-      },
-      end: function() {
-        if (i !== data.length) {
-          throw new Error("extra data found");
-        }
-      }
-    };
-  }
-  function mapImage8Bit(image, pxData, getPxPos, bpp, data, rawPos) {
-    let imageWidth = image.width;
-    let imageHeight = image.height;
-    let imagePass = image.index;
-    for (let y = 0;y < imageHeight; y++) {
-      for (let x = 0;x < imageWidth; x++) {
-        let pxPos = getPxPos(x, y, imagePass);
-        pixelBppMapper[bpp](pxData, data, pxPos, rawPos);
-        rawPos += bpp;
-      }
-    }
-    return rawPos;
-  }
-  function mapImageCustomBit(image, pxData, getPxPos, bpp, bits, maxBit) {
-    let imageWidth = image.width;
-    let imageHeight = image.height;
-    let imagePass = image.index;
-    for (let y = 0;y < imageHeight; y++) {
-      for (let x = 0;x < imageWidth; x++) {
-        let pixelData = bits.get(bpp);
-        let pxPos = getPxPos(x, y, imagePass);
-        pixelBppCustomMapper[bpp](pxData, pixelData, pxPos, maxBit);
-      }
-      bits.resetAfterLine();
-    }
-  }
-  exports.dataToBitMap = function(data, bitmapInfo) {
-    let width = bitmapInfo.width;
-    let height = bitmapInfo.height;
-    let depth = bitmapInfo.depth;
-    let bpp = bitmapInfo.bpp;
-    let interlace = bitmapInfo.interlace;
-    let bits;
-    if (depth !== 8) {
-      bits = bitRetriever(data, depth);
-    }
-    let pxData;
-    if (depth <= 8) {
-      pxData = Buffer.alloc(width * height * 4);
-    } else {
-      pxData = new Uint16Array(width * height * 4);
-    }
-    let maxBit = Math.pow(2, depth) - 1;
-    let rawPos = 0;
-    let images;
-    let getPxPos;
-    if (interlace) {
-      images = interlaceUtils.getImagePasses(width, height);
-      getPxPos = interlaceUtils.getInterlaceIterator(width, height);
-    } else {
-      let nonInterlacedPxPos = 0;
-      getPxPos = function() {
-        let returner = nonInterlacedPxPos;
-        nonInterlacedPxPos += 4;
-        return returner;
-      };
-      images = [{ width, height }];
-    }
-    for (let imageIndex = 0;imageIndex < images.length; imageIndex++) {
-      if (depth === 8) {
-        rawPos = mapImage8Bit(images[imageIndex], pxData, getPxPos, bpp, data, rawPos);
-      } else {
-        mapImageCustomBit(images[imageIndex], pxData, getPxPos, bpp, bits, maxBit);
-      }
-    }
-    if (depth === 8) {
-      if (rawPos !== data.length) {
-        throw new Error("extra data found");
-      }
-    } else {
-      bits.end();
-    }
-    return pxData;
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/format-normaliser.js
-var require_format_normaliser = __commonJS(function(exports, module) {
-  function dePalette(indata, outdata, width, height, palette) {
-    let pxPos = 0;
-    for (let y = 0;y < height; y++) {
-      for (let x = 0;x < width; x++) {
-        let color = palette[indata[pxPos]];
-        if (!color) {
-          throw new Error("index " + indata[pxPos] + " not in palette");
-        }
-        for (let i = 0;i < 4; i++) {
-          outdata[pxPos + i] = color[i];
-        }
-        pxPos += 4;
-      }
-    }
-  }
-  function replaceTransparentColor(indata, outdata, width, height, transColor) {
-    let pxPos = 0;
-    for (let y = 0;y < height; y++) {
-      for (let x = 0;x < width; x++) {
-        let makeTrans = false;
-        if (transColor.length === 1) {
-          if (transColor[0] === indata[pxPos]) {
-            makeTrans = true;
-          }
-        } else if (transColor[0] === indata[pxPos] && transColor[1] === indata[pxPos + 1] && transColor[2] === indata[pxPos + 2]) {
-          makeTrans = true;
-        }
-        if (makeTrans) {
-          for (let i = 0;i < 4; i++) {
-            outdata[pxPos + i] = 0;
-          }
-        }
-        pxPos += 4;
-      }
-    }
-  }
-  function scaleDepth(indata, outdata, width, height, depth) {
-    let maxOutSample = 255;
-    let maxInSample = Math.pow(2, depth) - 1;
-    let pxPos = 0;
-    for (let y = 0;y < height; y++) {
-      for (let x = 0;x < width; x++) {
-        for (let i = 0;i < 4; i++) {
-          outdata[pxPos + i] = Math.floor(indata[pxPos + i] * maxOutSample / maxInSample + 0.5);
-        }
-        pxPos += 4;
-      }
-    }
-  }
-  module.exports = function(indata, imageData, skipRescale = false) {
-    let depth = imageData.depth;
-    let width = imageData.width;
-    let height = imageData.height;
-    let colorType = imageData.colorType;
-    let transColor = imageData.transColor;
-    let palette = imageData.palette;
-    let outdata = indata;
-    if (colorType === 3) {
-      dePalette(indata, outdata, width, height, palette);
-    } else {
-      if (transColor) {
-        replaceTransparentColor(indata, outdata, width, height, transColor);
-      }
-      if (depth !== 8 && !skipRescale) {
-        if (depth === 16) {
-          outdata = Buffer.alloc(width * height * 4);
-        }
-        scaleDepth(indata, outdata, width, height, depth);
-      }
-    }
-    return outdata;
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser-async.js
-var require_parser_async = __commonJS(function(exports, module) {
-  var util = __require("util");
-  var zlib = __require("zlib");
-  var ChunkStream = require_chunkstream();
-  var FilterAsync = require_filter_parse_async();
-  var Parser = require_parser();
-  var bitmapper = require_bitmapper();
-  var formatNormaliser = require_format_normaliser();
-  var ParserAsync = module.exports = function(options) {
-    ChunkStream.call(this);
-    this._parser = new Parser(options, {
-      read: this.read.bind(this),
-      error: this._handleError.bind(this),
-      metadata: this._handleMetaData.bind(this),
-      gamma: this.emit.bind(this, "gamma"),
-      palette: this._handlePalette.bind(this),
-      transColor: this._handleTransColor.bind(this),
-      finished: this._finished.bind(this),
-      inflateData: this._inflateData.bind(this),
-      simpleTransparency: this._simpleTransparency.bind(this),
-      headersFinished: this._headersFinished.bind(this)
-    });
-    this._options = options;
-    this.writable = true;
-    this._parser.start();
-  };
-  util.inherits(ParserAsync, ChunkStream);
-  ParserAsync.prototype._handleError = function(err) {
-    this.emit("error", err);
-    this.writable = false;
-    this.destroy();
-    if (this._inflate && this._inflate.destroy) {
-      this._inflate.destroy();
-    }
-    if (this._filter) {
-      this._filter.destroy();
-      this._filter.on("error", function() {});
-    }
-    this.errord = true;
-  };
-  ParserAsync.prototype._inflateData = function(data) {
-    if (!this._inflate) {
-      if (this._bitmapInfo.interlace) {
-        this._inflate = zlib.createInflate();
-        this._inflate.on("error", this.emit.bind(this, "error"));
-        this._filter.on("complete", this._complete.bind(this));
-        this._inflate.pipe(this._filter);
-      } else {
-        let rowSize = (this._bitmapInfo.width * this._bitmapInfo.bpp * this._bitmapInfo.depth + 7 >> 3) + 1;
-        let imageSize = rowSize * this._bitmapInfo.height;
-        let chunkSize = Math.max(imageSize, zlib.Z_MIN_CHUNK);
-        this._inflate = zlib.createInflate({ chunkSize });
-        let leftToInflate = imageSize;
-        let emitError = this.emit.bind(this, "error");
-        this._inflate.on("error", function(err) {
-          if (!leftToInflate) {
-            return;
-          }
-          emitError(err);
-        });
-        this._filter.on("complete", this._complete.bind(this));
-        let filterWrite = this._filter.write.bind(this._filter);
-        this._inflate.on("data", function(chunk) {
-          if (!leftToInflate) {
-            return;
-          }
-          if (chunk.length > leftToInflate) {
-            chunk = chunk.slice(0, leftToInflate);
-          }
-          leftToInflate -= chunk.length;
-          filterWrite(chunk);
-        });
-        this._inflate.on("end", this._filter.end.bind(this._filter));
-      }
-    }
-    this._inflate.write(data);
-  };
-  ParserAsync.prototype._handleMetaData = function(metaData) {
-    this._metaData = metaData;
-    this._bitmapInfo = Object.create(metaData);
-    this._filter = new FilterAsync(this._bitmapInfo);
-  };
-  ParserAsync.prototype._handleTransColor = function(transColor) {
-    this._bitmapInfo.transColor = transColor;
-  };
-  ParserAsync.prototype._handlePalette = function(palette) {
-    this._bitmapInfo.palette = palette;
-  };
-  ParserAsync.prototype._simpleTransparency = function() {
-    this._metaData.alpha = true;
-  };
-  ParserAsync.prototype._headersFinished = function() {
-    this.emit("metadata", this._metaData);
-  };
-  ParserAsync.prototype._finished = function() {
-    if (this.errord) {
-      return;
-    }
-    if (!this._inflate) {
-      this.emit("error", "No Inflate block");
-    } else {
-      this._inflate.end();
-    }
-  };
-  ParserAsync.prototype._complete = function(filteredData) {
-    if (this.errord) {
-      return;
-    }
-    let normalisedBitmapData;
-    try {
-      let bitmapData = bitmapper.dataToBitMap(filteredData, this._bitmapInfo);
-      normalisedBitmapData = formatNormaliser(bitmapData, this._bitmapInfo, this._options.skipRescale);
-      bitmapData = null;
-    } catch (ex) {
-      this._handleError(ex);
-      return;
-    }
-    this.emit("parsed", normalisedBitmapData);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/bitpacker.js
-var require_bitpacker = __commonJS(function(exports, module) {
-  var constants = require_constants();
-  module.exports = function(dataIn, width, height, options) {
-    let outHasAlpha = [constants.COLORTYPE_COLOR_ALPHA, constants.COLORTYPE_ALPHA].indexOf(options.colorType) !== -1;
-    if (options.colorType === options.inputColorType) {
-      let bigEndian = function() {
-        let buffer = new ArrayBuffer(2);
-        new DataView(buffer).setInt16(0, 256, true);
-        return new Int16Array(buffer)[0] !== 256;
-      }();
-      if (options.bitDepth === 8 || options.bitDepth === 16 && bigEndian) {
-        return dataIn;
-      }
-    }
-    let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
-    let maxValue = 255;
-    let inBpp = constants.COLORTYPE_TO_BPP_MAP[options.inputColorType];
-    if (inBpp === 4 && !options.inputHasAlpha) {
-      inBpp = 3;
-    }
-    let outBpp = constants.COLORTYPE_TO_BPP_MAP[options.colorType];
-    if (options.bitDepth === 16) {
-      maxValue = 65535;
-      outBpp *= 2;
-    }
-    let outData = Buffer.alloc(width * height * outBpp);
-    let inIndex = 0;
-    let outIndex = 0;
-    let bgColor = options.bgColor || {};
-    if (bgColor.red === undefined) {
-      bgColor.red = maxValue;
-    }
-    if (bgColor.green === undefined) {
-      bgColor.green = maxValue;
-    }
-    if (bgColor.blue === undefined) {
-      bgColor.blue = maxValue;
-    }
-    function getRGBA() {
-      let red;
-      let green;
-      let blue;
-      let alpha = maxValue;
-      switch (options.inputColorType) {
-        case constants.COLORTYPE_COLOR_ALPHA:
-          alpha = data[inIndex + 3];
-          red = data[inIndex];
-          green = data[inIndex + 1];
-          blue = data[inIndex + 2];
-          break;
-        case constants.COLORTYPE_COLOR:
-          red = data[inIndex];
-          green = data[inIndex + 1];
-          blue = data[inIndex + 2];
-          break;
-        case constants.COLORTYPE_ALPHA:
-          alpha = data[inIndex + 1];
-          red = data[inIndex];
-          green = red;
-          blue = red;
-          break;
-        case constants.COLORTYPE_GRAYSCALE:
-          red = data[inIndex];
-          green = red;
-          blue = red;
-          break;
-        default:
-          throw new Error("input color type:" + options.inputColorType + " is not supported at present");
-      }
-      if (options.inputHasAlpha) {
-        if (!outHasAlpha) {
-          alpha /= maxValue;
-          red = Math.min(Math.max(Math.round((1 - alpha) * bgColor.red + alpha * red), 0), maxValue);
-          green = Math.min(Math.max(Math.round((1 - alpha) * bgColor.green + alpha * green), 0), maxValue);
-          blue = Math.min(Math.max(Math.round((1 - alpha) * bgColor.blue + alpha * blue), 0), maxValue);
-        }
-      }
-      return { red, green, blue, alpha };
-    }
-    for (let y = 0;y < height; y++) {
-      for (let x = 0;x < width; x++) {
-        let rgba = getRGBA(data, inIndex);
-        switch (options.colorType) {
-          case constants.COLORTYPE_COLOR_ALPHA:
-          case constants.COLORTYPE_COLOR:
-            if (options.bitDepth === 8) {
-              outData[outIndex] = rgba.red;
-              outData[outIndex + 1] = rgba.green;
-              outData[outIndex + 2] = rgba.blue;
-              if (outHasAlpha) {
-                outData[outIndex + 3] = rgba.alpha;
-              }
-            } else {
-              outData.writeUInt16BE(rgba.red, outIndex);
-              outData.writeUInt16BE(rgba.green, outIndex + 2);
-              outData.writeUInt16BE(rgba.blue, outIndex + 4);
-              if (outHasAlpha) {
-                outData.writeUInt16BE(rgba.alpha, outIndex + 6);
-              }
-            }
-            break;
-          case constants.COLORTYPE_ALPHA:
-          case constants.COLORTYPE_GRAYSCALE: {
-            let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
-            if (options.bitDepth === 8) {
-              outData[outIndex] = grayscale;
-              if (outHasAlpha) {
-                outData[outIndex + 1] = rgba.alpha;
-              }
-            } else {
-              outData.writeUInt16BE(grayscale, outIndex);
-              if (outHasAlpha) {
-                outData.writeUInt16BE(rgba.alpha, outIndex + 2);
-              }
-            }
-            break;
-          }
-          default:
-            throw new Error("unrecognised color Type " + options.colorType);
-        }
-        inIndex += inBpp;
-        outIndex += outBpp;
-      }
-    }
-    return outData;
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-pack.js
-var require_filter_pack = __commonJS(function(exports, module) {
-  var paethPredictor = require_paeth_predictor();
-  function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
-    for (let x = 0;x < byteWidth; x++) {
-      rawData[rawPos + x] = pxData[pxPos + x];
-    }
-  }
-  function filterSumNone(pxData, pxPos, byteWidth) {
-    let sum = 0;
-    let length = pxPos + byteWidth;
-    for (let i = pxPos;i < length; i++) {
-      sum += Math.abs(pxData[i]);
-    }
-    return sum;
-  }
-  function filterSub(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let val = pxData[pxPos + x] - left;
-      rawData[rawPos + x] = val;
-    }
-  }
-  function filterSumSub(pxData, pxPos, byteWidth, bpp) {
-    let sum = 0;
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let val = pxData[pxPos + x] - left;
-      sum += Math.abs(val);
-    }
-    return sum;
-  }
-  function filterUp(pxData, pxPos, byteWidth, rawData, rawPos) {
-    for (let x = 0;x < byteWidth; x++) {
-      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
-      let val = pxData[pxPos + x] - up;
-      rawData[rawPos + x] = val;
-    }
-  }
-  function filterSumUp(pxData, pxPos, byteWidth) {
-    let sum = 0;
-    let length = pxPos + byteWidth;
-    for (let x = pxPos;x < length; x++) {
-      let up = pxPos > 0 ? pxData[x - byteWidth] : 0;
-      let val = pxData[x] - up;
-      sum += Math.abs(val);
-    }
-    return sum;
-  }
-  function filterAvg(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
-      let val = pxData[pxPos + x] - (left + up >> 1);
-      rawData[rawPos + x] = val;
-    }
-  }
-  function filterSumAvg(pxData, pxPos, byteWidth, bpp) {
-    let sum = 0;
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
-      let val = pxData[pxPos + x] - (left + up >> 1);
-      sum += Math.abs(val);
-    }
-    return sum;
-  }
-  function filterPaeth(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
-      let upleft = pxPos > 0 && x >= bpp ? pxData[pxPos + x - (byteWidth + bpp)] : 0;
-      let val = pxData[pxPos + x] - paethPredictor(left, up, upleft);
-      rawData[rawPos + x] = val;
-    }
-  }
-  function filterSumPaeth(pxData, pxPos, byteWidth, bpp) {
-    let sum = 0;
-    for (let x = 0;x < byteWidth; x++) {
-      let left = x >= bpp ? pxData[pxPos + x - bpp] : 0;
-      let up = pxPos > 0 ? pxData[pxPos + x - byteWidth] : 0;
-      let upleft = pxPos > 0 && x >= bpp ? pxData[pxPos + x - (byteWidth + bpp)] : 0;
-      let val = pxData[pxPos + x] - paethPredictor(left, up, upleft);
-      sum += Math.abs(val);
-    }
-    return sum;
-  }
-  var filters = {
-    0: filterNone,
-    1: filterSub,
-    2: filterUp,
-    3: filterAvg,
-    4: filterPaeth
-  };
-  var filterSums = {
-    0: filterSumNone,
-    1: filterSumSub,
-    2: filterSumUp,
-    3: filterSumAvg,
-    4: filterSumPaeth
-  };
-  module.exports = function(pxData, width, height, options, bpp) {
-    let filterTypes;
-    if (!("filterType" in options) || options.filterType === -1) {
-      filterTypes = [0, 1, 2, 3, 4];
-    } else if (typeof options.filterType === "number") {
-      filterTypes = [options.filterType];
-    } else {
-      throw new Error("unrecognised filter types");
-    }
-    if (options.bitDepth === 16) {
-      bpp *= 2;
-    }
-    let byteWidth = width * bpp;
-    let rawPos = 0;
-    let pxPos = 0;
-    let rawData = Buffer.alloc((byteWidth + 1) * height);
-    let sel = filterTypes[0];
-    for (let y = 0;y < height; y++) {
-      if (filterTypes.length > 1) {
-        let min = Infinity;
-        for (let i = 0;i < filterTypes.length; i++) {
-          let sum = filterSums[filterTypes[i]](pxData, pxPos, byteWidth, bpp);
-          if (sum < min) {
-            sel = filterTypes[i];
-            min = sum;
-          }
-        }
-      }
-      rawData[rawPos] = sel;
-      rawPos++;
-      filters[sel](pxData, pxPos, byteWidth, rawData, rawPos, bpp);
-      rawPos += byteWidth;
-      pxPos += byteWidth;
-    }
-    return rawData;
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer.js
-var require_packer = __commonJS(function(exports, module) {
-  var constants = require_constants();
-  var CrcStream = require_crc();
-  var bitPacker = require_bitpacker();
-  var filter = require_filter_pack();
-  var zlib = __require("zlib");
-  var Packer = module.exports = function(options) {
-    this._options = options;
-    options.deflateChunkSize = options.deflateChunkSize || 32 * 1024;
-    options.deflateLevel = options.deflateLevel != null ? options.deflateLevel : 9;
-    options.deflateStrategy = options.deflateStrategy != null ? options.deflateStrategy : 3;
-    options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
-    options.deflateFactory = options.deflateFactory || zlib.createDeflate;
-    options.bitDepth = options.bitDepth || 8;
-    options.colorType = typeof options.colorType === "number" ? options.colorType : constants.COLORTYPE_COLOR_ALPHA;
-    options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants.COLORTYPE_COLOR_ALPHA;
-    if ([
-      constants.COLORTYPE_GRAYSCALE,
-      constants.COLORTYPE_COLOR,
-      constants.COLORTYPE_COLOR_ALPHA,
-      constants.COLORTYPE_ALPHA
-    ].indexOf(options.colorType) === -1) {
-      throw new Error("option color type:" + options.colorType + " is not supported at present");
-    }
-    if ([
-      constants.COLORTYPE_GRAYSCALE,
-      constants.COLORTYPE_COLOR,
-      constants.COLORTYPE_COLOR_ALPHA,
-      constants.COLORTYPE_ALPHA
-    ].indexOf(options.inputColorType) === -1) {
-      throw new Error("option input color type:" + options.inputColorType + " is not supported at present");
-    }
-    if (options.bitDepth !== 8 && options.bitDepth !== 16) {
-      throw new Error("option bit depth:" + options.bitDepth + " is not supported at present");
-    }
-  };
-  Packer.prototype.getDeflateOptions = function() {
-    return {
-      chunkSize: this._options.deflateChunkSize,
-      level: this._options.deflateLevel,
-      strategy: this._options.deflateStrategy
-    };
-  };
-  Packer.prototype.createDeflate = function() {
-    return this._options.deflateFactory(this.getDeflateOptions());
-  };
-  Packer.prototype.filterData = function(data, width, height) {
-    let packedData = bitPacker(data, width, height, this._options);
-    let bpp = constants.COLORTYPE_TO_BPP_MAP[this._options.colorType];
-    let filteredData = filter(packedData, width, height, this._options, bpp);
-    return filteredData;
-  };
-  Packer.prototype._packChunk = function(type, data) {
-    let len = data ? data.length : 0;
-    let buf = Buffer.alloc(len + 12);
-    buf.writeUInt32BE(len, 0);
-    buf.writeUInt32BE(type, 4);
-    if (data) {
-      data.copy(buf, 8);
-    }
-    buf.writeInt32BE(CrcStream.crc32(buf.slice(4, buf.length - 4)), buf.length - 4);
-    return buf;
-  };
-  Packer.prototype.packGAMA = function(gamma) {
-    let buf = Buffer.alloc(4);
-    buf.writeUInt32BE(Math.floor(gamma * constants.GAMMA_DIVISION), 0);
-    return this._packChunk(constants.TYPE_gAMA, buf);
-  };
-  Packer.prototype.packIHDR = function(width, height) {
-    let buf = Buffer.alloc(13);
-    buf.writeUInt32BE(width, 0);
-    buf.writeUInt32BE(height, 4);
-    buf[8] = this._options.bitDepth;
-    buf[9] = this._options.colorType;
-    buf[10] = 0;
-    buf[11] = 0;
-    buf[12] = 0;
-    return this._packChunk(constants.TYPE_IHDR, buf);
-  };
-  Packer.prototype.packIDAT = function(data) {
-    return this._packChunk(constants.TYPE_IDAT, data);
-  };
-  Packer.prototype.packIEND = function() {
-    return this._packChunk(constants.TYPE_IEND, null);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer-async.js
-var require_packer_async = __commonJS(function(exports, module) {
-  var util = __require("util");
-  var Stream = __require("stream");
-  var constants = require_constants();
-  var Packer = require_packer();
-  var PackerAsync = module.exports = function(opt) {
-    Stream.call(this);
-    let options = opt || {};
-    this._packer = new Packer(options);
-    this._deflate = this._packer.createDeflate();
-    this.readable = true;
-  };
-  util.inherits(PackerAsync, Stream);
-  PackerAsync.prototype.pack = function(data, width, height, gamma) {
-    this.emit("data", Buffer.from(constants.PNG_SIGNATURE));
-    this.emit("data", this._packer.packIHDR(width, height));
-    if (gamma) {
-      this.emit("data", this._packer.packGAMA(gamma));
-    }
-    let filteredData = this._packer.filterData(data, width, height);
-    this._deflate.on("error", this.emit.bind(this, "error"));
-    this._deflate.on("data", function(compressedData) {
-      this.emit("data", this._packer.packIDAT(compressedData));
-    }.bind(this));
-    this._deflate.on("end", function() {
-      this.emit("data", this._packer.packIEND());
-      this.emit("end");
-    }.bind(this));
-    this._deflate.end(filteredData);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/sync-inflate.js
-var require_sync_inflate = __commonJS(function(exports, module) {
-  var assert = __require("assert").ok;
-  var zlib = __require("zlib");
-  var util = __require("util");
-  var kMaxLength = __require("buffer").kMaxLength;
-  function Inflate(opts) {
-    if (!(this instanceof Inflate)) {
-      return new Inflate(opts);
-    }
-    if (opts && opts.chunkSize < zlib.Z_MIN_CHUNK) {
-      opts.chunkSize = zlib.Z_MIN_CHUNK;
-    }
-    zlib.Inflate.call(this, opts);
-    this._offset = this._offset === undefined ? this._outOffset : this._offset;
-    this._buffer = this._buffer || this._outBuffer;
-    if (opts && opts.maxLength != null) {
-      this._maxLength = opts.maxLength;
-    }
-  }
-  function createInflate(opts) {
-    return new Inflate(opts);
-  }
-  function _close(engine, callback) {
-    if (callback) {
-      process.nextTick(callback);
-    }
-    if (!engine._handle) {
-      return;
-    }
-    engine._handle.close();
-    engine._handle = null;
-  }
-  Inflate.prototype._processChunk = function(chunk, flushFlag, asyncCb) {
-    if (typeof asyncCb === "function") {
-      return zlib.Inflate._processChunk.call(this, chunk, flushFlag, asyncCb);
-    }
-    let self = this;
-    let availInBefore = chunk && chunk.length;
-    let availOutBefore = this._chunkSize - this._offset;
-    let leftToInflate = this._maxLength;
-    let inOff = 0;
-    let buffers = [];
-    let nread = 0;
-    let error;
-    this.on("error", function(err) {
-      error = err;
-    });
-    function handleChunk(availInAfter, availOutAfter) {
-      if (self._hadError) {
-        return;
-      }
-      let have = availOutBefore - availOutAfter;
-      assert(have >= 0, "have should not go down");
-      if (have > 0) {
-        let out = self._buffer.slice(self._offset, self._offset + have);
-        self._offset += have;
-        if (out.length > leftToInflate) {
-          out = out.slice(0, leftToInflate);
-        }
-        buffers.push(out);
-        nread += out.length;
-        leftToInflate -= out.length;
-        if (leftToInflate === 0) {
-          return false;
-        }
-      }
-      if (availOutAfter === 0 || self._offset >= self._chunkSize) {
-        availOutBefore = self._chunkSize;
-        self._offset = 0;
-        self._buffer = Buffer.allocUnsafe(self._chunkSize);
-      }
-      if (availOutAfter === 0) {
-        inOff += availInBefore - availInAfter;
-        availInBefore = availInAfter;
-        return true;
-      }
-      return false;
-    }
-    assert(this._handle, "zlib binding closed");
-    let res;
-    do {
-      res = this._handle.writeSync(flushFlag, chunk, inOff, availInBefore, this._buffer, this._offset, availOutBefore);
-      res = res || this._writeState;
-    } while (!this._hadError && handleChunk(res[0], res[1]));
-    if (this._hadError) {
-      throw error;
-    }
-    if (nread >= kMaxLength) {
-      _close(this);
-      throw new RangeError("Cannot create final Buffer. It would be larger than 0x" + kMaxLength.toString(16) + " bytes");
-    }
-    let buf = Buffer.concat(buffers, nread);
-    _close(this);
-    return buf;
-  };
-  util.inherits(Inflate, zlib.Inflate);
-  function zlibBufferSync(engine, buffer) {
-    if (typeof buffer === "string") {
-      buffer = Buffer.from(buffer);
-    }
-    if (!(buffer instanceof Buffer)) {
-      throw new TypeError("Not a string or buffer");
-    }
-    let flushFlag = engine._finishFlushFlag;
-    if (flushFlag == null) {
-      flushFlag = zlib.Z_FINISH;
-    }
-    return engine._processChunk(buffer, flushFlag);
-  }
-  function inflateSync(buffer, opts) {
-    return zlibBufferSync(new Inflate(opts), buffer);
-  }
-  module.exports = exports = inflateSync;
-  exports.Inflate = Inflate;
-  exports.createInflate = createInflate;
-  exports.inflateSync = inflateSync;
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/sync-reader.js
-var require_sync_reader = __commonJS(function(exports, module) {
-  var SyncReader = module.exports = function(buffer) {
-    this._buffer = buffer;
-    this._reads = [];
-  };
-  SyncReader.prototype.read = function(length, callback) {
-    this._reads.push({
-      length: Math.abs(length),
-      allowLess: length < 0,
-      func: callback
-    });
-  };
-  SyncReader.prototype.process = function() {
-    while (this._reads.length > 0 && this._buffer.length) {
-      let read = this._reads[0];
-      if (this._buffer.length && (this._buffer.length >= read.length || read.allowLess)) {
-        this._reads.shift();
-        let buf = this._buffer;
-        this._buffer = buf.slice(read.length);
-        read.func.call(this, buf.slice(0, read.length));
-      } else {
+  return { ok: false, message: `console differs:
+${lines.join(`
+`)}` };
+}
+function compareCheckpoint(expected, actual) {
+  if (maskVolatile(expected.url) !== maskVolatile(actual.url))
+    return { ok: false, message: `address differs: expected ${expected.url}, got ${actual.url}` };
+  const aria = compareAria(expected.aria, actual.aria);
+  if (!aria.ok)
+    return aria;
+  return compareConsole(expected.console, actual.console);
+}
+function pixelDifference(a, b, tolerance = 24) {
+  if (a.width !== b.width || a.height !== b.height)
+    return 1;
+  let differing = 0;
+  for (let i = 0;i < a.data.length; i += 4) {
+    for (let c = 0;c < 3; c++) {
+      if (Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)) > tolerance) {
+        differing++;
         break;
       }
     }
-    if (this._reads.length > 0) {
-      throw new Error("There are some read requests waitng on finished stream");
-    }
-    if (this._buffer.length > 0) {
-      throw new Error("unrecognised content at end of stream");
-    }
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/filter-parse-sync.js
-var require_filter_parse_sync = __commonJS(function(exports) {
-  var SyncReader = require_sync_reader();
-  var Filter = require_filter_parse();
-  exports.process = function(inBuffer, bitmapInfo) {
-    let outBuffers = [];
-    let reader = new SyncReader(inBuffer);
-    let filter = new Filter(bitmapInfo, {
-      read: reader.read.bind(reader),
-      write: function(bufferPart) {
-        outBuffers.push(bufferPart);
-      },
-      complete: function() {}
-    });
-    filter.start();
-    reader.process();
-    return Buffer.concat(outBuffers);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/parser-sync.js
-var require_parser_sync = __commonJS(function(exports, module) {
-  var hasSyncZlib = true;
-  var zlib = __require("zlib");
-  var inflateSync = require_sync_inflate();
-  if (!zlib.deflateSync) {
-    hasSyncZlib = false;
   }
-  var SyncReader = require_sync_reader();
-  var FilterSync = require_filter_parse_sync();
-  var Parser = require_parser();
-  var bitmapper = require_bitmapper();
-  var formatNormaliser = require_format_normaliser();
-  module.exports = function(buffer, options) {
-    if (!hasSyncZlib) {
-      throw new Error("To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0");
+  return differing / (a.width * a.height);
+}
+// packages/core/src/words.ts
+var STOP = new Set([
+  "the",
+  "a",
+  "an",
+  "is",
+  "on",
+  "in",
+  "of",
+  "to",
+  "and",
+  "or",
+  "with",
+  "when",
+  "not",
+  "no",
+  "does",
+  "for",
+  "at",
+  "it"
+]);
+function words(text) {
+  return new Set(text.toLowerCase().split(/[^a-z0-9$@]+/).filter((word) => word.length > 1 && !STOP.has(word)));
+}
+
+// packages/core/src/repeat.ts
+var SPOKEN = {
+  "console-error": ["console", "error", "errors", "exception", "typeerror", "throws", "crash"],
+  "failed-request": [
+    "request",
+    "requests",
+    "network",
+    "fetch",
+    "missing",
+    "failed",
+    "fails",
+    "404"
+  ],
+  "broken-link": ["link", "links", "broken", "missing", "exist", "found", "404"],
+  overflow: ["sideways", "horizontal", "horizontally", "overflow", "overflows", "wider", "scroll"],
+  "unnamed-control": ["accessible", "label", "unlabeled", "unlabelled", "name", "screen", "aria"],
+  "missing-alt": ["alt", "alternative"],
+  "stuck-loading": ["loading", "load", "loads", "spinner", "forever", "never", "stuck", "hangs"],
+  "clipped-text": ["cut", "clipped", "truncated", "overflows", "hidden", "text"],
+  "small-target": ["tiny", "small", "tap", "touch", "target", "press"],
+  "under-fixed-bar": ["covered", "hidden", "behind", "under", "overlaps", "obscured", "bar"],
+  "blank-screen": ["blank", "empty", "white", "nothing", "black", "renders"],
+  "safe-area": ["notch", "safe", "home", "indicator", "island", "bar"]
+};
+var PAGE_WIDE = new Set(["overflow"]);
+var GENERIC = new Set(["get", "post", "put", "patch", "delete", "html", "json", "js", "css"]);
+var ROLE_WORDS = {
+  textbox: ["field", "input", "box", "textbox", "email", "search"],
+  combobox: ["select", "dropdown", "combobox", "menu"],
+  button: ["button", "icon", "toggle"],
+  checkbox: ["checkbox", "check", "tick"],
+  link: ["link"],
+  img: ["image", "picture", "photo", "logo", "img"]
+};
+var isDetector = (kind) => ALL_DETECTORS.some((one) => one === kind);
+function topic(found, kind) {
+  const spoken = new Set(SPOKEN[kind]);
+  return [...words(found.subject ?? "")].filter((word) => !spoken.has(word) && !GENERIC.has(word) && !/^\d+$/.test(word)).flatMap((word) => [word, ...ROLE_WORDS[word] ?? []]);
+}
+function repeatsDetection(report, found) {
+  const kind = found.kind;
+  if (!isDetector(kind))
+    return false;
+  const title = words(report.title);
+  if (!SPOKEN[kind].some((word) => title.has(word)))
+    return false;
+  const mine = report.place.locator;
+  const theirs = found.place.locator;
+  if (mine !== undefined && theirs !== undefined && mine.role !== theirs.role)
+    return false;
+  if (PAGE_WIDE.has(kind))
+    return report.place.page === found.place.page;
+  const about = words(`${report.title} ${report.actual}`);
+  return topic(found, kind).some((word) => about.has(word));
+}
+
+// packages/core/src/report.ts
+function similarity(a, b) {
+  const x = words(a);
+  const y = words(b);
+  const shared = [...x].filter((word) => y.has(word)).length;
+  const all = new Set([...x, ...y]).size;
+  return all === 0 ? 0 : shared / all;
+}
+var rank = (bug) => SEVERITIES.indexOf(bug.severity) * 2 + SOURCES.indexOf(SOURCE_OF[bug.kind]);
+var DEFAULT_BARS = { words: 0.5, samePage: 1 / 3 };
+var NEAR = 0;
+function sameFinding(a, b, bars = DEFAULT_BARS) {
+  if (a.kind !== b.kind) {
+    if (SOURCE_OF[a.kind] === SOURCE_OF[b.kind])
+      return false;
+    return SOURCE_OF[a.kind] === "persona" ? repeatsDetection(a, b) : repeatsDetection(b, a);
+  }
+  if (a.subject !== undefined || b.subject !== undefined)
+    return maskVolatile(a.subject ?? "") === maskVolatile(b.subject ?? "");
+  const here = a.place.locator;
+  const there = b.place.locator;
+  if (here === undefined || there === undefined) {
+    const bar = a.place.page === b.place.page ? Math.min(bars.words, bars.samePage) : bars.words;
+    return similarity(a.title, b.title) >= bar;
+  }
+  return a.place.page === b.place.page && describe(here) === describe(there) && similarity(a.title, b.title) > NEAR;
+}
+var fromPersona = (bug) => SOURCE_OF[bug.kind] === "persona";
+function join2(group, bug) {
+  group.members.push(bug);
+  if (!group.foundBy.includes(bug.persona))
+    group.foundBy.push(bug.persona);
+  if (fromPersona(bug) && !fromPersona(group.bug))
+    group.bug = bug;
+}
+function mergeBugs(runs, bars = DEFAULT_BARS) {
+  const merged = [];
+  for (const run of runs) {
+    for (const bug of run.bugs) {
+      const same = merged.find((item) => item.members.some((member) => sameFinding(member, bug, bars)));
+      if (same === undefined)
+        merged.push({ bug, members: [bug], foundBy: [bug.persona] });
+      else
+        join2(same, bug);
     }
-    let err;
-    function handleError(_err_) {
-      err = _err_;
+  }
+  return merged.map(({ bug, members, foundBy }) => ({
+    bug,
+    foundBy,
+    alsoDetected: fromPersona(bug) && members.some((member) => !fromPersona(member))
+  })).toSorted((a, b) => rank(a.bug) - rank(b.bug));
+}
+function countBy(keys, of, bugs) {
+  const counts = Object.fromEntries(keys.map((key) => [key, 0]));
+  for (const item of bugs)
+    counts[of(item)] += 1;
+  return counts;
+}
+function buildReport(head, runs, bars = DEFAULT_BARS) {
+  const bugs = mergeBugs(runs, bars);
+  return {
+    ...head,
+    runs,
+    bugs,
+    totals: {
+      bugs: bugs.length,
+      reports: runs.reduce((sum, run) => sum + run.bugs.length, 0),
+      bySeverity: countBy(SEVERITIES, (item) => item.bug.severity, bugs),
+      bySource: countBy(SOURCES, (item) => SOURCE_OF[item.bug.kind], bugs),
+      durationMs: runs.reduce((sum, run) => sum + run.durationMs, 0)
     }
-    let metaData;
-    function handleMetaData(_metaData_) {
-      metaData = _metaData_;
+  };
+}
+// packages/core/src/detect.ts
+var CONTROLS = new Set([
+  "button",
+  "link",
+  "textbox",
+  "searchbox",
+  "checkbox",
+  "radio",
+  "combobox",
+  "switch",
+  "slider",
+  "spinbutton",
+  "menuitem",
+  "tab"
+]);
+var PLAIN2 = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
+function unnamedControls(tree) {
+  const found = new Map;
+  const open = [];
+  for (const node of parseTree(tree)) {
+    while (open.length > 0 && (open.at(-1)?.depth ?? 0) >= node.depth)
+      open.pop();
+    if (CONTROLS.has(node.role) && (node.name === undefined || node.name === "")) {
+      const container = open.findLast((item) => !PLAIN2.has(item.role) && item.name !== undefined && item.name !== "");
+      const locator = container?.name === undefined ? { role: node.role } : { role: node.role, within: { role: container.role, name: container.name } };
+      found.set(describe(locator), locator);
     }
-    function handleTransColor(transColor) {
-      metaData.transColor = transColor;
+    open.push(node);
+  }
+  return [...found.values()];
+}
+function detectionKey(detection) {
+  return `${detection.kind} ${maskVolatile(detection.subject)}`;
+}
+var WRITEUP = {
+  "console-error": {
+    title: "Error in the console",
+    severity: "major",
+    expected: "No errors in the console"
+  },
+  "failed-request": {
+    title: "Request failed",
+    severity: "major",
+    expected: "Every request the page makes succeeds"
+  },
+  "broken-link": {
+    title: "Link to a page that does not exist",
+    severity: "minor",
+    expected: "Every link leads to a page that exists"
+  },
+  overflow: {
+    title: "Page scrolls sideways",
+    severity: "minor",
+    expected: "The page fits the screen's width"
+  },
+  "unnamed-control": {
+    title: "Control without an accessible name",
+    severity: "minor",
+    expected: "Every control has a name a screen reader can say"
+  },
+  "missing-alt": {
+    title: "Image without alt text",
+    severity: "minor",
+    expected: "Every image has alt text (empty when it only decorates)"
+  },
+  "stuck-loading": {
+    title: "Loading never ends",
+    severity: "major",
+    expected: "A loading indicator goes away"
+  },
+  "clipped-text": {
+    title: "Content cut off",
+    severity: "minor",
+    expected: "Text and content fit the box that holds them, or the box scrolls"
+  },
+  "small-target": {
+    title: "Touch target too small",
+    severity: "minor",
+    expected: "Every control a finger presses is at least 44×44 px"
+  },
+  "under-fixed-bar": {
+    title: "Content hidden under a fixed bar",
+    severity: "major",
+    expected: "Content can be scrolled clear of a fixed bar at the start and the end of the page"
+  },
+  "safe-area": {
+    title: "Control in the notch or home-indicator area",
+    severity: "major",
+    expected: "A fixed bar's controls stay clear of the device's safe areas"
+  },
+  "blank-screen": {
+    title: "Screen stays blank",
+    severity: "major",
+    expected: "The page paints something once it has loaded"
+  }
+};
+function detectedBug(detection, at) {
+  const writeup = WRITEUP[detection.kind];
+  return {
+    id: `${at.persona}-d${at.n}`,
+    persona: at.persona,
+    kind: detection.kind,
+    place: {
+      page: detection.page,
+      ...detection.locator === undefined ? {} : { locator: detection.locator }
+    },
+    subject: detection.subject,
+    title: `${writeup.title}: ${detection.subject}`,
+    severity: writeup.severity,
+    expected: writeup.expected,
+    actual: detection.subject,
+    reproduce: [],
+    evidence: at.evidence
+  };
+}
+// packages/core/src/style.ts
+var STYLE = `
+:root{color-scheme:dark;--page:#0b0b0b;--raised:#121211;--sunk:#080808;--line:#222221;--line-strong:#2e2e2c;
+--text:#f4f4f2;--text-2:#b0b0ad;--text-3:#8b8b87;--critical:#ff7a6e;--major:#f2a35e;
+--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Inter,sans-serif;
+--mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--page);scrollbar-color:var(--line-strong) transparent}
+body{margin:0;color:var(--text);font:15px/1.55 var(--sans);font-variant-numeric:tabular-nums;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:#3a3a37;color:var(--text)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
+a{color:inherit;text-decoration:underline;text-decoration-color:#4a4a47;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text-2)}
+main{max-width:920px;margin:0 auto;padding:56px 32px 80px}
+header{padding-bottom:32px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-0.015em;margin:0}
+.target{margin:8px 0 0;color:var(--text-2);font-size:14px;overflow-wrap:anywhere}
+.summary{margin:20px 0 0;font-size:17px}
+.counts{display:flex;flex-wrap:wrap;gap:8px 40px;margin:20px 0 0}
+.counts div{display:flex;flex-direction:column-reverse}
+.counts dt{font-size:13px;color:var(--text-3)}
+.counts dd{margin:0;font-size:24px;line-height:1.2;font-weight:600}
+.counts .none dd{color:var(--text-3);font-weight:500}
+.counts .critical dd{color:var(--critical)}.counts .major dd{color:var(--major)}
+section{margin-top:56px}
+h2{font-size:18px;line-height:1.3;font-weight:600;margin:0 0 4px}
+.count{color:var(--text-3);font-weight:500;margin-left:6px}
+.finding{padding:28px 0;border-bottom:1px solid var(--line)}
+.finding:last-child{border-bottom:0}
+h3{font-size:16px;line-height:1.4;font-weight:600;margin:0;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--text-2)}
+.meta span{overflow-wrap:anywhere}
+.sev{font-weight:600;color:var(--text-2)}
+.sev.critical{color:var(--critical)}.sev.major{color:var(--major)}
+.facts{display:grid;grid-template-columns:88px 1fr;gap:6px 16px;margin:18px 0 0;font-size:14px}
+.facts dt{color:var(--text-3)}.facts dd{margin:0}
+.steps{margin:16px 0 0;padding-left:22px;font-size:14px;color:var(--text-2)}
+.steps li{padding-left:4px;margin:3px 0}
+.steps li::marker{color:var(--text-3)}
+.media{margin-top:20px;max-width:880px}
+figure{margin:0;min-width:0}
+figure a{display:block;text-decoration:none}
+img,video{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;object-position:top;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk)}
+p,dd,li,figcaption{text-wrap:pretty}
+figcaption{margin-top:8px;font-size:12px;color:var(--text-3)}
+.log{margin:16px 0 0;padding:12px 14px;background:var(--raised);border:1px solid var(--line);border-radius:8px;
+font:12px/1.6 var(--mono);color:var(--text-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.table{margin-top:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--text-3);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{padding-left:0}
+.num{text-align:right;white-space:nowrap}
+.path{font:12px/1.6 var(--mono);color:var(--text-2);overflow-wrap:anywhere}
+code{font:12.5px var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.note{margin:16px 0 0;font-size:14px;color:var(--text-2)}
+.sheet{margin-top:16px}.sheet img{aspect-ratio:auto}
+@media (max-width:600px){main{padding:32px 20px 56px}h1{font-size:22px}.counts{gap:8px 28px}
+.facts{grid-template-columns:1fr;gap:2px}.facts dd{margin-bottom:8px}}
+`;
+
+// packages/core/src/html.ts
+var ESCAPES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+};
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
+}
+function duration(ms) {
+  const total = Math.round(ms / 1000);
+  if (total < 60)
+    return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function humanTime(iso) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (parts === null)
+    return iso;
+  const [, year, month, day, hour, minute] = parts;
+  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? month} ${year}, ${hour}:${minute} UTC`;
+}
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var isDetected = (bug) => SOURCE_OF[bug.kind] === "detected";
+var SEVERITY_NAME = {
+  critical: "Critical",
+  major: "Major",
+  minor: "Minor",
+  cosmetic: "Cosmetic"
+};
+function where(bug) {
+  const element = bug.place.locator === undefined ? "" : ` · ${describe(bug.place.locator)}`;
+  return `${bug.place.page}${element}`;
+}
+function evidence(bug, assets) {
+  const shot = bug.evidence.screenshot === undefined ? undefined : assets.get(bug.evidence.screenshot);
+  const clip = bug.evidence.clip === undefined ? undefined : assets.get(bug.evidence.clip);
+  const media = clip !== undefined ? `<figure><video controls muted preload="none"${shot === undefined ? "" : ` poster="${shot}"`} src="${clip}"></video><figcaption>The screen when it was found; play for the steps before it</figcaption></figure>` : shot !== undefined ? `<figure><a href="${shot}" target="_blank" rel="noopener"><img alt="The screen when it was found" src="${shot}"></a><figcaption>The screen when it was found</figcaption></figure>` : "";
+  const logs = [
+    ...bug.evidence.console.map((line) => `console  ${line}`),
+    ...bug.evidence.network.map((line) => `network  ${line}`)
+  ];
+  return [
+    media === "" ? "" : `<div class="media">${media}</div>`,
+    logs.length === 0 ? "" : `<pre class="log">${escapeHtml(logs.join(`
+`))}</pre>`
+  ].join("");
+}
+function finding(item, assets) {
+  const { bug } = item;
+  const detected = isDetected(bug);
+  const source = detected ? `Detected: ${bug.kind}` : `Reported${item.alsoDetected ? ", also detected" : ""}`;
+  const steps = bug.reproduce.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+  const facts = detected ? "" : `<dl class="facts"><dt>Expected</dt><dd>${escapeHtml(bug.expected)}</dd><dt>Actual</dt><dd>${escapeHtml(bug.actual)}</dd></dl>`;
+  return `<article class="finding">
+<h3>${escapeHtml(bug.title)}</h3>
+<p class="meta"><span class="sev ${bug.severity}">${SEVERITY_NAME[bug.severity]}</span><span>${source}</span><span>${escapeHtml(where(bug))}</span><span>${detected ? "Seen in" : "Found by"} ${escapeHtml(item.foundBy.join(", "))}, step ${bug.evidence.atStep}</span></p>
+${facts}
+${steps === "" ? "" : `<ol class="steps">${steps}</ol>`}
+${evidence(bug, assets)}
+</article>`;
+}
+function group(title, items, assets) {
+  if (items.length === 0)
+    return "";
+  return `<section><h2>${title} <span class="count">${items.length}</span></h2>
+${items.map((item) => finding(item, assets)).join(`
+`)}</section>`;
+}
+function counts(report) {
+  const { bySeverity } = report.totals;
+  return `<dl class="counts">${SEVERITIES.map((severity) => `<div class="${bySeverity[severity] > 0 ? severity : "none"}"><dt>${SEVERITY_NAME[severity]}</dt><dd>${bySeverity[severity]}</dd></div>`).join("")}</dl>`;
+}
+function sessionRow(run) {
+  const detected = run.bugs.filter(isDetected).length;
+  const cells = [
+    `<td>${escapeHtml(run.persona)}</td>`,
+    `<td class="num">${duration(run.durationMs)}</td>`,
+    `<td class="num">${run.bugs.length - detected}</td>`,
+    `<td class="num">${detected}</td>`,
+    `<td>${run.finished ? "Yes" : "Stopped"}</td>`,
+    `<td class="path">${escapeHtml(run.flow ?? "")}</td>`
+  ];
+  return `<tr>${cells.join("")}</tr>`;
+}
+function sessions(report) {
+  const tests = report.tests === undefined ? "" : `<p class="note">The recorded flows are in <code>${escapeHtml(report.tests)}</code>. The <code>replay</code> tool walks them again with no model.</p>`;
+  return `<section><h2>Sessions <span class="count">${report.runs.length}</span></h2>
+<div class="table"><table><thead><tr><th>Session</th><th class="num">Time</th><th class="num">Reported</th><th class="num">Detected</th><th>Finished</th><th>Flow</th></tr></thead>
+<tbody>${report.runs.map(sessionRow).join("")}</tbody></table></div>${tests}</section>`;
+}
+function sheets(report, assets) {
+  const pictures = (report.sheets ?? []).flatMap((file) => {
+    const data = assets.get(file);
+    return data === undefined ? [] : [
+      `<figure class="sheet"><a href="${data}" target="_blank" rel="noopener"><img alt="Contact sheet: ${escapeHtml(file)}" src="${data}"></a><figcaption>${escapeHtml(file)}</figcaption></figure>`
+    ];
+  });
+  return pictures.length === 0 ? "" : `<section><h2>Contact sheets</h2>${pictures.join("")}</section>`;
+}
+var bySeverity = (a, b) => SEVERITIES.indexOf(a.bug.severity) - SEVERITIES.indexOf(b.bug.severity);
+function renderHtml(report, assets) {
+  const { totals } = report;
+  const reported = report.bugs.filter((item) => !isDetected(item.bug)).toSorted(bySeverity);
+  const detected = report.bugs.filter((item) => isDetected(item.bug)).toSorted(bySeverity);
+  const summary = totals.bugs === 0 ? `Nothing found in ${plural(report.runs.length, "session")}, ${duration(totals.durationMs)}.` : `${plural(totals.bugs, "finding")} in ${plural(report.runs.length, "session")}, ${duration(totals.durationMs)}.`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Test report: ${escapeHtml(report.target)}</title><style>${STYLE}</style></head>
+<body><main>
+<header>
+<h1>Test report</h1>
+<p class="target"><a href="${escapeHtml(report.target)}">${escapeHtml(report.target)}</a> · ${escapeHtml(humanTime(report.startedAt))}</p>
+<p class="summary">${summary}</p>
+${counts(report)}
+</header>
+${sheets(report, assets)}
+${group("Reported", reported, assets)}
+${group("Detected with no model", detected, assets)}
+${sessions(report)}
+</main></body></html>`;
+}
+// packages/core/src/devices.ts
+var DEVICE_GROUPS = ["phones", "foldables", "tablets", "laptops"];
+var NONE = { top: 0, bottom: 0 };
+var ISLAND = { top: 59, bottom: 34 };
+var IPAD = { top: 24, bottom: 20 };
+function preset(group, name, size, options) {
+  const mobile = options.mobile ?? group !== "laptops";
+  return {
+    group,
+    width: size[0],
+    height: size[1],
+    device: { name, scale: options.scale, mobile, touch: mobile, insets: options.insets ?? NONE }
+  };
+}
+var PRESETS = [
+  preset("phones", "phone-320", [320, 568], { scale: 2 }),
+  preset("phones", "galaxy-360", [360, 800], { scale: 3 }),
+  preset("phones", "iphone-se", [375, 667], { scale: 2 }),
+  preset("phones", "iphone-14", [390, 844], { scale: 3, insets: { top: 47, bottom: 34 } }),
+  preset("phones", "pixel-412", [412, 915], { scale: 2.625 }),
+  preset("phones", "iphone-17", [402, 874], { scale: 3, insets: ISLAND }),
+  preset("phones", "iphone-max-430", [430, 932], { scale: 3, insets: ISLAND }),
+  preset("foldables", "fold-closed", [344, 882], { scale: 2.625 }),
+  preset("foldables", "fold-open", [700, 840], { scale: 2 }),
+  preset("tablets", "tablet-768", [768, 1024], { scale: 2, insets: IPAD }),
+  preset("tablets", "ipad-air-820", [820, 1180], { scale: 2, insets: IPAD }),
+  preset("tablets", "tablet-1024-land", [1024, 768], { scale: 2, insets: IPAD }),
+  preset("tablets", "ipad-air-1180-land", [1180, 820], { scale: 2, insets: IPAD }),
+  preset("tablets", "ipad-pro-1366-land", [1366, 1024], { scale: 2, insets: IPAD }),
+  preset("laptops", "laptop-1280", [1280, 800], { scale: 2 }),
+  preset("laptops", "laptop-1440", [1440, 900], { scale: 2 }),
+  preset("laptops", "laptop-1920", [1920, 1080], { scale: 1 })
+];
+var CORE_DEVICES = [
+  "iphone-se",
+  "iphone-17",
+  "fold-closed",
+  "tablet-768",
+  "laptop-1440"
+];
+var SIZE = /^(\d{2,5})x(\d{2,5})$/;
+function adHoc(width, height) {
+  const group = width < 700 ? "phones" : width < 1400 ? "tablets" : "laptops";
+  return preset(group, `${width}x${height}`, [width, height], {
+    scale: 2,
+    mobile: group !== "laptops"
+  });
+}
+function resolveDevices(tokens) {
+  const found = new Map;
+  for (const token of tokens) {
+    const name = token.trim().toLowerCase();
+    const size = SIZE.exec(name);
+    const group = DEVICE_GROUPS.find((item) => item === name);
+    const named = PRESETS.filter((item) => item.device.name === name);
+    const chosen = name === "all" ? PRESETS : name === "core" ? PRESETS.filter((item) => CORE_DEVICES.includes(item.device.name)) : group !== undefined ? PRESETS.filter((item) => item.group === group) : size !== null ? [adHoc(Number(size[1]), Number(size[2]))] : named;
+    if (chosen.length === 0)
+      return {
+        ok: false,
+        error: `unknown device ${token}: use ${PRESETS.map((item) => item.device.name).join(", ")}, a group (${DEVICE_GROUPS.join(", ")}), all, core, or WIDTHxHEIGHT`
+      };
+    for (const item of chosen)
+      found.set(item.device.name, item);
+  }
+  return { ok: true, value: [...found.values()] };
+}
+function screenOf(item) {
+  return {
+    width: Math.round(item.width * item.device.scale),
+    height: Math.round(item.height * item.device.scale),
+    density: Math.round(item.device.scale * 160)
+  };
+}
+// packages/core/src/geometry.ts
+var MIN_TARGET = 44;
+var INTO_INSET = 4;
+var PER_KIND = 5;
+var px = (n) => Math.round(n);
+function capped(kind, page, lines) {
+  const shown = lines.slice(0, PER_KIND).map((line) => `${line} on ${page}`);
+  const more = lines.length - PER_KIND;
+  if (more > 0)
+    shown.push(`and ${more} more of this kind on ${page}`);
+  return shown.map((subject) => ({ kind, subject, page }));
+}
+function geometryDetections(facts, options) {
+  const { page, kinds } = options;
+  const found = [];
+  if (kinds.has("small-target") && facts.touch)
+    found.push(...capped("small-target", page, facts.targets.filter((t) => t.width < options.minTarget || t.height < options.minTarget).map((t) => `${t.what} is ${px(t.width)}×${px(t.height)} px, under ${options.minTarget}×${options.minTarget}`)));
+  if (kinds.has("clipped-text"))
+    found.push(...capped("clipped-text", page, facts.clipped.map((c) => `${c.what} cuts its content (${px(c.needed)} px needed, ${px(c.shown)} px ${c.axis === "x" ? "wide" : "high"})`)));
+  if (kinds.has("under-fixed-bar"))
+    found.push(...capped("under-fixed-bar", page, facts.covered.map((c) => `${c.what} is ${px(c.hidden)} px under the ${c.edge} bar ${c.bar} at the ${c.edge === "bottom" ? "end" : "start"} of the page`)));
+  if (kinds.has("safe-area") && facts.cover)
+    found.push(...capped("safe-area", page, inInsets(facts)));
+  return found;
+}
+function inInsets(facts) {
+  const { insets } = facts;
+  const lines = [];
+  for (const bar of facts.bars) {
+    const size = bar.edge === "top" ? insets.top : insets.bottom;
+    const into = (control) => bar.edge === "top" ? insets.top - control.top : control.bottom - (facts.height - insets.bottom);
+    const inside = bar.controls.filter((control) => into(control) >= INTO_INSET);
+    if (size === 0 || inside.length === 0)
+      continue;
+    const names = inside.slice(0, 3).map((control) => control.what).join(", ");
+    const worst = Math.max(...inside.map(into));
+    lines.push(`${inside.length === 1 ? "a control" : `${inside.length} controls`} of the ${bar.edge} bar ${bar.what} (${names}) reach up to ${px(worst)} px into the ${size} px ${bar.edge === "top" ? "notch" : "home indicator"} area`);
+  }
+  return lines;
+}
+// packages/core/src/sheet.ts
+var STYLE2 = `*{box-sizing:border-box}body{margin:0;padding:24px;background:#0b0b0c;color:#e8e8ea;font:13px/1.4 ui-sans-serif,system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:28px 0 10px;color:#fff}.sub{color:#8d8d94;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{margin:0;border:1px solid #2a2a2e;border-radius:8px;padding:8px;background:#141416}
+figure.bad{border-color:#e5484d}figcaption{font:600 11px/1.3 ui-monospace,monospace;color:#b8b8be;margin-bottom:6px;white-space:nowrap}
+figcaption b{color:#e5484d;margin-left:6px}img{display:block;width:auto;border-radius:4px;background:#000}
+.skipped{margin-top:28px;color:#8d8d94}.skipped li{margin:2px 0}`;
+function cell(item, height) {
+  const label = [item.screen, item.device, item.size, item.scheme, item.lane].join(" · ");
+  const badge = item.findings > 0 ? `<b>${item.findings} found</b>` : "";
+  return `<figure class="${item.findings > 0 ? "bad" : ""}"><figcaption>${escapeHtml(label)}${badge}</figcaption><img style="height:${height}px" alt="${escapeHtml(label)}" src="${escapeHtml(item.file)}"></figure>`;
+}
+function byScreen(cells) {
+  const screens = new Map;
+  for (const item of cells)
+    screens.set(item.screen, [...screens.get(item.screen) ?? [], item]);
+  return screens;
+}
+function renderSheet(sheet) {
+  const sections = [...byScreen(sheet.cells)].map(([screen, cells]) => `<h2>${escapeHtml(screen)}</h2><div class="row">${cells.map((item) => cell(item, sheet.thumbHeight)).join("")}</div>`);
+  const flagged = sheet.cells.filter((item) => item.findings > 0).length;
+  const skipped = sheet.skipped.length === 0 ? "" : `<ul class="skipped">${sheet.skipped.map((item) => `<li>${escapeHtml(item.lane)}: ${escapeHtml(item.reason)}</li>`).join("")}</ul>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(sheet.title)}</title><style>${STYLE2}</style></head>
+<body><h1>${escapeHtml(sheet.title)}</h1><p class="sub">${sheet.cells.length} screens, ${flagged} with findings (outlined)</p>${sections.join("")}${skipped}</body></html>`;
+}
+// packages/core/src/point.ts
+function pointsOf(value, count) {
+  const parts = (value ?? "").split(",").map((part) => part.trim());
+  const shape = count === 2 ? "x,y" : "x1,y1,x2,y2";
+  if (parts.length !== count || parts.some((part) => !/^\d+$/.test(part)))
+    return { ok: false, error: `expected ${shape} in whole pixels, not ${value ?? "nothing"}` };
+  return { ok: true, value: parts.map(Number) };
+}
+// packages/core/src/find.ts
+var same = (node, role, name) => node.role === role && (name === undefined || node.name === name);
+function under(nodes, at) {
+  const top = nodes[at];
+  if (top === undefined)
+    return [];
+  const inside = [];
+  for (const node of nodes.slice(at + 1)) {
+    if (node.depth <= top.depth)
+      break;
+    inside.push(node);
+  }
+  return inside;
+}
+function findRefs(snapshot, locator) {
+  let nodes = parseTree(snapshot);
+  if (locator.within !== undefined) {
+    const { role, name } = locator.within;
+    const containers = nodes.flatMap((node, at) => same(node, role, name) ? [at] : []);
+    const only = containers[0];
+    if (containers.length !== 1 || only === undefined)
+      return [];
+    nodes = under(nodes, only);
+  }
+  const refs = nodes.flatMap((node) => same(node, locator.role, locator.name) && node.ref !== undefined ? [node.ref] : []);
+  if (locator.nth === undefined)
+    return refs;
+  const picked = refs[locator.nth];
+  return picked === undefined ? [] : [picked];
+}
+// packages/core/src/android.ts
+var ROLES = [
+  [/(EditText|TextField|SearchView)$/, "textbox"],
+  [/(CheckBox|CheckedTextView)$/, "checkbox"],
+  [/(Switch|SwitchCompat|SwitchMaterial|ToggleButton)$/, "switch"],
+  [/RadioButton$/, "radio"],
+  [/(Button|ImageButton|FloatingActionButton|Chip)$/, "button"],
+  [/Spinner$/, "combobox"],
+  [/SeekBar$/, "slider"],
+  [/ProgressBar$/, "progressbar"],
+  [/(RecyclerView|ListView|GridView|ScrollView|HorizontalScrollView|ViewPager)$/, "list"],
+  [/TabWidget$/, "tablist"],
+  [/WebView$/, "document"],
+  [/ImageView$/, "image"],
+  [/TextView$/, "text"]
+];
+var ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'"
+};
+function unescape(text) {
+  return text.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (whole, entity) => {
+    if (entity.startsWith("#x"))
+      return String.fromCodePoint(Number.parseInt(entity.slice(2), 16));
+    if (entity.startsWith("#"))
+      return String.fromCodePoint(Number(entity.slice(1)));
+    return ENTITIES[entity] ?? whole;
+  });
+}
+function attrsOf(tag) {
+  const attrs = {};
+  for (const match of tag.matchAll(/([\w:-]+)="([^"]*)"/g))
+    attrs[match[1] ?? ""] = unescape(match[2] ?? "");
+  return attrs;
+}
+function parse(xml) {
+  const roots = [];
+  const open = [];
+  for (const match of xml.matchAll(/<(\/?)node\b([^>]*?)(\/?)>/g)) {
+    if (match[1] === "/") {
+      open.pop();
+      continue;
     }
-    function handlePalette(palette) {
-      metaData.palette = palette;
-    }
-    function handleSimpleTransparency() {
-      metaData.alpha = true;
-    }
-    let gamma;
-    function handleGamma(_gamma_) {
-      gamma = _gamma_;
-    }
-    let inflateDataList = [];
-    function handleInflateData(inflatedData) {
-      inflateDataList.push(inflatedData);
-    }
-    let reader = new SyncReader(buffer);
-    let parser = new Parser(options, {
-      read: reader.read.bind(reader),
-      error: handleError,
-      metadata: handleMetaData,
-      gamma: handleGamma,
-      palette: handlePalette,
-      transColor: handleTransColor,
-      inflateData: handleInflateData,
-      simpleTransparency: handleSimpleTransparency
-    });
-    parser.start();
-    reader.process();
-    if (err) {
-      throw err;
-    }
-    let inflateData = Buffer.concat(inflateDataList);
-    inflateDataList.length = 0;
-    let inflatedData;
-    if (metaData.interlace) {
-      inflatedData = zlib.inflateSync(inflateData);
-    } else {
-      let rowSize = (metaData.width * metaData.bpp * metaData.depth + 7 >> 3) + 1;
-      let imageSize = rowSize * metaData.height;
-      inflatedData = inflateSync(inflateData, {
-        chunkSize: imageSize,
-        maxLength: imageSize
+    const node = { attrs: attrsOf(match[2] ?? ""), children: [] };
+    const parent = open.at(-1);
+    if (parent === undefined)
+      roots.push(node);
+    else
+      parent.children.push(node);
+    if (match[3] !== "/")
+      open.push(node);
+  }
+  return roots;
+}
+var yes = (raw, key) => raw.attrs[key] === "true";
+function roleOf(raw) {
+  const cls = raw.attrs["class"] ?? "";
+  const found = ROLES.find(([pattern]) => pattern.test(cls))?.[1];
+  if (found === "image" || found === "text" || found === undefined) {
+    if (yes(raw, "checkable"))
+      return "checkbox";
+    if (yes(raw, "clickable") || yes(raw, "long-clickable"))
+      return "button";
+    if (yes(raw, "scrollable"))
+      return "list";
+  }
+  return found ?? "group";
+}
+function boundsOf(raw) {
+  const match = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(raw.attrs["bounds"] ?? "");
+  if (!match)
+    return;
+  return [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4])];
+}
+var actionable = (raw) => yes(raw, "clickable") || yes(raw, "long-clickable") || yes(raw, "checkable");
+function shown(raw, role, name, value) {
+  if (name !== "" || value !== "" || actionable(raw))
+    return true;
+  return role !== "group" && role !== "image" && role !== "text";
+}
+var own = (raw) => (raw.attrs["content-desc"] ?? "").trim() || (raw.attrs["text"] ?? "").trim();
+function spoken(raw) {
+  return raw.children.flatMap((child) => {
+    if (actionable(child))
+      return [];
+    const said = own(child);
+    return said === "" ? spoken(child) : [said];
+  });
+}
+function nameAndValue(raw, role) {
+  const desc = (raw.attrs["content-desc"] ?? "").trim();
+  const text = (raw.attrs["text"] ?? "").trim();
+  const hint = (raw.attrs["hint"] ?? "").trim();
+  if (role === "textbox")
+    return { name: desc || hint, value: text === hint ? "" : text };
+  const name = desc || text || (actionable(raw) ? spoken(raw).join(", ") : "");
+  return { name, value: desc !== "" && text !== "" && text !== desc ? text : "" };
+}
+function androidTree(xml, app) {
+  const lines = [];
+  const handles = new Map;
+  const walk = (raw, depth) => {
+    const role = roleOf(raw);
+    const { name, value } = nameAndValue(raw, role);
+    const bounds = boundsOf(raw);
+    const show = shown(raw, role, name, value) && bounds !== undefined;
+    if (show) {
+      const ref = `e${handles.size + 1}`;
+      const states = [
+        yes(raw, "checked") ? " [checked]" : "",
+        yes(raw, "enabled") ? "" : " [disabled]"
+      ];
+      const label = name === "" ? "" : ` ${JSON.stringify(name)}`;
+      const shownValue = value === "" ? "" : `: ${value}`;
+      lines.push(`${"  ".repeat(depth)}- ${role}${label}${states.join("")} [ref=${ref}]${shownValue}`);
+      handles.set(ref, {
+        bounds,
+        ...yes(raw, "checkable") ? { checked: yes(raw, "checked") } : {}
       });
     }
-    inflateData = null;
-    if (!inflatedData || !inflatedData.length) {
-      throw new Error("bad png - invalid inflate data response");
-    }
-    let unfilteredData = FilterSync.process(inflatedData, metaData);
-    inflateData = null;
-    let bitmapData = bitmapper.dataToBitMap(unfilteredData, metaData);
-    unfilteredData = null;
-    let normalisedBitmapData = formatNormaliser(bitmapData, metaData, options.skipRescale);
-    metaData.data = normalisedBitmapData;
-    metaData.gamma = gamma || 0;
-    return metaData;
+    for (const child of raw.children)
+      walk(child, show ? depth + 1 : depth);
   };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/packer-sync.js
-var require_packer_sync = __commonJS(function(exports, module) {
-  var hasSyncZlib = true;
-  var zlib = __require("zlib");
-  if (!zlib.deflateSync) {
-    hasSyncZlib = false;
+  const roots = parse(xml);
+  const ours = (raw) => app === undefined || [app, "android"].includes(raw.attrs["package"] ?? "") || (raw.attrs["package"] ?? "").endsWith(".permissioncontroller");
+  for (const root of roots.filter(ours))
+    walk(root, 0);
+  if (lines.length === 0 && app !== undefined) {
+    const front = [...new Set(roots.map((raw) => raw.attrs["package"] ?? "?"))].join(", ");
+    lines.push(`- text ${JSON.stringify(`${app} is not on screen; in front: ${front || "nothing"}`)}`);
   }
-  var constants = require_constants();
-  var Packer = require_packer();
-  module.exports = function(metaData, opt) {
-    if (!hasSyncZlib) {
-      throw new Error("To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0");
-    }
-    let options = opt || {};
-    let packer = new Packer(options);
-    let chunks = [];
-    chunks.push(Buffer.from(constants.PNG_SIGNATURE));
-    chunks.push(packer.packIHDR(metaData.width, metaData.height));
-    if (metaData.gamma) {
-      chunks.push(packer.packGAMA(metaData.gamma));
-    }
-    let filteredData = packer.filterData(metaData.data, metaData.width, metaData.height);
-    let compressedData = zlib.deflateSync(filteredData, packer.getDeflateOptions());
-    filteredData = null;
-    if (!compressedData || !compressedData.length) {
-      throw new Error("bad png - invalid compressed data response");
-    }
-    chunks.push(packer.packIDAT(compressedData));
-    chunks.push(packer.packIEND());
-    return Buffer.concat(chunks);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/png-sync.js
-var require_png_sync = __commonJS(function(exports) {
-  var parse = require_parser_sync();
-  var pack = require_packer_sync();
-  exports.read = function(buffer, options) {
-    return parse(buffer, options || {});
-  };
-  exports.write = function(png, options) {
-    return pack(png, options);
-  };
-});
-
-// node_modules/.bun/pngjs@7.0.0/node_modules/pngjs/lib/png.js
-var require_png = __commonJS(function(exports) {
-  var util = __require("util");
-  var Stream = __require("stream");
-  var Parser = require_parser_async();
-  var Packer = require_packer_async();
-  var PNGSync = require_png_sync();
-  var PNG = exports.PNG = function(options) {
-    Stream.call(this);
-    options = options || {};
-    this.width = options.width | 0;
-    this.height = options.height | 0;
-    this.data = this.width > 0 && this.height > 0 ? Buffer.alloc(4 * this.width * this.height) : null;
-    if (options.fill && this.data) {
-      this.data.fill(0);
-    }
-    this.gamma = 0;
-    this.readable = this.writable = true;
-    this._parser = new Parser(options);
-    this._parser.on("error", this.emit.bind(this, "error"));
-    this._parser.on("close", this._handleClose.bind(this));
-    this._parser.on("metadata", this._metadata.bind(this));
-    this._parser.on("gamma", this._gamma.bind(this));
-    this._parser.on("parsed", function(data) {
-      this.data = data;
-      this.emit("parsed", data);
-    }.bind(this));
-    this._packer = new Packer(options);
-    this._packer.on("data", this.emit.bind(this, "data"));
-    this._packer.on("end", this.emit.bind(this, "end"));
-    this._parser.on("close", this._handleClose.bind(this));
-    this._packer.on("error", this.emit.bind(this, "error"));
-  };
-  util.inherits(PNG, Stream);
-  PNG.sync = PNGSync;
-  PNG.prototype.pack = function() {
-    if (!this.data || !this.data.length) {
-      this.emit("error", "No data provided");
-      return this;
-    }
-    process.nextTick(function() {
-      this._packer.pack(this.data, this.width, this.height, this.gamma);
-    }.bind(this));
-    return this;
-  };
-  PNG.prototype.parse = function(data, callback) {
-    if (callback) {
-      let onParsed, onError;
-      onParsed = function(parsedData) {
-        this.removeListener("error", onError);
-        this.data = parsedData;
-        callback(null, this);
-      }.bind(this);
-      onError = function(err) {
-        this.removeListener("parsed", onParsed);
-        callback(err, null);
-      }.bind(this);
-      this.once("parsed", onParsed);
-      this.once("error", onError);
-    }
-    this.end(data);
-    return this;
-  };
-  PNG.prototype.write = function(data) {
-    this._parser.write(data);
-    return true;
-  };
-  PNG.prototype.end = function(data) {
-    this._parser.end(data);
-  };
-  PNG.prototype._metadata = function(metadata) {
-    this.width = metadata.width;
-    this.height = metadata.height;
-    this.emit("metadata", metadata);
-  };
-  PNG.prototype._gamma = function(gamma) {
-    this.gamma = gamma;
-  };
-  PNG.prototype._handleClose = function() {
-    if (!this._parser.writable && !this._packer.readable) {
-      this.emit("close");
-    }
-  };
-  PNG.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
-    srcX |= 0;
-    srcY |= 0;
-    width |= 0;
-    height |= 0;
-    deltaX |= 0;
-    deltaY |= 0;
-    if (srcX > src.width || srcY > src.height || srcX + width > src.width || srcY + height > src.height) {
-      throw new Error("bitblt reading outside image");
-    }
-    if (deltaX > dst.width || deltaY > dst.height || deltaX + width > dst.width || deltaY + height > dst.height) {
-      throw new Error("bitblt writing outside image");
-    }
-    for (let y = 0;y < height; y++) {
-      src.data.copy(dst.data, (deltaY + y) * dst.width + deltaX << 2, (srcY + y) * src.width + srcX << 2, (srcY + y) * src.width + srcX + width << 2);
-    }
-  };
-  PNG.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
-    PNG.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
-    return this;
-  };
-  PNG.adjustGamma = function(src) {
-    if (src.gamma) {
-      for (let y = 0;y < src.height; y++) {
-        for (let x = 0;x < src.width; x++) {
-          let idx = src.width * y + x << 2;
-          for (let i = 0;i < 3; i++) {
-            let sample = src.data[idx + i] / 255;
-            sample = Math.pow(sample, 1 / 2.2 / src.gamma);
-            src.data[idx + i] = Math.round(sample * 255);
-          }
-        }
+  return { tree: lines.join(`
+`), handles };
+}
+// apps/cli/src/report.ts
+var TYPES = {
+  ".png": "image/png",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm"
+};
+async function assets(out, runs, sheets) {
+  const found = new Map;
+  for (const sheet of sheets) {
+    const path = join3(out, sheet);
+    if (existsSync3(path))
+      found.set(sheet, `data:image/png;base64,${await readBase64(path)}`);
+  }
+  for (const run of runs) {
+    for (const bug of run.bugs) {
+      for (const file of [bug.evidence.screenshot, bug.evidence.clip]) {
+        if (file === undefined)
+          continue;
+        const path = join3(out, run.persona, file);
+        if (!existsSync3(path))
+          continue;
+        const data = await readBase64(path);
+        found.set(`${run.persona}/${file}`, `data:${TYPES[extname(path)] ?? "application/octet-stream"};base64,${data}`);
       }
-      src.gamma = 0;
+    }
+  }
+  return found;
+}
+var prefix = (persona, file) => file === undefined ? undefined : `${persona}/${file}`;
+function scoped(runs) {
+  return runs.map((run) => ({
+    ...run,
+    bugs: run.bugs.map((bug) => {
+      const screenshot = prefix(run.persona, bug.evidence.screenshot);
+      const clip = prefix(run.persona, bug.evidence.clip);
+      const { screenshot: _s, clip: _c, ...rest } = bug.evidence;
+      return {
+        ...bug,
+        evidence: { ...rest, ...screenshot ? { screenshot } : {}, ...clip ? { clip } : {} }
+      };
+    })
+  }));
+}
+async function writeReport(out, head, runs, bars) {
+  const report = buildReport(head, scoped(runs), bars);
+  await writeText(join3(out, "report.json"), JSON.stringify(report, null, 2));
+  const page = join3(out, "report.html");
+  await writeText(page, renderHtml(report, await assets(out, runs, head.sheets ?? [])));
+  return page;
+}
+
+// apps/cli/src/run-folder.ts
+var stamp = () => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+function dataFolder(env = process.env) {
+  for (const value of [env["PLUGIN_DATA"], env["CLAUDE_PLUGIN_DATA"]]) {
+    if (value !== undefined && value !== "" && !value.includes("${"))
+      return value;
+  }
+  return join4(homedir(), ".cache", "test-anything");
+}
+var defaultRunFolder = (data) => join4(data, "runs", stamp());
+async function withClips(dir, session) {
+  const bugs = [];
+  for (const bug of session.bugs) {
+    const clip = `${bug.id}.mp4`;
+    const cut = session.video !== undefined && await cutClip(session.video, bug.evidence.atMs, join4(dir, clip));
+    bugs.push(cut ? { ...bug, evidence: { ...bug.evidence, clip } } : bug);
+  }
+  return bugs;
+}
+
+class RunFolder {
+  dir;
+  startedAt = new Date().toISOString();
+  sessions = [];
+  sheets = [];
+  tests;
+  target = "";
+  constructor(dir) {
+    this.dir = dir;
+    this.tests = join4(dir, "tests");
+    mkdirSync(this.tests, { recursive: true });
+  }
+  label(as) {
+    const base = as.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "session";
+    let name = base;
+    for (let n = 2;existsSync4(join4(this.dir, name)); n += 1)
+      name = `${base}-${n}`;
+    return name;
+  }
+  flows() {
+    return readdirSync(this.tests).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join4(this.tests, file));
+  }
+  async addSession(session, dir, durationMs) {
+    this.target ||= session.target.address;
+    const name = relative(this.dir, dir);
+    const flow = join4(dir, "flow.json");
+    const kept = session.steps.length > 1 && existsSync4(flow);
+    if (kept)
+      copyFileSync(flow, join4(this.tests, `${name}.flow.json`));
+    const video = session.video === undefined ? undefined : relative(this.dir, session.video);
+    this.sessions.push({
+      persona: name,
+      durationMs,
+      finished: session.finished,
+      summary: session.summary,
+      bugs: [...await withClips(dir, session), ...session.detected],
+      ...kept ? { flow: relative(this.dir, flow) } : {},
+      ...video === undefined ? {} : { video }
+    });
+    return this.report();
+  }
+  addPass(pass, target) {
+    this.target ||= target;
+    this.sessions.push(pass);
+    return this.report();
+  }
+  report() {
+    const flows = this.flows();
+    return writeReport(this.dir, {
+      target: this.target,
+      startedAt: this.startedAt,
+      ...flows.length > 0 ? { tests: this.tests } : {},
+      ...this.sheets.length > 0 ? { sheets: this.sheets } : {}
+    }, this.sessions);
+  }
+}
+
+// apps/cli/src/matrix/run.ts
+import { basename, join as join15 } from "node:path";
+
+// apps/cli/src/matrix/android-host.ts
+import { existsSync as existsSync5 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join5 } from "node:path";
+import { createServer } from "node:net";
+var UP = new Set(["running"]);
+var SDK_PLACES = (env) => [
+  env["ANDROID_HOME"] ?? "",
+  env["ANDROID_SDK_ROOT"] ?? "",
+  join5(homedir2(), "Library", "Android", "sdk"),
+  join5(homedir2(), "Android", "Sdk")
+];
+function findTools(env = process.env) {
+  const twin = which("twin") ?? [join5(homedir2(), ".local", "bin", "twin")].find(existsSync5);
+  const adb = which("adb") ?? SDK_PLACES(env).filter((dir) => dir !== "").map((dir) => join5(dir, "platform-tools", "adb")).find(existsSync5);
+  return { ...twin === undefined ? {} : { twin }, ...adb === undefined ? {} : { adb } };
+}
+async function androidTwins(twin) {
+  const listed = await run([twin, "list", "--json"], { timeoutMs: 20000 });
+  if (listed.code !== 0)
+    return [];
+  const all = JSON.parse(listed.stdout);
+  return all.filter((item) => item.os === "android").map(({ name, state }) => ({ name, running: UP.has(state) }));
+}
+async function freePort(from) {
+  for (let port = from;port < from + 100; port += 1) {
+    const free = await new Promise((done) => {
+      const server = createServer();
+      server.once("error", () => done(false));
+      server.listen(port, "127.0.0.1", () => server.close(() => done(true)));
+    });
+    if (free)
+      return port;
+  }
+  throw new Error("no free local port for the DevTools forward");
+}
+function override(said, key) {
+  return new RegExp(`Override ${key}: (\\S+)`).exec(said)?.[1];
+}
+
+class AndroidHost {
+  tools;
+  twin;
+  serial;
+  started;
+  forwards = [];
+  reverses = [];
+  before;
+  constructor(tools, twin, serial, started) {
+    this.tools = tools;
+    this.twin = twin;
+    this.serial = serial;
+    this.started = started;
+  }
+  adb(args) {
+    return run([this.tools.adb, "-s", this.serial, ...args], { timeoutMs: 30000 });
+  }
+  static async open(tools, twin) {
+    const started = !twin.running;
+    if (started) {
+      const up = await run([tools.twin, "up", twin.name, "--wait"], { timeoutMs: 240000 });
+      if (up.code !== 0)
+        throw new Error(`twin up ${twin.name} failed: ${up.stderr.trim() || up.stdout.trim()}`);
+    }
+    try {
+      return new AndroidHost(tools, twin.name, await AndroidHost.serialOf(tools, twin.name), started);
+    } catch (error) {
+      if (started)
+        await run([tools.twin, "down", twin.name], { timeoutMs: 60000 });
+      throw error;
+    }
+  }
+  static async serialOf(tools, name) {
+    const marker = `ta-${Date.now()}`;
+    const wrote = await run([tools.twin, "sh", name, "--", `settings put global ta_marker ${marker}`], {
+      timeoutMs: 30000
+    });
+    if (wrote.code !== 0)
+      throw new Error(`cannot run a command in the twin ${name}: ${wrote.stderr.trim()}`);
+    const listed = await run([tools.adb, "devices"], { timeoutMs: 20000 });
+    const serials = [...listed.stdout.matchAll(/^(emulator-\d+)\s+device$/gm)].map((match) => match[1] ?? "");
+    for (const serial of serials) {
+      const read = await run([tools.adb, "-s", serial, "shell", "settings get global ta_marker"], {
+        timeoutMs: 20000
+      });
+      if (read.stdout.trim() === marker) {
+        await run([tools.twin, "sh", name, "--", "settings delete global ta_marker"], {
+          timeoutMs: 20000
+        });
+        return serial;
+      }
+    }
+    throw new Error(`adb does not see the twin ${name}'s device (adb devices: ${serials.join(", ") || "none"})`);
+  }
+  async reach(port) {
+    await this.adb(["reverse", `tcp:${port}`, `tcp:${port}`]);
+    this.reverses.push(port);
+  }
+  async screen(size) {
+    if (this.before === undefined) {
+      const said = (await this.adb(["shell", "wm size; wm density"])).stdout;
+      this.before = { size: override(said, "size"), density: override(said, "density") };
+    }
+    await this.adb(["shell", `wm size ${size.width}x${size.height}; wm density ${size.density}`]);
+    await sleep(2000);
+  }
+  async chrome() {
+    await this.adb([
+      "shell",
+      "am start -a android.intent.action.VIEW -d about:blank com.android.chrome"
+    ]);
+    for (let tries = 0;tries < 30; tries += 1) {
+      const socket = await this.adb(["shell", "cat /proc/net/unix"]);
+      if (socket.stdout.includes("@chrome_devtools_remote"))
+        break;
+      if (tries === 29)
+        throw new Error("Chrome's DevTools socket (chrome_devtools_remote) never appeared on the device");
+      await sleep(1000);
+    }
+    const port = String(await freePort(4198));
+    await this.adb(["forward", `tcp:${port}`, "localabstract:chrome_devtools_remote"]);
+    this.forwards.push(port);
+    return `http://127.0.0.1:${port}`;
+  }
+  async release() {
+    if (this.before !== undefined) {
+      const { size, density } = this.before;
+      await this.adb(["shell", size === undefined ? "wm size reset" : `wm size ${size}`]);
+      await this.adb([
+        "shell",
+        density === undefined ? "wm density reset" : `wm density ${density}`
+      ]);
+    }
+    for (const port of this.forwards)
+      await this.adb(["forward", "--remove", `tcp:${port}`]);
+    for (const port of this.reverses)
+      await this.adb(["reverse", "--remove", `tcp:${port}`]);
+    if (this.started)
+      await run([this.tools.twin, "down", this.twin], { timeoutMs: 60000 });
+  }
+}
+
+// apps/cli/src/matrix/browser.ts
+import { join as join12 } from "node:path";
+
+// apps/cli/src/driver.ts
+class StepError extends Error {
+}
+
+// apps/cli/src/findings.ts
+function asBugs(persona, found) {
+  return found.map((item, at) => detectedBug(item.detection, {
+    persona,
+    n: at + 1,
+    evidence: {
+      ...item.screenshot === undefined ? {} : { screenshot: item.screenshot },
+      console: [],
+      network: [],
+      atStep: item.atStep,
+      atMs: item.atMs
+    }
+  }));
+}
+
+// apps/cli/src/recorder.ts
+import { mkdirSync as mkdirSync2 } from "node:fs";
+import { join as join6 } from "node:path";
+class Recorder {
+  out;
+  persona;
+  target;
+  steps = [];
+  bugs = [];
+  detected = [];
+  finished = false;
+  summary = "";
+  video;
+  constructor(out, persona, target) {
+    this.out = out;
+    this.persona = persona;
+    this.target = target;
+    mkdirSync2(out, { recursive: true });
+  }
+  flow() {
+    return {
+      format: "test-anything/flow@1",
+      name: this.persona,
+      persona: this.persona,
+      target: this.target,
+      steps: this.steps
+    };
+  }
+  async save() {
+    const session = {
+      persona: this.persona,
+      target: this.target,
+      steps: this.steps,
+      bugs: this.bugs,
+      detected: this.detected,
+      finished: this.finished,
+      summary: this.summary,
+      ...this.video === undefined ? {} : { video: this.video }
+    };
+    await writeText(join6(this.out, "session.json"), JSON.stringify(session, null, 2));
+    await writeText(join6(this.out, "flow.json"), `${JSON.stringify(this.flow(), null, 2)}
+`);
+  }
+}
+
+// apps/cli/src/desk/dumped.ts
+async function handleOf(tree, locator) {
+  const refs = findRefs(tree.tree, locator);
+  const ref = refs[0];
+  const handle = ref === undefined ? undefined : tree.refs.get(ref);
+  if (handle === undefined)
+    throw new StepError(`no element ${describe(locator)} to act on`);
+  return handle;
+}
+var FRESH_MS = 1500;
+function dumpedTree(dump, on) {
+  let last;
+  const fresh = async (app) => {
+    last = { tree: await dump(app), at: Date.now() };
+    return last.tree;
+  };
+  const recent = (app) => last !== undefined && Date.now() - last.at < FRESH_MS ? Promise.resolve(last.tree) : fresh(app);
+  return {
+    snapshot: fresh,
+    count: async (app, locator) => findRefs((await recent(app)).tree, locator).length,
+    act: async (app, action, locator, value) => {
+      const handle = locator === undefined ? undefined : await handleOf(await recent(app), locator);
+      last = undefined;
+      await on(handle, action, value);
     }
   };
-  PNG.prototype.adjustGamma = function() {
-    PNG.adjustGamma(this);
+}
+function goneTree(app) {
+  return { tree: `- text ${JSON.stringify(`${app} is not running`)}`, refs: new Map };
+}
+
+// apps/cli/src/settle.ts
+var SAMPLE_MS = 250;
+async function settle(read, quietMs = 1000, capMs = 6000) {
+  const start = Date.now();
+  let last = await read();
+  let since = Date.now();
+  while (Date.now() - start < capMs) {
+    await sleep(SAMPLE_MS);
+    const now = await read();
+    if (now !== last) {
+      last = now;
+      since = Date.now();
+    } else if (Date.now() - since >= quietMs)
+      return last;
+  }
+  return last;
+}
+async function retry(check, timeoutMs) {
+  const start = Date.now();
+  let result = await check();
+  while (!result.ok && Date.now() - start < timeoutMs) {
+    await sleep(SAMPLE_MS);
+    result = await check();
+  }
+  return result;
+}
+
+// apps/cli/src/android/desk.ts
+var DUMP = "/data/local/tmp/test-anything-ui.xml";
+var KEYCODES = {
+  return: "KEYCODE_ENTER",
+  enter: "KEYCODE_ENTER",
+  tab: "KEYCODE_TAB",
+  escape: "KEYCODE_ESCAPE",
+  back: "KEYCODE_BACK",
+  delete: "KEYCODE_DEL",
+  backspace: "KEYCODE_DEL",
+  home: "KEYCODE_HOME",
+  gohome: "KEYCODE_HOME",
+  search: "KEYCODE_SEARCH"
+};
+async function sh(twin, command, timeoutMs = 30000) {
+  const ran = await run(["twin", "sh", twin, "--timeout", String(timeoutMs), "--", command]);
+  if (ran.code !== 0)
+    throw new StepError(ran.stderr.trim() || ran.stdout.trim() || "failed");
+  return ran.stdout;
+}
+function inputText(text) {
+  if (!/^[\x20-\x7e]*$/.test(text) || text.includes("%s"))
+    throw new StepError(`Android's input cannot type "${text}": printable ASCII only, and no "%s"`);
+  return `input text '${text.replaceAll(" ", "%s").replaceAll("'", "'\\''")}'`;
+}
+var centre = (handle) => {
+  const [x1, y1, x2, y2] = handle.bounds;
+  return `${Math.round((x1 + x2) / 2)} ${Math.round((y1 + y2) / 2)}`;
+};
+function parsed(handle, action) {
+  if (handle === undefined)
+    throw new StepError(`${action} needs an element`);
+  return JSON.parse(handle);
+}
+function actions(twin, app) {
+  const tapOn = (handle) => sh(twin, `input tap ${centre(handle)}`);
+  const key = (name) => sh(twin, `input keyevent ${KEYCODES[name.toLowerCase()] ?? name}`);
+  return async (handle, action, value) => {
+    const work = {
+      click: () => tapOn(parsed(handle, action)),
+      fill: async () => {
+        await tapOn(parsed(handle, action));
+        await sh(twin, "input keycombination KEYCODE_CTRL_LEFT KEYCODE_A; input keyevent KEYCODE_DEL");
+        if ((value ?? "") !== "")
+          await sh(twin, inputText(value ?? ""));
+      },
+      check: async () => {
+        const element = parsed(handle, action);
+        if (element.checked !== (value !== "false"))
+          await tapOn(element);
+      },
+      select: async () => {
+        await tapOn(parsed(handle, action));
+        await sh(twin, `input tap ${await optionAt(twin, app(), value ?? "")}`);
+      },
+      press: async () => {
+        if (handle !== undefined)
+          await tapOn(parsed(handle, action));
+        await key(value ?? "return");
+      },
+      back: () => key("back")
+    };
+    await work[action]();
   };
+}
+var packageOf = (app) => app.split("/")[0] ?? app;
+async function dump(twin, app) {
+  const xml = await sh(twin, `uiautomator dump ${DUMP} >/dev/null && cat ${DUMP}`);
+  return androidTree(xml, packageOf(app));
+}
+async function optionAt(twin, app, option) {
+  const { tree, handles } = await dump(twin, app);
+  const line = tree.split(`
+`).find((text) => text.includes(` ${JSON.stringify(option)} `));
+  const ref = line === undefined ? undefined : /\[ref=(\w+)\]/.exec(line)?.[1];
+  const handle = ref === undefined ? undefined : handles.get(ref);
+  if (handle === undefined)
+    throw new StepError(`select: no option "${option}" is shown`);
+  return centre(handle);
+}
+async function treeOf(twin, app) {
+  const { tree, handles } = await dump(twin, app);
+  const refs = new Map([...handles].map(([ref, handle]) => [ref, JSON.stringify(handle)]));
+  return { tree, refs };
+}
+var launchCommand = (app) => {
+  const pkg = packageOf(app);
+  const start = app.includes("/") ? `am start -W -n ${app}` : `monkey -p ${app} -c android.intent.category.LAUNCHER 1 >/dev/null`;
+  return `am force-stop ${pkg}; ${start}`;
+};
+async function inFront(twin, app) {
+  const deadline = Date.now() + 20000;
+  for (;; ) {
+    const read = await treeOf(twin, app).catch(() => {
+      return;
+    });
+    if (read !== undefined && !read.tree.includes(" is not on screen; in front: "))
+      break;
+    if (Date.now() > deadline)
+      throw new StepError(`${app} did not come to the screen in 20 s`);
+    await sleep(400);
+  }
+  await settle(async () => (await treeOf(twin, app)).tree, 700, 15000);
+}
+async function crashesOf(twin, app) {
+  const log = await sh(twin, "logcat -d -b crash -v brief");
+  return log.split(/\n(?=E\/AndroidRuntime.*FATAL EXCEPTION)/).filter((block) => block.includes("FATAL EXCEPTION") && block.includes(packageOf(app)));
+}
+async function androidDesk(where) {
+  const twin = where.twin;
+  let current = where.target.address;
+  let seen = (await crashesOf(twin, current).catch(() => [])).length;
+  return {
+    async launch(app, prepare) {
+      if (app !== current)
+        seen = (await crashesOf(twin, app).catch(() => [])).length;
+      current = app;
+      await sh(twin, launchCommand(app));
+      await inFront(twin, app);
+      if (prepare !== undefined)
+        await sh(twin, prepare, 120000);
+    },
+    tree: dumpedTree((app) => treeOf(twin, app), actions(twin, () => current)),
+    typeText: async (text) => {
+      await sh(twin, inputText(text));
+    },
+    run: (command) => sh(twin, command, 120000),
+    async problems(app) {
+      const crashes = await crashesOf(twin, app);
+      const fresh = crashes.slice(seen);
+      seen = crashes.length;
+      return fresh.map((block) => `crash: ${block.split(`
+`).slice(1, 4).join(" | ").trim()}`);
+    }
+  };
+}
+
+// apps/cli/src/desk/session.ts
+import { mkdirSync as mkdirSync3 } from "node:fs";
+
+// apps/cli/src/desk/fresh.ts
+async function twin(args) {
+  const ran = await run(["twin", ...args]);
+  if (ran.code !== 0)
+    throw new StepError(`twin ${args.join(" ")}: ${ran.stderr.trim()}`);
+}
+async function cloneTwin(base) {
+  const name = `${base}-run-${process.pid}-${Date.now() % 1e5}`;
+  await twin(["create", name, "--from", base]);
+  try {
+    await twin(["up", name, "--wait", "--timeout", "180000"]);
+  } catch (error) {
+    await removeTwin(name);
+    throw error;
+  }
+  return name;
+}
+async function removeTwin(name) {
+  await run(["twin", "down", name, "--force"]);
+  await run(["twin", "rm", name]);
+}
+
+// apps/cli/src/desk/screen.ts
+import { readFile as readFile2, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join as join7 } from "node:path";
+var widths = new Map;
+async function widthOf(file) {
+  return (await readFile2(file)).readUInt32BE(16);
+}
+function scaleOf(name) {
+  const known = widths.get(name);
+  return known?.shot === undefined || known.screen === undefined ? 1 : known.shot / known.screen;
+}
+async function measure(name) {
+  if (widths.get(name)?.screen !== undefined)
+    return;
+  const file = join7(tmpdir(), `test-anything-${process.pid}-${name}-screen.png`);
+  await twin2(["screenshot", name, "-o", file, "--scale", "1"]);
+  widths.set(name, { screen: await widthOf(file) });
+  await rm(file, { force: true });
+}
+async function twin2(args) {
+  const ran = await run(["twin", ...args]);
+  if (ran.code !== 0)
+    throw new StepError(`twin ${args[0]}: ${ran.stderr.trim() || "failed"}`);
+  return ran.stdout;
+}
+function numbers(value, count, action) {
+  const parsed = pointsOf(value, count);
+  if (!parsed.ok)
+    throw new StepError(`${action}: ${parsed.error}`);
+  return parsed.value;
+}
+async function tap(name, value, space) {
+  const scale = space === "screen" ? 1 : scaleOf(name);
+  const [x = 0, y = 0] = numbers(value, 2, "tap").map((n) => Math.round(n / scale));
+  await twin2(["click", name, String(x), String(y), "--space", "screen"]);
+  return `${x},${y}`;
+}
+async function swipe(name, value, space) {
+  const points = numbers(value, 4, "swipe");
+  const scale = space === "screen" ? 1 : scaleOf(name);
+  const screen = points.map((n) => Math.round(n / scale));
+  await twin2(["drag", name, ...screen.map(String), "--space", "screen"]);
+  return screen.join(",");
+}
+async function type(name, text) {
+  await twin2(["type", name, text]);
+}
+async function key(name, combo) {
+  await twin2(["key", name, combo]);
+}
+async function picture(name, file, max, look) {
+  await measure(name);
+  await twin2(["screenshot", name, "-o", file, ...max === undefined ? [] : ["--max", String(max)]]);
+  if (look)
+    widths.set(name, { ...widths.get(name), shot: await widthOf(file) });
+}
+async function startVideo(name, dir) {
+  const said = (await run(["twin", "record", "start", name, "--to", dir])).stdout;
+  return /recording into (\S+)/.exec(said)?.[1];
+}
+async function stopVideo(name) {
+  await run(["twin", "record", "stop", name]);
+}
+
+// apps/cli/src/desk/session.ts
+var NO_TREE = "(this system gives no accessibility tree: look with screenshot, act with tap, swipe, type and press; run reads anything the machine can tell)";
+var none = (work) => work.then(() => {
+  return;
 });
+var PERFORM = {
+  open: (session, step) => none(session.launch(step.value)),
+  expect: (session, step) => none(session.expect(step.locator)),
+  click: (session, step) => none(session.on("click", step)),
+  fill: (session, step) => none(session.on("fill", step)),
+  select: (session, step) => none(session.on("select", step)),
+  check: (session, step) => none(session.on("check", step)),
+  back: (session, step) => none(session.on("back", step)),
+  press: (session, step) => none(session.press(step)),
+  tap: (session, step, space) => tap(session.twin, step.value, space),
+  swipe: (session, step, space) => swipe(session.twin, step.value, space),
+  type: (session, step) => none(session.typeText(step.value ?? "")),
+  run: (session, step) => none(session.run(step.value))
+};
+
+class DeskSession {
+  desk;
+  video;
+  looking;
+  started = Date.now();
+  last = { tree: "", refs: new Map };
+  found = new Map;
+  done = 0;
+  reported = new Set;
+  target;
+  twin;
+  said;
+  constructor(where, desk, video, looking) {
+    this.desk = desk;
+    this.video = video;
+    this.looking = looking;
+    this.target = where.target;
+    this.twin = where.twin;
+  }
+  get app() {
+    return this.target.address;
+  }
+  get page() {
+    return `app:${this.app}`;
+  }
+  async snapshot() {
+    const tree = this.desk.tree;
+    return tree === undefined ? { tree: "", refs: new Map } : tree.snapshot(this.app);
+  }
+  async observe() {
+    await settle(async () => (this.last = await this.snapshot()).tree, 500, 4000);
+    const said = this.said === undefined ? [] : [`run printed:
+${this.said}`];
+    this.said = undefined;
+    const tree = this.desk.tree === undefined ? this.desk.note ?? NO_TREE : this.last.tree;
+    return { tree, url: this.page, facts: [...said, ...await this.problems()] };
+  }
+  count(locator) {
+    const tree = this.desk.tree;
+    if (tree === undefined)
+      throw new StepError(`${this.target.driver} gives no tree: tap instead`);
+    return tree.count(this.app, locator);
+  }
+  async locate(ref) {
+    const found = lineage(this.last.tree, ref);
+    if (found === undefined || !this.last.refs.has(ref))
+      throw new StepError(`ref ${ref} is not in the last snapshot; take a new one`);
+    const containers = found.ancestors.flatMap((node) => node.name === undefined ? [] : [{ role: node.role, name: node.name }]);
+    const options = candidates({
+      role: found.node.role,
+      ...found.node.name === undefined ? {} : { name: found.node.name },
+      containers
+    });
+    for (const option of options) {
+      if (await this.count(option) === 1)
+        return option;
+    }
+    const first = options[0];
+    if (first === undefined)
+      throw new StepError(`ref ${ref}: no locator`);
+    const index = found.node.name === undefined ? 0 : this.sameBefore(found.node.role, found.node.name, ref);
+    return withPosition(first, index);
+  }
+  sameBefore(role, name, ref) {
+    const lines = this.last.tree.split(`
+`);
+    const at = lines.findIndex((line) => line.includes(`[ref=${ref}]`));
+    return lines.slice(0, at).filter((line) => line.includes(`- ${role} ${JSON.stringify(name)}`)).length;
+  }
+  async act(request) {
+    const locator = request.ref === undefined ? undefined : await this.locate(request.ref);
+    const draft = {
+      action: request.action,
+      ...locator === undefined ? {} : { locator },
+      ...request.value === undefined ? {} : { value: request.value }
+    };
+    const kept = await this.do({ ...draft, checkpoint: { url: "", aria: "", console: [] } }, "shot");
+    return {
+      ...draft,
+      ...kept === undefined ? {} : { value: kept },
+      checkpoint: await this.checkpoint()
+    };
+  }
+  async perform(step) {
+    await this.do(step, "screen");
+  }
+  async do(step, space) {
+    let kept;
+    try {
+      kept = await PERFORM[step.action](this, step, space);
+    } catch (error) {
+      if (!await this.gone())
+        throw error;
+    }
+    this.done += 1;
+    return kept;
+  }
+  async gone() {
+    const read = await this.desk.tree?.snapshot(this.app).catch(() => {
+      return;
+    });
+    return read !== undefined && read.tree === goneTree(this.app).tree;
+  }
+  async run(command) {
+    if (command === undefined || command.trim() === "")
+      throw new StepError("run needs a command");
+    this.said = (await this.desk.run(command)).slice(-4000);
+  }
+  press(step) {
+    if (step.locator !== undefined)
+      return this.on("press", step);
+    return key(this.twin, step.value ?? "return");
+  }
+  typeText(text) {
+    return this.desk.typeText ? this.desk.typeText(text) : type(this.twin, text);
+  }
+  launch(app) {
+    return this.desk.launch(app ?? this.app, this.target.prepare);
+  }
+  on(action, step) {
+    const tree = this.desk.tree;
+    if (tree === undefined)
+      return Promise.reject(new StepError(`${action}: ${this.target.driver} gives no tree; use tap, swipe, type, press`));
+    return tree.act(this.app, action, step.locator, step.value);
+  }
+  async expect(locator) {
+    if (locator === undefined)
+      throw new StepError("expect needs an element");
+    if (await this.count(locator) === 0)
+      throw new StepError("expect: the element is not there");
+  }
+  async read() {
+    const { tree } = await this.snapshot();
+    return { url: this.page, aria: tree, console: [] };
+  }
+  async waitFor(text, timeoutMs) {
+    const seen = await retry(async () => {
+      const aria = (await this.read()).aria;
+      return { ok: aria.includes(text), message: "" };
+    }, timeoutMs);
+    return seen.ok;
+  }
+  async checkpoint() {
+    const aria = await settle(async () => (await this.read()).aria, 600, 5000);
+    const now = { url: this.page, aria, console: [] };
+    for (const locator of this.looking.names ? unnamedControls(now.aria) : []) {
+      const subject = `${describe(locator)} with no name`;
+      this.note(subject, { kind: "unnamed-control", subject, page: now.url, locator });
+    }
+    await this.problems();
+    return now;
+  }
+  note(subject, detection) {
+    if (this.found.has(subject))
+      return;
+    this.found.set(subject, { detection, atStep: this.done, atMs: this.elapsedMs() });
+  }
+  async problems() {
+    if (!this.looking.problems || this.desk.problems === undefined)
+      return [];
+    const said = await this.desk.problems(this.app).catch(() => []);
+    for (const subject of said) {
+      this.reported.add(subject);
+      this.note(subject, { kind: "console-error", subject, page: this.page });
+    }
+    return said;
+  }
+  async place(ref) {
+    return { page: this.page, ...ref === undefined ? {} : { locator: await this.locate(ref) } };
+  }
+  detected() {
+    return [...this.found.values()];
+  }
+  matches(expected, timeoutMs) {
+    return retry(async () => {
+      const difference = compareCheckpoint(expected, await this.read());
+      return { ok: difference.ok, message: difference.ok ? "" : difference.message };
+    }, timeoutMs);
+  }
+  painted(_minAgeMs) {
+    return Promise.resolve();
+  }
+  screenshot(file, full) {
+    const { width, height } = this.target.viewport;
+    return picture(this.twin, file, full ? undefined : Math.max(width, height), !full);
+  }
+  evidence() {
+    return { console: [...this.reported], network: [] };
+  }
+  elapsedMs() {
+    return Date.now() - this.started;
+  }
+  async close() {
+    if (this.video !== undefined)
+      await stopVideo(this.twin);
+    await this.desk.close?.();
+    if (this.target.fresh === true)
+      await removeTwin(this.twin);
+    return this.video;
+  }
+}
+async function openOnTwin(target, options, make) {
+  if (target.twin === undefined)
+    throw new Error("an app target names its twin: twin:<name>:<app>");
+  const twin = target.fresh === true ? await cloneTwin(target.twin) : target.twin;
+  const desk = await make({ twin, target });
+  let video;
+  if (options.videoDir !== undefined) {
+    mkdirSync3(options.videoDir, { recursive: true });
+    video = await startVideo(twin, options.videoDir);
+  }
+  const only = options.detectors?.only;
+  const looking = {
+    names: only?.includes("unnamed-control") ?? true,
+    problems: only?.includes("console-error") ?? true
+  };
+  return new DeskSession({ twin, target }, desk, video, looking);
+}
+
+// apps/cli/src/ios/desk.ts
+import { readFile as readFile3, readdir, stat } from "node:fs/promises";
+import { homedir as homedir3 } from "node:os";
+import { join as join8 } from "node:path";
+
+// apps/cli/src/desk/crash.ts
+function crashLine(app, text, file) {
+  let body = {};
+  try {
+    body = JSON.parse(text.slice(text.indexOf(`
+`) + 1));
+  } catch {
+    return `crash: ${app} (${file})`;
+  }
+  const kind = [body.exception?.type, body.exception?.signal].filter(Boolean).join(" ");
+  const frames = (body.threads?.[body.faultingThread ?? 0]?.frames ?? []).map((frame) => frame.symbol ?? "").filter((symbol) => symbol !== "" && !symbol.startsWith("<")).slice(0, 3);
+  const said = [kind, frames.join(" < ")].filter((part) => part !== "").join(" at ");
+  return `crash: ${app}${said === "" ? "" : `: ${said}`} (${file})`;
+}
+
+// apps/cli/src/ios/desk.ts
+async function deviceOf(twin) {
+  const home = process.env["TWIN_HOME"] ?? join8(homedir3(), ".localix-twin");
+  const vm = join8(home, "twins", twin, "vm");
+  const udid = (await readFile3(join8(vm, "udid"), "utf8").catch(() => "")).trim();
+  if (udid === "")
+    throw new StepError(`${twin} is not an iPhone twin (twin keeps no device id for it)`);
+  return { set: join8(vm, "devices"), udid };
+}
+async function developerDir() {
+  if (process.env["DEVELOPER_DIR"] !== undefined)
+    return process.env["DEVELOPER_DIR"];
+  const apps = (await readdir("/Applications").catch(() => [])).filter((name) => /^Xcode.*\.app$/.test(name)).toSorted().toReversed();
+  for (const app of apps) {
+    const dir = join8("/Applications", app, "Contents", "Developer");
+    if (await readdir(dir).catch(() => {
+      return;
+    }) !== undefined)
+      return dir;
+  }
+  return;
+}
+var REPORTS = join8(homedir3(), "Library", "Logs", "DiagnosticReports");
+async function crashesSince(since, app) {
+  const names = await readdir(REPORTS).catch(() => []);
+  const found = [];
+  for (const name of names.filter((file) => file.endsWith(".ips"))) {
+    const file = join8(REPORTS, name);
+    if ((await stat(file)).mtimeMs < since)
+      continue;
+    const text = await readFile3(file, "utf8");
+    const head = text.split(`
+`, 1)[0] ?? "";
+    if (head.includes(`"bundleID":"${app}"`))
+      found.push(crashLine(app, text, file));
+  }
+  return found;
+}
+function words2(command) {
+  return [...command.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3] ?? "");
+}
+async function iosDesk(where) {
+  const { set, udid } = await deviceOf(where.twin);
+  const dir = await developerDir();
+  if (which("xcrun") === undefined || dir === undefined)
+    throw new StepError("an iPhone twin needs Xcode with its iOS platform installed");
+  const env = { ...process.env, DEVELOPER_DIR: dir };
+  const simctl = async (args) => {
+    const ran = await run(["xcrun", "simctl", "--set", set, ...args], { env });
+    if (ran.code !== 0)
+      throw new StepError(ran.stderr.trim() || ran.stdout.trim() || "failed");
+    return ran.stdout + ran.stderr;
+  };
+  let since = Date.now();
+  return {
+    async launch(app, prepare) {
+      await simctl(["launch", "--terminate-running-process", udid, app]);
+      if (prepare !== undefined)
+        await simctl(withDevice(words2(prepare), udid));
+    },
+    run: (command) => simctl(withDevice(words2(command), udid)),
+    async problems(app) {
+      const found = await crashesSince(since, app);
+      since = Date.now();
+      return found;
+    }
+  };
+}
+function withDevice(args, udid) {
+  const [verb, ...rest] = args;
+  if (verb === undefined)
+    throw new StepError("run needs simctl words, such as launch com.x.y");
+  if (rest.includes(udid) || rest.includes("booted"))
+    return args;
+  return [verb, udid, ...rest];
+}
+
+// apps/cli/src/linux/desk.ts
+import { rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
+import { tmpdir as tmpdir2 } from "node:os";
+import { join as join9 } from "node:path";
+
+// apps/cli/src/linux/atspi.ts
+var ATSPI_PROGRAM = String.raw`
+import json, sys
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi
+
+ROLES = {"push button": "button", "toggle button": "switch", "check box": "checkbox",
+  "radio button": "radio", "text": "textbox", "entry": "textbox", "password text": "textbox",
+  "combo box": "combobox", "menu item": "menuitem", "check menu item": "menuitemcheckbox",
+  "radio menu item": "menuitemradio", "page tab": "tab", "page tab list": "tablist",
+  "label": "text", "static": "text", "frame": "window", "dialog": "dialog", "alert": "alert",
+  "list item": "listitem", "table cell": "cell", "tree item": "treeitem", "spin button": "spinbutton",
+  "slider": "slider", "link": "link", "heading": "heading", "image": "image", "icon": "image",
+  "tool bar": "toolbar", "menu bar": "menubar", "menu": "menu", "list": "list", "table": "table",
+  "tree table": "treegrid", "tree": "tree", "progress bar": "progressbar", "scroll bar": "scrollbar",
+  "status bar": "status", "document web": "document", "document text": "document"}
+FLAT = {"panel", "filler", "scroll pane", "viewport", "unknown", "section", "layered pane",
+  "split pane", "internal frame", "redundant object", "invalid"}
+LIMIT = 2000
+
+def app_of(name):
+  desktop = Atspi.get_desktop(0)
+  apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+  apps = [a for a in apps if a is not None]
+  key = name.lower()
+  for a in apps:
+    if (a.get_name() or "").lower() == key: return a
+  for a in apps:
+    if key in (a.get_name() or "").lower(): return a
+  sys.exit("no app named %s on the desktop: %s" % (name, ", ".join(a.get_name() or "?" for a in apps)))
+
+def states(node):
+  s = node.get_state_set()
+  return s
+
+def text_of(node):
+  try:
+    t = node.get_text_iface()
+    if t is not None: return t.get_text(0, t.get_character_count())
+  except Exception: pass
+  return ""
+
+def placeholder(node):
+  # A field with no label is named by its placeholder, as browsers name one.
+  try: return (node.get_attributes() or {}).get("placeholder-text", "").strip()
+  except Exception: return ""
+
+def dump(app):
+  lines, refs = [], {}
+  def walk(node, depth, path):
+    if len(lines) >= LIMIT: return
+    s = states(node)
+    if not s.contains(Atspi.StateType.SHOWING) and node.get_role_name() != "application": return
+    role_name = node.get_role_name()
+    name = (node.get_name() or "").strip() or placeholder(node)
+    flat = (role_name in FLAT or role_name == "label") and name == "" or role_name == "application"
+    if not flat:
+      role = ROLES.get(role_name, role_name.replace(" ", "-"))
+      ref = "e%d" % (len(refs) + 1)
+      refs[ref] = path
+      marks = ""
+      if s.contains(Atspi.StateType.CHECKED): marks += " [checked]"
+      if not s.contains(Atspi.StateType.ENABLED): marks += " [disabled]"
+      value = text_of(node) if role in ("textbox", "combobox", "spinbutton") else ""
+      label = " " + json.dumps(name, ensure_ascii=False) if name else ""
+      shown = ": " + value.replace("\n", " ")[:200] if value and value != name else ""
+      lines.append("%s- %s%s%s [ref=%s]%s" % ("  " * depth, role, label, marks, ref, shown))
+    for i in range(node.get_child_count()):
+      child = node.get_child_at_index(i)
+      if child is not None: walk(child, depth if flat else depth + 1, path + [i])
+  walk(app, 0, [])
+  print("\n".join(lines))
+  print("REFS " + json.dumps(refs))
+
+def find(app, path):
+  node = app
+  for i in path:
+    node = node.get_child_at_index(i)
+    if node is None: sys.exit("the element is gone; take a new snapshot")
+  return node
+
+def do_action(node, wanted):
+  act = node.get_action_iface()
+  if act is None: return False
+  names = [act.get_action_name(i) for i in range(act.get_n_actions())]
+  for want in wanted:
+    if want in names:
+      act.do_action(names.index(want)); return True
+  return False
+
+def tap(node):
+  box = node.get_extents(Atspi.CoordType.SCREEN)
+  print("TAP %d %d" % (box.x + box.width // 2, box.y + box.height // 2))
+
+def act(app, path, action, value):
+  node = find(app, path)
+  if action == "click":
+    if not do_action(node, ["click", "press", "activate", "toggle", "jump"]): tap(node)
+  elif action == "fill":
+    e = node.get_editable_text_iface()
+    if e is None: sys.exit("fill: the element takes no text")
+    e.set_text_contents(value)
+  elif action == "check":
+    on = states(node).contains(Atspi.StateType.CHECKED)
+    if on != (value != "false"):
+      if not do_action(node, ["toggle", "click", "press", "activate"]): tap(node)
+  elif action == "select":
+    for i in range(node.get_child_count()):
+      child = node.get_child_at_index(i)
+      if child is not None and (child.get_name() or "") == value:
+        if not do_action(child, ["click", "press", "activate"]): tap(child)
+        return
+    sel = node.get_selection_iface()
+    sys.exit("select: no option named %s" % value)
+  elif action == "press":
+    comp = node.get_component_iface()
+    if comp is not None: comp.grab_focus()
+  else:
+    sys.exit("%s is not something a Linux desktop app does" % action)
+
+command, name = sys.argv[1], sys.argv[2]
+app = app_of(name)
+if command == "dump": dump(app)
+else: act(app, json.loads(sys.argv[3]), sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else "")
+`;
+
+// apps/cli/src/linux/desk.ts
+var PROGRAM = "/tmp/test-anything-atspi.py";
+var LOG = "/tmp/test-anything-app.log";
+var SESSION = "export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus} DISPLAY=${DISPLAY:-:0};";
+var NO_ATSPI = "this Linux twin has no AT-SPI for Python, so there is no tree: work by the screen, or add it with run: sudo apt-get install -y gir1.2-atspi-2.0";
+var quote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
+async function sh2(twin, command, timeoutMs = 30000) {
+  const ran = await run(["twin", "sh", twin, "--timeout", String(timeoutMs), "--", command]);
+  if (ran.code !== 0)
+    throw new StepError(ran.stderr.trim() || ran.stdout.trim() || "failed");
+  return ran.stdout;
+}
+function appName(app) {
+  const program = app.trim().split(/\s+/)[0] ?? app;
+  return (program.split("/").at(-1) ?? program).replace(/\.desktop$/, "");
+}
+async function putProgram(twin) {
+  const local = join9(tmpdir2(), `test-anything-atspi-${process.pid}.py`);
+  await writeFile2(local, ATSPI_PROGRAM);
+  const ran = await run(["twin", "put", twin, local, PROGRAM]);
+  await rm2(local, { force: true });
+  if (ran.code !== 0)
+    throw new StepError(`twin put: ${ran.stderr.trim()}`);
+  const probe = await run([
+    "twin",
+    "sh",
+    twin,
+    "--",
+    `python3 -c 'import gi; gi.require_version("Atspi", "2.0")'`
+  ]);
+  return probe.code === 0;
+}
+async function dump2(twin, app) {
+  const out = await sh2(twin, `${SESSION} python3 ${PROGRAM} dump ${quote(appName(app))}`);
+  const at = out.lastIndexOf(`
+REFS `);
+  const tree = at < 0 ? out.trim() : out.slice(0, at).trimEnd();
+  const refs = at < 0 ? {} : JSON.parse(out.slice(at + 6));
+  return {
+    tree,
+    refs: new Map(Object.entries(refs).map(([ref, path]) => [ref, JSON.stringify(path)]))
+  };
+}
+function actions2(twin, app) {
+  return async (handle, action, value) => {
+    if (handle === undefined) {
+      if (action === "back")
+        throw new StepError("back: a desktop app has no back; press a key");
+      await key(twin, value ?? "return");
+      return;
+    }
+    const args = [PROGRAM, "act", quote(appName(app())), quote(handle), action, quote(value ?? "")];
+    const said = await sh2(twin, `${SESSION} python3 ${args.join(" ")}`);
+    const pressed = /TAP (\d+) (\d+)/.exec(said);
+    if (pressed)
+      await tap(twin, `${pressed[1]},${pressed[2]}`, "screen");
+    if (action === "press")
+      await key(twin, value ?? "return");
+  };
+}
+async function appeared(twin, app) {
+  const deadline = Date.now() + 20000;
+  let last = "";
+  for (;; ) {
+    const read = await dump2(twin, app).then((tree) => ({ tree: tree.tree, error: "" }), (error) => ({
+      tree: "",
+      error: error instanceof Error ? error.message : String(error)
+    }));
+    if (read.tree !== "")
+      break;
+    last = read.error;
+    if (Date.now() > deadline)
+      throw new StepError(`${app} never showed on the desktop: ${last}`);
+    await sleep(400);
+  }
+  await settle(async () => (await dump2(twin, app)).tree, 700, 15000);
+}
+function stopCommand(name) {
+  const match = `[ "\${a##*/}" = ${quote(name)} ]`;
+  return `for d in /proc/[0-9]*; do [ "\${d#/proc/}" = $$ ] && continue; ` + `set -- $(tr '\\0' ' ' < $d/cmdline 2>/dev/null); a=$1; ${match} && { kill \${d#/proc/}; continue; }; ` + `a=$2; case "$1" in */python*|*/perl|*/ruby|*/node|*/sh|*/bash|python*|node) ${match} && kill \${d#/proc/};; esac; done`;
+}
+function launchCommand2(app) {
+  const name = appName(app);
+  const start = app.endsWith(".desktop") ? `gtk-launch ${quote(name)}` : app;
+  return `${SESSION} ${stopCommand(name)}; sleep 0.3; cd ~; (QT_ACCESSIBILITY=1 GTK_A11Y=atspi nohup sh -c ${quote(start)} >${LOG} 2>&1 &)`;
+}
+async function linuxDesk(where) {
+  const twin = where.twin;
+  const app = where.target.address;
+  const hasTree = await putProgram(twin);
+  let gone = false;
+  return {
+    async launch(name, prepare) {
+      await sh2(twin, launchCommand2(name));
+      if (hasTree)
+        await appeared(twin, name);
+      if (prepare !== undefined)
+        await sh2(twin, `${SESSION} ${prepare}`, 120000);
+    },
+    ...hasTree ? {
+      tree: dumpedTree((name) => dump2(twin, name).catch((error) => {
+        if (error instanceof StepError && error.message.startsWith("no app named "))
+          return goneTree(name);
+        throw error;
+      }), actions2(twin, () => app))
+    } : {},
+    ...hasTree ? {} : { note: NO_ATSPI },
+    run: (command) => sh2(twin, `${SESSION} ${command}`, 120000),
+    async problems(name) {
+      if (gone)
+        return [];
+      const alive = await run([
+        "twin",
+        "sh",
+        twin,
+        "--",
+        `pgrep -x ${quote(appName(name))} >/dev/null`
+      ]);
+      if (alive.code === 0)
+        return [];
+      gone = true;
+      const log = await sh2(twin, `tail -n 5 ${LOG} 2>/dev/null || true`).catch(() => "");
+      return [`the app quit: ${log.trim().replaceAll(`
+`, " | ").slice(0, 300) || "no output"}`];
+    }
+  };
+}
+
+// apps/cli/src/macos/desk.ts
+var AGENT = "/usr/local/bin/agent-desktop";
+async function exec(twin, args, timeoutMs = 30000) {
+  const ran = await run(["twin", "exec", twin, "--timeout", String(timeoutMs), "--", ...args]);
+  const out = ran.stdout;
+  const err = ran.stderr;
+  if (ran.code !== 0 && out.trim() === "")
+    throw new StepError(err.trim() || `${args[0]} failed`);
+  return out;
+}
+async function agent(twin, args) {
+  const out = await exec(twin, [AGENT, ...args]);
+  let reply;
+  try {
+    reply = JSON.parse(out);
+  } catch {
+    throw new StepError(`agent-desktop ${args[0]}: ${out.slice(0, 200)}`);
+  }
+  if (!reply.ok)
+    throw new StepError(`agent-desktop ${args[0]}: ${reply.error?.message ?? "failed"}`);
+  return reply.data ?? {};
+}
+var clean = (text) => text.replace(/[‎‏⁦-⁩]/g, "").trim();
+var UNNAMED_GROUPS = new Set(["group", "none", "unknown"]);
+function line(node, depth) {
+  const name = node.name ? clean(node.name) : "";
+  const value = node.value ? clean(node.value) : "";
+  const short = node.ref_id ? node.ref_id.split(":").pop() : undefined;
+  if (UNNAMED_GROUPS.has(node.role ?? "") && name === "" && short === undefined)
+    return;
+  const label = name === "" ? "" : ` ${JSON.stringify(name)}`;
+  const ref = short === undefined ? "" : ` [ref=${short}]`;
+  const shown = value === "" || value === name ? "" : `: ${value}`;
+  const text = `${"  ".repeat(depth)}- ${node.role ?? "unknown"}${label}${ref}${shown}`;
+  return short === undefined ? { text } : { text, short };
+}
+function render(root) {
+  const lines = [];
+  const refs = new Map;
+  const walk = (node, depth) => {
+    const own = line(node, depth);
+    if (own !== undefined)
+      lines.push(own.text);
+    if (own?.short !== undefined && node.ref_id)
+      refs.set(own.short, node.ref_id);
+    for (const child of node.children ?? [])
+      walk(child, own === undefined ? depth : depth + 1);
+  };
+  walk(root, 0);
+  return { tree: lines.join(`
+`), refs };
+}
+async function snapshot(twin, app) {
+  const data = await agent(twin, ["snapshot", "--app", app, "--compact"]);
+  if (data.tree === undefined)
+    throw new StepError(`${app} has no window to read`);
+  return render(data.tree);
+}
+function query(app, locator) {
+  return [
+    "find",
+    "--app",
+    app,
+    "--role",
+    locator.role,
+    ...locator.name === undefined ? [] : ["--name", locator.name, "--exact"]
+  ];
+}
+async function count2(twin, app, locator) {
+  const root = locator.within === undefined || locator.within.role === "window" ? [] : [
+    "--root",
+    await resolve(twin, app, { role: locator.within.role, name: locator.within.name })
+  ];
+  const data = await agent(twin, [...query(app, locator), ...root, "--count"]);
+  return data.count ?? 0;
+}
+async function resolve(twin, app, locator) {
+  const root = locator.within === undefined || locator.within.role === "window" ? [] : [
+    "--root",
+    await resolve(twin, app, { role: locator.within.role, name: locator.within.name })
+  ];
+  const pick = locator.nth === undefined ? ["--first"] : ["--nth", String(locator.nth)];
+  const data = await agent(twin, [...query(app, locator), ...root, ...pick]);
+  const ref = data.match?.ref_id;
+  if (!ref)
+    throw new StepError(`no element ${locator.role} ${locator.name ?? ""} to act on`);
+  return ref;
+}
+function need(locator, action) {
+  if (locator === undefined)
+    throw new StepError(`${action} needs an element`);
+  return locator;
+}
+var on = (verb, rest = () => []) => async (twin, app, locator, value) => {
+  await agent(twin, [verb, await resolve(twin, app, need(locator, verb)), ...rest(value)]);
+};
+var PERFORM2 = {
+  back: () => Promise.reject(new StepError("back: a desktop app has no history; press a key instead")),
+  click: on("click"),
+  fill: async (twin, app, locator, value) => {
+    await on("clear", () => ["--headed"])(twin, app, locator);
+    await on("type", () => [value ?? "", "--headed"])(twin, app, locator);
+  },
+  select: on("select", (value) => [value ?? ""]),
+  check: (twin, app, locator, value) => on(value === "false" ? "uncheck" : "check")(twin, app, locator),
+  press: async (twin, app, _locator, value) => {
+    await agent(twin, ["press", value ?? "return", "--app", app]);
+  }
+};
+var REPORTS2 = "$HOME/Library/Logs/DiagnosticReports";
+async function crashesSince2(twin, bundle, since) {
+  const listed = await exec(twin, [
+    "/bin/sh",
+    "-c",
+    `for f in ${REPORTS2}/*.ips; do [ -f "$f" ] && stat -f '%m %N' "$f"; done; true`
+  ]);
+  const found = [];
+  for (const entry of listed.split(`
+`)) {
+    const [mtime, ...rest] = entry.trim().split(" ");
+    const file = rest.join(" ");
+    if (file === "" || Number(mtime) < since)
+      continue;
+    const text = await exec(twin, ["/bin/cat", file]);
+    if ((text.split(`
+`, 1)[0] ?? "").includes(`"bundleID":"${bundle}"`))
+      found.push(crashLine(bundle, text, file));
+  }
+  return found;
+}
+async function quit(twin, app) {
+  const name = app.replaceAll('"', String.raw`\"`);
+  await exec(twin, [
+    "/bin/sh",
+    "-c",
+    `osascript -e 'tell application "${name}" to if it is running then quit' >/dev/null 2>&1; ` + `for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(osascript -e 'application "${name}" is running')" = true ] || exit 0; sleep 0.5; done; ` + `pkill -9 -f "/${name}.app/Contents/MacOS/"; true`
+  ]);
+}
+async function running(twin, bundle) {
+  const said = await exec(twin, [
+    "/usr/bin/osascript",
+    "-e",
+    `application id "${bundle}" is running`
+  ]);
+  return said.trim() === "true";
+}
+async function macosDesk(where) {
+  const twin = where.twin;
+  const since = Number((await exec(twin, ["/bin/date", "+%s"])).trim());
+  const seen = new Set;
+  let bundle = "";
+  let alive = false;
+  return {
+    async launch(app, prepare) {
+      await quit(twin, app);
+      await exec(twin, [
+        "/usr/bin/defaults",
+        "write",
+        "com.apple.CrashReporter",
+        "DialogType",
+        "-string",
+        "none"
+      ]);
+      await exec(twin, ["/usr/bin/open", "-a", app]);
+      bundle = (await exec(twin, ["/usr/bin/osascript", "-e", `id of app "${app}"`]).catch(() => "")).trim();
+      await settle(async () => (await snapshot(twin, app).catch(() => ({ tree: "" }))).tree, 500, 15000);
+      alive = bundle !== "";
+      if (prepare !== undefined)
+        await exec(twin, ["/bin/sh", "-c", prepare]);
+    },
+    async problems(app) {
+      if (bundle === "")
+        return [];
+      const found = await crashesSince2(twin, bundle, since);
+      if (alive && !await running(twin, bundle)) {
+        alive = false;
+        found.push(`crash: ${app} stopped running with no step that closes it`);
+      }
+      const fresh = found.filter((crash) => !seen.has(crash));
+      for (const crash of fresh)
+        seen.add(crash);
+      return fresh;
+    },
+    tree: {
+      snapshot: (app) => snapshot(twin, app).catch((error) => {
+        if (error instanceof Error && /No running application/.test(error.message))
+          return goneTree(app);
+        throw error;
+      }),
+      count: (app, locator) => count2(twin, app, locator),
+      act: (app, action, locator, value) => PERFORM2[action](twin, app, locator, value)
+    },
+    run: (command) => exec(twin, ["/bin/sh", "-c", command], 120000)
+  };
+}
+
+// apps/cli/src/web/browser.ts
+import { createRequire as createRequire2 } from "node:module";
+import { dirname as dirname2, join as join10 } from "node:path";
+import { chromium } from "playwright";
+var MISSING = /Executable doesn't exist|playwright install/i;
+async function install() {
+  const into = process.env["PLAYWRIGHT_BROWSERS_PATH"] ?? "Playwright's cache";
+  process.stderr.write(`test-anything: Chromium is not installed yet; downloading it once into ${into} (about 300 MB)…
+`);
+  const cli = join10(dirname2(createRequire2(import.meta.url).resolve("playwright")), "cli.js");
+  const code = await runShown([process.execPath, cli, "install", "chromium"]);
+  if (code !== 0)
+    throw new Error("could not install Chromium: run `npx playwright install chromium` and try again");
+  process.stderr.write(`test-anything: Chromium is installed.
+`);
+}
+async function launchChromium(choice = {}) {
+  if (choice.endpoint !== undefined)
+    return chromium.connectOverCDP(choice.endpoint);
+  if (choice.channel !== undefined)
+    return chromium.launch({ channel: choice.channel });
+  try {
+    return await chromium.launch();
+  } catch (error) {
+    if (!(error instanceof Error) || !MISSING.test(error.message))
+      throw error;
+  }
+  await install();
+  return chromium.launch();
+}
+var installed;
+function ensureChromium(choice = {}) {
+  if (choice.channel !== undefined || choice.endpoint !== undefined)
+    return Promise.resolve();
+  installed ??= launchChromium().then((browser) => browser.close());
+  installed.catch(() => {
+    installed = undefined;
+  });
+  return installed;
+}
+
+// apps/cli/src/web/determinism.ts
+var START = Date.parse("2030-01-01T09:00:00Z");
+var STEP_MS = 1000;
+var SEEDED = `(() => {
+  let load = 0
+  try {
+    load = Number(sessionStorage.getItem('test-anything-loads') || 0)
+    sessionStorage.setItem('test-anything-loads', String(load + 1))
+  } catch {}
+  let seed = (0x5eed1234 + Math.imul(load, 0x9e3779b9)) | 0
+  const next = () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return (t ^ (t >>> 14)) >>> 0
+  }
+  Math.random = () => next() / 4294967296
+  if (!globalThis.crypto) return
+  const fill = (array) => {
+    const view = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
+    for (let i = 0; i < view.length; i++) view[i] = next() & 255
+    return array
+  }
+  crypto.getRandomValues = fill
+  crypto.randomUUID = () => {
+    const b = fill(new Uint8Array(16))
+    b[6] = (b[6] & 15) | 64
+    b[8] = (b[8] & 63) | 128
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20)
+  }
+})()`;
+async function makeDeterministic(context) {
+  await context.addInitScript(SEEDED);
+  await context.clock.setFixedTime(START);
+}
+async function clockAt(context, n, extraMs = 0) {
+  await context.clock.setFixedTime(START + n * STEP_MS + extraMs);
+}
+
+// apps/cli/src/web/emulation.ts
+function contextOptions(target) {
+  const { device } = target;
+  return {
+    viewport: target.viewport,
+    colorScheme: target.colorScheme ?? "no-preference",
+    ...device === undefined ? {} : { deviceScaleFactor: device.scale, isMobile: device.mobile, hasTouch: device.touch }
+  };
+}
+async function applyInsets(context, page, device) {
+  if (device === undefined || device.insets.top === 0 && device.insets.bottom === 0)
+    return;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: device.insets.top, bottom: device.insets.bottom, left: 0, right: 0 }
+  }).catch(() => {
+    return;
+  });
+}
+
+// apps/cli/src/web/paint.ts
+var import_pngjs = __toESM(require_png(), 1);
+var ANIMATION_CAP_MS = 5000;
+var PAINT_CAP_MS = 4500;
+var LOOK_GAP_MS = 400;
+var STILL_MS = 1000;
+var STRIDE = 3;
+var PAINTED_SAMPLES = 8;
+var DIFFERENT = 24;
+var SETTLED = `(async () => {
+  await document.fonts.ready
+  return document.getAnimations().every((a) => {
+    if (a.playState !== 'running') return true
+    const timing = a.effect && a.effect.getComputedTiming()
+    if (!timing || timing.iterations === Infinity) return true
+    const target = a.effect.target
+    return !(target && target.getClientRects().length > 0)
+  })
+})()`;
+function hasContent(png) {
+  const { width, height, data } = png;
+  const first = (data[0] ?? 0) + (data[1] ?? 0) + (data[2] ?? 0);
+  let different = 0;
+  for (let y = 0;y < height; y += STRIDE)
+    for (let x = 0;x < width; x += STRIDE) {
+      const i = (y * width + x) * 4;
+      const sum = (data[i] ?? 0) + (data[i + 1] ?? 0) + (data[i + 2] ?? 0);
+      if (Math.abs(sum - first) > DIFFERENT && (different += 1) >= PAINTED_SAMPLES)
+        return true;
+    }
+  return false;
+}
+async function waitPainted(page, minAgeMs, tick) {
+  const start = Date.now();
+  while (Date.now() - start < ANIMATION_CAP_MS) {
+    const done = await page.evaluate(SETTLED).catch(() => true);
+    if (done)
+      break;
+    await sleep(150);
+  }
+  let previous;
+  let content = false;
+  let stillSince = 0;
+  const looking = Date.now();
+  while (Date.now() - looking < PAINT_CAP_MS + minAgeMs) {
+    await tick(Date.now() - start);
+    const frame = await page.screenshot({ type: "png", scale: "css" }).catch(() => {
+      return;
+    });
+    if (frame === undefined)
+      return true;
+    content = hasContent(import_pngjs.PNG.sync.read(frame));
+    if (previous?.equals(frame) !== true)
+      stillSince = Date.now();
+    previous = frame;
+    const age = await page.evaluate("performance.now()").catch(() => minAgeMs);
+    if (content && age >= minAgeMs && Date.now() - stillSince >= STILL_MS)
+      return true;
+    await sleep(LOOK_GAP_MS);
+  }
+  return content;
+}
+
+// apps/cli/src/web/locate.ts
+function toPlaywright(page, locator) {
+  const scope = locator.within ? page.getByRole(locator.within.role, { name: locator.within.name, exact: true }) : page;
+  const own = locator.name === undefined ? scope.getByRole(locator.role) : scope.getByRole(locator.role, { name: locator.name, exact: true });
+  return locator.nth === undefined ? own : own.nth(locator.nth);
+}
+var PROBE = "data-test-anything-probe";
+async function head(page, mark) {
+  const text = await page.locator(`[${PROBE}="${mark}"]`).ariaSnapshot({ timeout: 2000 });
+  return parseLine(text.split(`
+`)[0] ?? "");
+}
+async function markAll(page, refs) {
+  for (const [at, ref] of refs.entries()) {
+    await page.locator(`aria-ref=${ref}`).evaluate((el, [name, value]) => el.setAttribute(name, value), [PROBE, String(at)]);
+  }
+  return async () => {
+    await page.evaluate(`document.querySelectorAll('[${PROBE}]').forEach((el) => el.removeAttribute('${PROBE}'))`);
+  };
+}
+async function locate(page, tree, ref) {
+  const target = page.locator(`aria-ref=${ref}`);
+  if (await target.count() !== 1)
+    throw new StepError(`ref ${ref} is not on the page any more; take a new snapshot`);
+  const found = lineage(tree, ref);
+  if (found === undefined)
+    throw new StepError(`ref ${ref} is not an element you can act on`);
+  const handle = await target.elementHandle();
+  const ancestors = found.ancestors.flatMap((node) => node.ref === undefined ? [] : [node.ref]);
+  const unmark = await markAll(page, [ref, ...ancestors]);
+  const own = await head(page, 0);
+  const containers = [];
+  for (const at of ancestors.keys()) {
+    const named = await head(page, at + 1);
+    if (named?.name !== undefined)
+      containers.push({ role: named.role, name: named.name });
+  }
+  await unmark();
+  if (own === undefined)
+    throw new StepError(`ref ${ref} is not an element you can act on`);
+  const options = candidates({
+    role: own.role,
+    ...own.name === undefined ? {} : { name: own.name },
+    containers
+  });
+  for (const option of options) {
+    const matches = toPlaywright(page, option);
+    if (await matches.count() !== 1)
+      continue;
+    if (await matches.evaluate((el, wanted) => el === wanted, handle))
+      return option;
+  }
+  const first = options[0];
+  if (first === undefined)
+    throw new StepError(`ref ${ref}: no locator`);
+  const index = await toPlaywright(page, first).evaluateAll((els, wanted) => els.indexOf(wanted), handle);
+  if (index < 0)
+    throw new StepError(`ref ${ref}: its role and name do not find it`);
+  return withPosition(first, index);
+}
+
+// apps/cli/src/web/watch.ts
+import { join as join11 } from "node:path";
+
+// apps/cli/src/web/geometry.ts
+var MEASURE = `(() => {
+  const vw = innerWidth, vh = innerHeight
+  const say = (el) => {
+    const id = el.id ? '#' + el.id : ''
+    const text = (el.textContent || el.getAttribute('aria-label') || el.value || '').trim().replace(/\\s+/g, ' ').slice(0, 30)
+    return el.tagName.toLowerCase() + id + (text ? ' "' + text + '"' : '')
+  }
+  const style = (el) => getComputedStyle(el)
+  const shown = (el) => {
+    const r = el.getBoundingClientRect(), s = style(el)
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'
+  }
+  const all = [...document.body.querySelectorAll('*')].filter((el) => !/^(script|style|noscript|svg|path)$/i.test(el.tagName))
+  const fixed = all.filter((el) => style(el).position === 'fixed' && shown(el))
+  const topFixed = fixed.filter((el) => !fixed.some((o) => o !== el && o.contains(el)))
+  const insideFixed = (el) => topFixed.some((f) => f.contains(el))
+  const CONTROL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=menuitem]'
+  const rectOf = (el) => {
+    const labels = el instanceof HTMLInputElement && /^(checkbox|radio)$/.test(el.type) && el.labels ? el.labels : []
+    return (labels[0] || el).getBoundingClientRect()
+  }
+  const hasText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '')
+
+  const bars = []
+  for (const el of topFixed) {
+    const r = el.getBoundingClientRect()
+    const edge = r.top <= 24 && r.bottom <= vh * 0.4 ? 'top' : r.bottom >= vh - 24 && r.top >= vh * 0.6 ? 'bottom' : ''
+    if (edge === '' || r.width < vw * 0.4) continue
+    const controls = [...el.querySelectorAll(CONTROL)].filter(shown).slice(0, 20).map((c) => {
+      const b = c.getBoundingClientRect()
+      return { what: say(c), top: b.top, bottom: b.bottom }
+    })
+    bars.push({ el, what: say(el), edge, controls })
+  }
+
+  const content = all.filter((el) => !insideFixed(el) && !el.matches('html,body') && shown(el) && (hasText(el) || /^(img|video|button|a|input|select|textarea)$/i.test(el.tagName)))
+  const coverAt = (edge) => {
+    const out = new Map()
+    for (const bar of bars.filter((b) => b.edge === edge)) {
+      const b = bar.el.getBoundingClientRect()
+      for (const el of content) {
+        const r = el.getBoundingClientRect()
+        const top = Math.max(r.top, b.top), bottom = Math.min(r.bottom, b.bottom)
+        const left = Math.max(r.left, b.left), right = Math.min(r.right, b.right)
+        if (bottom - top < 6 || right - left < 6) continue
+        const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+        if (!hit || !bar.el.contains(hit)) continue
+        const hidden = edge === 'bottom' ? Math.min(r.bottom, vh) - Math.max(r.top, b.top) : Math.min(r.bottom, b.bottom) - Math.max(r.top, 0)
+        const key = say(el)
+        if (!out.has(key) || out.get(key).hidden < hidden) out.set(key, { what: key, bar: bar.what, edge, hidden })
+      }
+    }
+    return [...out.values()]
+  }
+  const x = scrollX, y = scrollY
+  const scrollTo0 = (top) => window.scrollTo({ left: x, top, behavior: 'instant' })
+  scrollTo0(0)
+  const covered = coverAt('top')
+  scrollTo0(document.documentElement.scrollHeight)
+  covered.push(...coverAt('bottom'))
+  scrollTo0(y)
+
+  // What a finger can hit, not what the box measures. A control is judged only when a finger can
+  // reach it at all: not under another layer (the screen beneath a stacked page, a closed panel),
+  // not invisible or inert, not a word inside running text (WCAG 2.5.8's inline exception). One
+  // whose box is under 44 px is still a fine target when points of a 42x42 square around its centre
+  // (corners and edges) land in it, as they do when an invisible layer (a pseudo-element, padding)
+  // grows the hit area to 44. A full-height strip at a screen edge that takes swipes
+  // (touch-action none, 24 px or narrower) is a gesture zone, not a layer: it is let through.
+  const REACH = 21
+  const coarse = matchMedia('(pointer: coarse)').matches
+  const live = (el) => {
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const s = style(n)
+      if (s.visibility === 'hidden' || +s.opacity === 0 || n.hasAttribute('inert') || n.getAttribute('aria-hidden') === 'true') return false
+    }
+    return true
+  }
+  const inText = (el) => {
+    if (!/^inline/.test(style(el).display) || !el.parentElement) return false
+    return (el.parentElement.textContent || '').trim().length > (el.textContent || '').trim().length + 3
+  }
+  // The strip is found by its computed style, not its class or its paint: it may be transparent
+  // (it still takes hits), carry an inline transform (a draggable), and take a drag only along one
+  // axis (touch-action pan-y).
+  const strips = !coarse ? [] : all.filter((el) => {
+    const s = style(el)
+    if (s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden' || s.pointerEvents === 'none') return false
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.width <= 24 && r.height >= vh * 0.9 && (r.left <= 4 || r.right >= vw - 4) && /^(none|pan-y|pan-x)$/.test(s.touchAction)
+  })
+  const stripWas = strips.map((el) => el.style.pointerEvents)
+  for (const el of strips) el.style.setProperty('pointer-events', 'none')
+  let hidden = 0
+  /** 'big', 'small' or 'hidden' for a control whose box is small; hit-tested where it stands. */
+  const verdict = (el, box) => {
+    if (box.width >= 44 && box.height >= 44) return 'big'
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+    const at = rectOf(el)
+    const owner = el instanceof HTMLInputElement && el.labels && el.labels[0] ? el.labels[0] : el
+    const cx = at.left + at.width / 2, cy = at.top + at.height / 2
+    // A point off the screen cannot be hit-tested and is no miss: it counts as landing.
+    const lands = (x, y) => {
+      if (x < 0 || y < 0 || x >= vw || y >= vh) return true
+      const hit = document.elementFromPoint(x, y)
+      return !!hit && (owner.contains(hit) || el.contains(hit))
+    }
+    const inside = [[-1, -1], [1, -1], [-1, 1], [1, 1]].filter(([dx, dy]) => lands(cx + dx * at.width / 4, cy + dy * at.height / 4)).length
+    if (!lands(cx, cy) && inside < 2) return 'hidden'
+    const reach = [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dy]) => lands(cx + dx * REACH, cy + dy * REACH))
+    return reach ? 'big' : 'small'
+  }
+  // Hit-testing scrolls controls into view; every scroller is put back as it was found.
+  const scrollers = coarse ? all.filter((el) => /auto|scroll/.test(style(el).overflowY + style(el).overflowX)).map((el) => [el, el.scrollTop, el.scrollLeft]) : []
+  const targets = !coarse ? [] : all.filter((el) => el.matches(CONTROL) && !el.disabled && shown(el)).flatMap((el) => {
+    if (!live(el)) { hidden += 1; return [] }
+    if (inText(el)) return []
+    const r = rectOf(el)
+    const said = verdict(el, r)
+    if (said === 'hidden') hidden += 1
+    return said === 'small' ? [{ what: say(el), width: r.width, height: r.height }] : []
+  })
+  scrollTo0(y)
+  for (const [el, top, left] of scrollers) { el.scrollTop = top; el.scrollLeft = left }
+  strips.forEach((el, i) => { if (stripWas[i]) el.style.pointerEvents = stripWas[i]; else el.style.removeProperty('pointer-events') })
+
+  const scrolls = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (style(p).overflowX !== 'visible') return true; return false }
+  const clipped = []
+  for (const el of all) {
+    if (!shown(el) || !(hasText(el) || el.children.length <= 3)) continue
+    const s = style(el)
+    if (!(el.textContent || '').trim()) continue
+    const clamp = s.webkitLineClamp && s.webkitLineClamp !== 'none'
+    const hides = (v) => v === 'hidden' || v === 'clip'
+    if (hides(s.overflowX) && s.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0)
+      clipped.push({ what: say(el), axis: 'x', shown: el.clientWidth, needed: el.scrollWidth })
+    else if (hides(s.overflowY) && !clamp && el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0)
+      clipped.push({ what: say(el), axis: 'y', shown: el.clientHeight, needed: el.scrollHeight })
+    else if (hasText(el) && !scrolls(el) && document.documentElement.scrollWidth <= vw + 1) {
+      const r = el.getBoundingClientRect()
+      if (r.right > vw + 2 && r.left < vw) clipped.push({ what: say(el), axis: 'x', shown: vw - r.left, needed: r.width })
+    }
+  }
+
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0'
+  document.body.appendChild(probe)
+  const ps = style(probe)
+  const insets = { top: parseFloat(ps.paddingTop) || 0, bottom: parseFloat(ps.paddingBottom) || 0 }
+  probe.remove()
+  const meta = document.querySelector('meta[name=viewport]')
+  return {
+    touch: matchMedia('(pointer: coarse)').matches,
+    height: vh,
+    insets,
+    cover: !!meta && /viewport-fit\\s*=\\s*cover/.test(meta.content),
+    targets, hidden, clipped, covered,
+    bars: bars.map(({ what, edge, controls }) => ({ what, edge, controls })),
+  }
+})()`;
+function readGeometry(page) {
+  return page.evaluate(MEASURE).catch(() => {
+    return;
+  });
+}
+
+// apps/cli/src/web/watch.ts
+var STUCK_MS = 1e4;
+var LINK_MS = 5000;
+var MAX_LINKS = 40;
+var SUBJECT_CHARS = 200;
+var PROBE2 = `(() => {
+  const say = (el) => {
+    const id = el.id ? '#' + el.id : ''
+    const text = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)
+    return el.tagName.toLowerCase() + id + (text ? ' "' + text + '"' : '')
+  }
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+  const root = document.documentElement
+  const client = root.clientWidth
+  const over = (el) => el && el !== document.body && el.getBoundingClientRect().right > client + 1
+  let wide = ''
+  if (root.scrollWidth > client + 1)
+    for (const el of document.body.querySelectorAll('*'))
+      if (over(el) && !over(el.parentElement)) { wide = say(el); break }
+  const images = [...document.images].filter((i) => !i.hasAttribute('alt') && shown(i))
+    .map((i) => i.currentSrc || i.src)
+  const busy = [...document.querySelectorAll(
+    '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), [class*="spinner" i]')]
+    .concat([...document.body.querySelectorAll('*')].filter((el) =>
+      el.children.length === 0 && /^\\s*loading\\b/i.test(el.textContent || '')))
+    .filter(shown).map(say)
+  const links = [...document.querySelectorAll('a[href]')]
+    .filter((a) => a.href.startsWith(location.origin + '/'))
+    .map((a) => ({ href: a.href.split('#')[0], name: (a.textContent || '').trim().replace(/\\s+/g, ' ') }))
+  return { scroll: root.scrollWidth, client, wide, images, busy: [...new Set(busy)], links }
+})()`;
+var cut = (text) => text.length > SUBJECT_CHARS ? `${text.slice(0, SUBJECT_CHARS)}…` : text;
+var RESOURCE_LINE = /^Failed to load resource/;
+
+class Watch {
+  page;
+  where;
+  dir;
+  found = new Map;
+  queued = [];
+  checked = new Set;
+  loading = new Map;
+  enabled;
+  stuckMs;
+  minTarget;
+  constructor(page, where, dir, options = {}) {
+    this.page = page;
+    this.where = where;
+    this.dir = dir;
+    this.enabled = new Set(options.only ?? DETECTORS);
+    this.stuckMs = options.stuckMs ?? STUCK_MS;
+    this.minTarget = options.minTarget ?? MIN_TARGET;
+    page.on("console", (message) => {
+      if (message.type() === "error" && !RESOURCE_LINE.test(message.text()))
+        this.queue("console-error", cut(message.text()));
+    });
+    page.on("pageerror", (error) => this.queue("console-error", cut(`uncaught ${error.name}: ${error.message}`)));
+    page.on("response", (response) => {
+      if (response.status() < 400)
+        return;
+      const request = response.request();
+      const kind = request.resourceType() === "document" ? "broken-link" : "failed-request";
+      const subject = `${response.status()} ${request.method()} ${this.where(response.url())}`;
+      this.queue(kind, subject);
+    });
+    page.on("requestfailed", (request) => {
+      const reason = request.failure()?.errorText ?? "";
+      if (reason !== "net::ERR_ABORTED")
+        this.queue("failed-request", `${request.method()} ${this.where(request.url())}: ${reason}`);
+    });
+  }
+  queue(kind, subject, locator) {
+    if (!this.enabled.has(kind))
+      return;
+    this.queued.push({
+      kind,
+      subject,
+      page: this.where(this.page.url()),
+      ...locator === undefined ? {} : { locator }
+    });
+  }
+  async scan(atStep, atMs) {
+    const tree = await this.page.ariaSnapshot().catch(() => "");
+    const probe = await this.page.evaluate(PROBE2).catch(() => {
+      return;
+    });
+    for (const locator of unnamedControls(tree))
+      this.queue("unnamed-control", describeControl(locator), locator);
+    if (probe !== undefined) {
+      this.fromProbe(probe, atMs);
+      if (this.enabled.has("broken-link"))
+        await this.links(probe.links);
+    }
+    await this.geometry();
+    await this.stamp(atStep, atMs);
+  }
+  async flag(kind, subject, atStep, atMs) {
+    this.queue(kind, subject);
+    await this.stamp(atStep, atMs);
+  }
+  async geometry() {
+    if (!GEOMETRY_DETECTORS.some((kind) => this.enabled.has(kind)))
+      return;
+    const facts = await readGeometry(this.page);
+    if (facts === undefined)
+      return;
+    this.queued.push(...geometryDetections(facts, {
+      page: this.where(this.page.url()),
+      kinds: this.enabled,
+      minTarget: this.minTarget
+    }));
+  }
+  fromProbe(probe, atMs) {
+    if (probe.wide !== "")
+      this.queue("overflow", `${probe.wide} (${probe.scroll} px wide on a ${probe.client} px screen)`);
+    for (const image of probe.images)
+      this.queue("missing-alt", this.where(image));
+    const present = new Set(probe.busy);
+    for (const seen of this.loading.keys())
+      if (!present.has(seen))
+        this.loading.delete(seen);
+    for (const busy of probe.busy) {
+      const since = this.loading.get(busy) ?? atMs;
+      this.loading.set(busy, since);
+      if (atMs - since >= this.stuckMs)
+        this.queue("stuck-loading", `${busy} (still shown after ${this.stuckMs / 1000} s)`);
+    }
+  }
+  async links(links) {
+    const fresh = links.filter((link) => !this.checked.has(link.href)).slice(0, MAX_LINKS);
+    for (const link of fresh) {
+      this.checked.add(link.href);
+      const status = await this.page.context().request.get(link.href, { failOnStatusCode: false, timeout: LINK_MS }).then((response) => response.status()).catch(() => 0);
+      if (status >= 400 || status === 0)
+        this.queue("broken-link", `${status === 0 ? "no answer" : status} GET ${this.where(link.href)}`, link.name === "" ? undefined : { role: "link", name: link.name });
+    }
+  }
+  async stamp(atStep, atMs) {
+    for (const detection of this.queued.splice(0)) {
+      const key = detectionKey(detection);
+      if (this.found.has(key))
+        continue;
+      const screenshot = this.dir === undefined ? undefined : `detected-${this.found.size + 1}.png`;
+      if (screenshot !== undefined && this.dir !== undefined)
+        await this.page.screenshot({ path: join11(this.dir, screenshot) }).catch(() => {
+          return;
+        });
+      this.found.set(key, {
+        detection,
+        atStep,
+        atMs,
+        ...screenshot === undefined ? {} : { screenshot }
+      });
+    }
+  }
+  async finish(atStep, atMs) {
+    if (this.loading.size === 0)
+      return;
+    const first = Math.min(...this.loading.values());
+    const wait = first + this.stuckMs - atMs();
+    if (wait > 0)
+      await sleep(wait);
+    await this.scan(atStep, atMs());
+  }
+  all() {
+    return [...this.found.values()];
+  }
+}
+function describeControl(locator) {
+  return locator.within === undefined ? `${locator.role} with no name` : `${locator.role} with no name in ${locator.within.role} "${locator.within.name}"`;
+}
+
+// apps/cli/src/web/session.ts
+var ACTION_MS = 5000;
+var PAGE_AGE_MS = 3000;
+var TREE_LIMIT = 16000;
+var OVERFLOW = "({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })";
+function need2(step) {
+  if (step.locator === undefined)
+    throw new StepError(`${step.action} needs an element`);
+  return step.locator;
+}
+function pointOf(step, count) {
+  const parsed = pointsOf(step.value, count);
+  if (!parsed.ok)
+    throw new StepError(`${step.action}: ${parsed.error}`);
+  return parsed.value;
+}
+async function swipe2(page, step) {
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = pointOf(step, 4);
+  await page.mouse.move(x1, y1);
+  await page.mouse.down();
+  await page.mouse.move(x2, y2, { steps: 12 });
+  await page.mouse.up();
+}
+var PERFORM3 = {
+  open: ({ page, base, step }) => page.goto(new URL(step.value ?? "/", base).href),
+  back: ({ page }) => page.goBack(),
+  click: ({ page, step }) => toPlaywright(page, need2(step)).click({ timeout: ACTION_MS }),
+  fill: ({ page, step }) => toPlaywright(page, need2(step)).fill(step.value ?? "", { timeout: ACTION_MS }),
+  select: ({ page, step }) => toPlaywright(page, need2(step)).selectOption(step.value ?? "", { timeout: ACTION_MS }),
+  check: ({ page, step }) => toPlaywright(page, need2(step)).setChecked(step.value !== "false", { timeout: ACTION_MS }),
+  press: ({ page, step }) => step.locator === undefined ? page.keyboard.press(step.value ?? "Enter") : toPlaywright(page, step.locator).press(step.value ?? "Enter", { timeout: ACTION_MS }),
+  expect: ({ page, step }) => toPlaywright(page, need2(step)).waitFor({ state: "visible", timeout: ACTION_MS }),
+  tap: ({ page, step }) => {
+    const [x = 0, y = 0] = pointOf(step, 2);
+    return page.mouse.click(x, y);
+  },
+  swipe: ({ page, step }) => swipe2(page, step),
+  type: ({ page, step }) => page.keyboard.type(step.value ?? ""),
+  run: () => Promise.reject(new StepError("run: a web app has no machine of its own here; run commands in your shell"))
+};
+function relative2(base, url) {
+  const at = new URL(url);
+  return at.origin === new URL(base).origin ? `${at.pathname}${at.search}${at.hash}` : url;
+}
+
+class WebSession {
+  context;
+  page;
+  target;
+  started = Date.now();
+  console = [];
+  network = [];
+  seen = { console: 0, network: 0 };
+  checkpointed = 0;
+  lastTree = "";
+  done = 0;
+  watch;
+  deterministic;
+  shared;
+  constructor(context, page, target, options) {
+    this.context = context;
+    this.page = page;
+    this.target = target;
+    const where = (url) => relative2(target.address, url);
+    this.deterministic = options.deterministic !== false;
+    this.shared = options.browser?.shared === true;
+    this.watch = new Watch(page, where, options.evidenceDir, options.detectors);
+    page.on("console", (message) => {
+      if (message.type() === "error")
+        this.console.push(message.text());
+    });
+    page.on("pageerror", (error) => this.console.push(`uncaught ${error.name}: ${error.message}`));
+    page.on("response", (response) => {
+      if (response.status() >= 400)
+        this.network.push(`${response.status()} ${response.request().method()} ${relative2(target.address, response.url())}`);
+    });
+    page.on("requestfailed", (request) => this.network.push(`failed ${request.method()} ${request.url()}: ${request.failure()?.errorText ?? ""}`));
+  }
+  async observe() {
+    await settle(() => this.page.ariaSnapshot({ mode: "ai" }), 500, 3000);
+    await this.watch.scan(this.done, this.elapsedMs());
+    const tree = await this.page.ariaSnapshot({ mode: "ai" });
+    this.lastTree = tree;
+    const facts = [
+      ...this.console.slice(this.seen.console).map((line) => `console error: ${line}`),
+      ...this.network.slice(this.seen.network).map((line) => `request failed: ${line}`),
+      ...await this.overflow()
+    ];
+    this.seen = { console: this.console.length, network: this.network.length };
+    const shown = tree.length > TREE_LIMIT ? `${tree.slice(0, TREE_LIMIT)}
+… (tree cut)` : tree;
+    return { tree: shown, url: this.page.url(), facts };
+  }
+  async overflow() {
+    const { scroll, client } = await this.page.evaluate(OVERFLOW);
+    return scroll > client + 1 ? [`the page is ${scroll} px wide on a ${client} px wide screen (sideways scrolling)`] : [];
+  }
+  async act(request) {
+    const locator = request.ref === undefined ? undefined : await locate(this.page, this.lastTree, request.ref);
+    const value = request.action === "open" && request.value !== undefined ? relative2(this.target.address, new URL(request.value, this.target.address).href) : request.value;
+    const draft = {
+      action: request.action,
+      ...locator === undefined ? {} : { locator },
+      ...value === undefined ? {} : { value }
+    };
+    await this.perform({ ...draft, checkpoint: { url: "", aria: "", console: [] } });
+    return { ...draft, checkpoint: await this.checkpoint() };
+  }
+  async perform(step) {
+    try {
+      if (this.deterministic)
+        await clockAt(this.context, this.done);
+      await PERFORM3[step.action]({ page: this.page, base: this.target.address, step });
+      this.done += 1;
+    } catch (error) {
+      if (error instanceof StepError)
+        throw error;
+      const text = error instanceof Error ? error.message.split(`
+`)[0] : String(error);
+      throw new StepError(`${step.action} failed: ${text}`);
+    }
+  }
+  async read() {
+    const aria = await this.page.ariaSnapshot();
+    return {
+      url: relative2(this.target.address, this.page.url()),
+      aria,
+      console: this.console.slice(this.checkpointed)
+    };
+  }
+  async waitFor(text, timeoutMs) {
+    const seen = await this.page.getByText(text).first().waitFor({ state: "visible", timeout: timeoutMs }).then(() => true, () => false);
+    await this.watch.scan(this.done, this.elapsedMs());
+    return seen;
+  }
+  async checkpoint() {
+    await settle(async () => (await this.read()).aria);
+    const now = await this.read();
+    this.checkpointed = this.console.length;
+    await this.watch.scan(this.done, this.elapsedMs());
+    return now;
+  }
+  async matches(expected, timeoutMs) {
+    const result = await retry(async () => {
+      const difference = compareCheckpoint(expected, await this.read());
+      return { ok: difference.ok, message: difference.ok ? "" : difference.message };
+    }, timeoutMs);
+    this.checkpointed = this.console.length;
+    await this.watch.scan(this.done, this.elapsedMs());
+    return result;
+  }
+  async painted(minAgeMs = PAGE_AGE_MS) {
+    if (await waitPainted(this.page, minAgeMs, (since) => this.deterministic ? clockAt(this.context, this.done, since) : Promise.resolve()))
+      return;
+    await this.watch.flag("blank-screen", `${relative2(this.target.address, this.page.url())} paints nothing: the screen is one flat colour`, this.done, this.elapsedMs());
+  }
+  async screenshot(file, full) {
+    await this.page.screenshot({ path: file, fullPage: full });
+  }
+  async place(ref) {
+    const locator = ref === undefined ? undefined : await locate(this.page, this.lastTree, ref);
+    return {
+      page: relative2(this.target.address, this.page.url()),
+      ...locator === undefined ? {} : { locator }
+    };
+  }
+  detected() {
+    return this.watch.all();
+  }
+  evidence() {
+    return { console: [...this.console], network: [...this.network] };
+  }
+  elapsedMs() {
+    return Date.now() - this.started;
+  }
+  async close() {
+    const video = this.page.video();
+    await this.watch.finish(this.done, () => this.elapsedMs()).catch(() => {
+      return;
+    });
+    if (this.shared)
+      await this.page.close().catch(() => {
+        return;
+      });
+    else
+      await this.context.close();
+    await this.context.browser()?.close();
+    return video === null ? undefined : await video.path();
+  }
+}
+async function openShared(browser, target, options) {
+  const context = browser.contexts()[0];
+  if (context === undefined)
+    throw new Error("the browser has no window to open a tab in");
+  const page = await context.newPage();
+  if (target.colorScheme !== undefined)
+    await page.emulateMedia({ colorScheme: target.colorScheme });
+  if (options.deterministic !== false)
+    await makeDeterministic(context);
+  return { context, page };
+}
+async function openWeb(target, options) {
+  const browser = await launchChromium(options.browser);
+  if (options.browser?.shared === true) {
+    const { context, page } = await openShared(browser, target, options);
+    return new WebSession(context, page, target, options);
+  }
+  const context = await browser.newContext({
+    ...contextOptions(target),
+    ...options.videoDir === undefined ? {} : { recordVideo: { dir: options.videoDir, size: target.viewport } }
+  });
+  if (options.deterministic !== false)
+    await makeDeterministic(context);
+  const page = await context.newPage();
+  await applyInsets(context, page, target.device);
+  return new WebSession(context, page, target, options);
+}
+
+// apps/cli/src/windows/desk.ts
+function words3(command) {
+  return [...command.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3] ?? "");
+}
+var quoted = (text) => `'${text.replaceAll("'", "''")}'`;
+function startOnDesktop(app) {
+  return [
+    `$a = New-ScheduledTaskAction -Execute ${quoted(app)}`,
+    "$p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited",
+    "Register-ScheduledTask -TaskName test-anything-open -Action $a -Principal $p -Force | Out-Null",
+    "Start-ScheduledTask -TaskName test-anything-open",
+    "Start-Sleep -Milliseconds 800",
+    "Unregister-ScheduledTask -TaskName test-anything-open -Confirm:$false"
+  ].join("; ");
+}
+function windowsDesk(where) {
+  const shell = where.target.shell;
+  if (shell === undefined)
+    return Promise.reject(new StepError("a Windows app needs shell: how to reach PowerShell there"));
+  const powershell = async (script, timeoutMs = 120000) => {
+    const ran = await run([...words3(shell), script], { timeoutMs });
+    if (ran.code !== 0)
+      throw new StepError(ran.stderr.trim() || ran.stdout.trim() || "failed");
+    return ran.stdout;
+  };
+  return Promise.resolve({
+    async launch(app, prepare) {
+      await powershell(startOnDesktop(app), 30000);
+      if (prepare !== undefined)
+        await powershell(prepare);
+    },
+    run: (command) => powershell(command)
+  });
+}
+
+// apps/cli/src/session.ts
+var onTwin = (make) => ({
+  open: (target, options) => openOnTwin(target, options, make),
+  prepare: () => Promise.resolve(),
+  resizable: false
+});
+var DRIVERS2 = {
+  web: { open: openWeb, prepare: (options) => ensureChromium(options.browser), resizable: true },
+  macos: onTwin(macosDesk),
+  linux: onTwin(linuxDesk),
+  android: onTwin(androidDesk),
+  ios: onTwin(iosDesk),
+  windows: onTwin(windowsDesk)
+};
+async function openSession(target, options) {
+  const driver = DRIVERS2[target.driver];
+  await driver.prepare(options);
+  return driver.open(target, options);
+}
+function resizable(target) {
+  return DRIVERS2[target.driver].resizable;
+}
+
+// apps/cli/src/matrix/lane.ts
+var MATRIX_DETECTORS = [
+  "overflow",
+  "console-error",
+  "failed-request",
+  ...GEOMETRY_DETECTORS,
+  ...SCREEN_DETECTORS
+];
+
+// apps/cli/src/matrix/browser.ts
+var slug = (text) => text.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "");
+var SETTLE_TEXT_MS = 8000;
+function targetFor(job, preset, scheme) {
+  return {
+    driver: "web",
+    address: job.base,
+    viewport: { width: preset.width, height: preset.height },
+    device: preset.device,
+    colorScheme: scheme
+  };
+}
+async function shoot(session, recorder, screen, job) {
+  const before = session.detected().length;
+  recorder.steps.push(await session.act({ action: "open", value: screen.url }));
+  if (screen.waitFor !== undefined)
+    await session.waitFor(screen.waitFor, SETTLE_TEXT_MS);
+  for (const control of screen.click ?? []) {
+    const draft = {
+      action: "click",
+      locator: { role: control.role ?? "button", name: control.name }
+    };
+    await session.perform({ ...draft, checkpoint: { url: "", aria: "", console: [] } });
+    recorder.steps.push({ ...draft, checkpoint: await session.checkpoint() });
+  }
+  await session.painted(job.settleMs);
+  const file = `${slug(screen.name) || "screen"}.png`;
+  await session.screenshot(join12(recorder.out, file), job.full);
+  return { screen: screen.name, file, findings: session.detected().length - before };
+}
+async function walkFlow(session, recorder, flowFile, job) {
+  const parsed = parseFlow(await readJson(flowFile));
+  if (!parsed.ok)
+    return [];
+  const taken = [];
+  for (const [at, step] of parsed.value.steps.entries()) {
+    const before = session.detected().length;
+    try {
+      await session.perform(step);
+      await session.checkpoint();
+    } catch (error) {
+      if (error instanceof StepError)
+        break;
+      throw error;
+    }
+    if (step.action === "fill" || step.action === "expect" || step.action === "press")
+      continue;
+    const screen = `${parsed.value.name} #${at + 1} ${step.action}`;
+    const file = `${slug(screen)}.png`;
+    await session.painted(job.settleMs);
+    await session.screenshot(join12(recorder.out, file), job.full);
+    taken.push({ screen, file, findings: session.detected().length - before });
+  }
+  return taken;
+}
+async function oneDevice(job, via, preset, scheme) {
+  const target = targetFor(job, preset, scheme);
+  const name = job.run.label(scheme === "no-preference" ? `matrix-${preset.device.name}` : `matrix-${preset.device.name}-${scheme}`);
+  const recorder = new Recorder(join12(job.run.dir, name), name, target);
+  const session = await openSession(target, {
+    evidenceDir: recorder.out,
+    detectors: { ...job.detectors, only: job.detectors.only ?? MATRIX_DETECTORS },
+    browser: via.choice,
+    deterministic: job.deterministic
+  });
+  const taken = [];
+  try {
+    for (const screen of job.screens)
+      taken.push(await shoot(session, recorder, screen, job));
+    for (const flow of job.flows)
+      taken.push(...await walkFlow(session, recorder, flow, job));
+  } finally {
+    const durationMs = session.elapsedMs();
+    await session.close();
+    recorder.detected = asBugs(name, session.detected());
+    recorder.finished = true;
+    recorder.summary = `${preset.device.name} ${preset.width}×${preset.height}, ${scheme}: ${taken.length} screens, ${recorder.detected.length} findings`;
+    await recorder.save();
+    const file = {
+      persona: name,
+      target,
+      steps: recorder.steps,
+      bugs: [],
+      detected: recorder.detected,
+      finished: true,
+      summary: recorder.summary
+    };
+    await job.run.addSession(file, recorder.out, durationMs);
+  }
+  const size = `${preset.width}×${preset.height}`;
+  return taken.map((item) => ({
+    ...item,
+    file: join12(name, item.file),
+    device: preset.device.name,
+    scheme: scheme === "no-preference" ? "default" : scheme,
+    size,
+    lane: via.lane
+  }));
+}
+function browserLane(lane, choice) {
+  return {
+    unavailable: () => Promise.resolve(undefined),
+    async run(job) {
+      const shots = [];
+      for (const preset of job.devices)
+        for (const scheme of job.schemes)
+          shots.push(...await oneDevice(job, { lane, choice: choice(job) }, preset, scheme));
+      return shots;
+    }
+  };
+}
+
+// apps/cli/src/matrix/android.ts
+function localPorts(job) {
+  const urls = [job.base, ...job.screens.map((screen) => screen.url)];
+  const ports = new Set;
+  for (const raw of urls) {
+    const url = new URL(raw);
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+      ports.add(url.port === "" ? url.protocol === "https:" ? "443" : "80" : url.port);
+  }
+  return [...ports];
+}
+var androidLane = {
+  async unavailable(job) {
+    const tools = findTools();
+    if (tools.twin === undefined)
+      return "twin is not installed (localix-twin): the Android lane starts a device through it";
+    if (tools.adb === undefined)
+      return "no Android SDK: adb was not found on the PATH, in $ANDROID_HOME or in ~/Library/Android/sdk";
+    const twins = await androidTwins(tools.twin);
+    const wanted = job.twin === undefined ? twins[0] : twins.find((item) => item.name === job.twin);
+    if (wanted === undefined)
+      return job.twin === undefined ? "no Android twin: make one with `twin create phone --os android`" : `no Android twin named ${job.twin} (${twins.map((item) => item.name).join(", ") || "none"})`;
+    if (job.devices.every((preset) => !preset.device.mobile))
+      return "a phone has no desktop screen: add a phone, a foldable or a tablet";
+    return;
+  },
+  async run(job) {
+    const tools = findTools();
+    if (tools.twin === undefined || tools.adb === undefined)
+      return [];
+    const twins = await androidTwins(tools.twin);
+    const twin = job.twin === undefined ? twins[0] : twins.find((item) => item.name === job.twin);
+    if (twin === undefined)
+      return [];
+    const host = await AndroidHost.open({ twin: tools.twin, adb: tools.adb }, twin);
+    const shots = [];
+    try {
+      const endpoint = await host.chrome();
+      for (const port of localPorts(job))
+        await host.reach(port);
+      const lane = browserLane("android", () => ({ endpoint, shared: true }));
+      for (const preset of job.devices.filter((item) => item.device.mobile)) {
+        await host.screen(screenOf(preset));
+        shots.push(...await lane.run({ ...job, devices: [preset] }));
+      }
+    } finally {
+      await host.release();
+    }
+    return shots;
+  }
+};
+
+// apps/cli/src/matrix/simulator.ts
+import { mkdirSync as mkdirSync4, readFileSync } from "node:fs";
+import { join as join13 } from "node:path";
+var CAP_MS = 20000;
+var FIRST_MS = 2500;
+var AGAIN_MS = 1200;
+async function simctl(args) {
+  const ran = await run(["xcrun", "simctl", ...args], { timeoutMs: 30000 }).catch(() => {
+    return;
+  });
+  return { code: ran?.code ?? 127, stdout: ran?.stdout ?? "" };
+}
+async function booted() {
+  const listed = await simctl(["list", "devices", "booted", "--json"]);
+  if (listed.code !== 0)
+    return [];
+  const parsed = JSON.parse(listed.stdout);
+  return Object.values(parsed.devices).flat();
+}
+function pixels(file) {
+  const head = readFileSync(file);
+  return `${head.readUInt32BE(16)}×${head.readUInt32BE(20)} px`;
+}
+async function settled(udid, file, before) {
+  const grab = async () => {
+    await simctl(["io", udid, "screenshot", "--type=png", file]);
+    return readFileSync(file);
+  };
+  const start = Date.now();
+  await sleep(FIRST_MS);
+  let last = await grab();
+  while (Date.now() - start < CAP_MS) {
+    await sleep(AGAIN_MS);
+    const now = await grab();
+    if (now.equals(last) && (before === undefined || !now.equals(before)))
+      return;
+    last = now;
+  }
+}
+async function appearance(udid) {
+  const said = (await simctl(["ui", udid, "appearance"])).stdout.trim();
+  return said === "dark" || said === "light" ? said : "unknown";
+}
+var simulatorLane = {
+  async unavailable() {
+    const ran = await simctl(["help"]);
+    if (ran.code !== 0)
+      return "xcrun simctl is not available: install Xcode and run `xcode-select -s <Xcode>/Contents/Developer` (or set DEVELOPER_DIR)";
+    if ((await booted()).length === 0)
+      return "no iOS Simulator is booted: boot one with `xcrun simctl boot <name>`";
+    return;
+  },
+  async run(job) {
+    const shots = [];
+    const dir = join13(job.run.dir, "safari-ios");
+    mkdirSync4(dir, { recursive: true });
+    for (const sim of await booted()) {
+      const scheme = await appearance(sim.udid);
+      const label = sim.name.replace(/[^\w]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+      for (const screen of job.screens) {
+        const file = join13(dir, `${label}-${screen.name.replace(/[^\w-]+/g, "-")}.png`);
+        await simctl(["io", sim.udid, "screenshot", "--type=png", file]);
+        const before = readFileSync(file);
+        await simctl(["openurl", sim.udid, screen.url]);
+        await settled(sim.udid, file, before);
+        shots.push({
+          screen: screen.name,
+          device: sim.name,
+          scheme,
+          size: pixels(file),
+          lane: "safari-ios",
+          file: join13("safari-ios", file.slice(dir.length + 1)),
+          findings: 0
+        });
+      }
+    }
+    return shots;
+  }
+};
+
+// apps/cli/src/matrix/windows.ts
+async function answers(endpoint) {
+  try {
+    const response = await fetch(new URL("/json/version", endpoint), {
+      signal: AbortSignal.timeout(4000)
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+var lane = browserLane("edge-windows", (job) => ({ endpoint: job.endpoint ?? "" }));
+var windowsLane = {
+  async unavailable(job) {
+    if (job.endpoint === undefined)
+      return "no endpoint given: start Edge on the Windows machine with --remote-debugging-port, tunnel the port here and pass endpoint (http://127.0.0.1:PORT)";
+    if (!await answers(job.endpoint))
+      return `nothing answers the DevTools protocol at ${job.endpoint}: is Edge running with --remote-debugging-port and the port tunnelled?`;
+    if (job.devices.every((preset) => preset.device.mobile))
+      return "a desktop browser has no phone screen: add a laptop or tablet device";
+    return;
+  },
+  run: (job) => lane.run({ ...job, devices: job.devices.filter((p) => !p.device.mobile) })
+};
+
+// apps/cli/src/matrix/lanes.ts
+var LANE_TABLE = {
+  chrome: browserLane("chrome", () => ({})),
+  "safari-ios": simulatorLane,
+  "edge-windows": windowsLane,
+  android: androidLane
+};
+
+// apps/cli/src/matrix/sheet-file.ts
+import { join as join14 } from "node:path";
+import { pathToFileURL } from "node:url";
+var WIDTH = 2400;
+var MAX_HEIGHT = 16000;
+async function writeSheet(dir, sheet) {
+  const html = join14(dir, "contact-sheet.html");
+  const png = join14(dir, "contact-sheet.png");
+  await writeText(html, renderSheet(sheet));
+  const browser = await launchChromium();
+  try {
+    const page = await browser.newPage({ viewport: { width: WIDTH, height: 200 } });
+    await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
+    const height = await page.evaluate("document.documentElement.scrollHeight");
+    const cut = height > MAX_HEIGHT;
+    await page.screenshot({
+      path: png,
+      ...cut ? { clip: { x: 0, y: 0, width: WIDTH, height: MAX_HEIGHT } } : { fullPage: true }
+    });
+    return { html, png, cut };
+  } finally {
+    await browser.close();
+  }
+}
+
+// apps/cli/src/matrix/run.ts
+function screensOf(spec) {
+  const given = spec.screens ?? [{ path: "/" }];
+  return given.map((item) => {
+    const url = new URL(item.path, spec.address).href;
+    const name = item.name ?? (new URL(url).pathname.replace(/^\/|\/$/g, "") || "home");
+    return {
+      name,
+      url,
+      ...item.wait_for === undefined ? {} : { waitFor: item.wait_for },
+      ...item.click === undefined ? {} : { click: item.click }
+    };
+  });
+}
+var DEFAULT_SCHEME = "no-preference";
+async function runMatrix(spec, run) {
+  const devices = resolveDevices(spec.devices ?? CORE_DEVICES);
+  if (!devices.ok)
+    throw new Error(devices.error);
+  const job = {
+    base: spec.address,
+    screens: screensOf(spec),
+    flows: spec.flows ?? [],
+    devices: devices.value,
+    schemes: spec.schemes ?? [DEFAULT_SCHEME],
+    full: spec.full ?? false,
+    settleMs: spec.settle ?? 3000,
+    deterministic: spec.deterministic ?? false,
+    detectors: spec.detectors ?? {},
+    run,
+    ...spec.endpoint === undefined ? {} : { endpoint: spec.endpoint },
+    ...spec.twin === undefined ? {} : { twin: spec.twin }
+  };
+  const shots = [];
+  const skipped = [];
+  for (const name of spec.lanes ?? ["chrome"]) {
+    const lane = LANE_TABLE[name];
+    const reason = await lane.unavailable(job);
+    if (reason !== undefined)
+      skipped.push({ lane: name, reason });
+    else
+      shots.push(...await lane.run(job));
+  }
+  const sheet = {
+    title: `${spec.address}: ${shots.length} screens on ${new Set(shots.map((s) => s.device)).size} devices`,
+    cells: shots,
+    skipped,
+    thumbHeight: spec.thumb ?? 520
+  };
+  const files = await writeSheet(run.dir, sheet);
+  run.sheets.push("contact-sheet.png");
+  const kept = join15(run.tests, `matrix-${Date.now()}.matrix.json`);
+  await writeText(kept, `${JSON.stringify(spec, null, 2)}
+`);
+  await run.report();
+  return { sheet: files, shots, skipped, spec: kept };
+}
+function devicesOf(names) {
+  const devices = names.map((name) => name.replace(/^matrix-/, ""));
+  const more = devices.length - 3;
+  return more > 0 ? `${devices.slice(0, 3).join(", ")} +${more} more` : devices.join(", ");
+}
+function describeResult(result, run) {
+  const found = mergeBugs(run.sessions);
+  const flagged = result.shots.filter((shot) => shot.findings > 0).length;
+  return [
+    `contact sheet: ${run.dir}/contact-sheet.png (page: contact-sheet.html), ${result.shots.length} screens, ${flagged} outlined`,
+    `report: ${run.dir}/report.html; the same matrix again: ${basename(result.spec)} in tests/`,
+    ...result.sheet.cut ? ["the picture was cut at 16000 px; the html page holds it all"] : [],
+    ...result.skipped.map((item) => `skipped ${item.lane}: ${item.reason}`),
+    found.length === 0 ? "no geometry findings" : `${found.length} findings across devices:`,
+    ...found.slice(0, 20).map(({ bug, foundBy }) => `- [${bug.kind}] ${bug.title} (${devicesOf(foundBy)})`)
+  ].join(`
+`);
+}
+
+// apps/cli/src/matrix/cli.ts
+var USAGE = `usage: test-anything matrix <url> [--screens /,/pricing] [--devices core|phones|iphone-17,390x844]
+       [--schemes dark,light] [--lanes chrome,safari-ios,edge-windows,android] [--twin droid] [--full] [--endpoint http://127.0.0.1:9333]
+       [--out <folder>] [--spec saved.matrix.json]`;
+var list = (value) => value === undefined ? undefined : value.split(",").map((item) => item.trim()).filter(Boolean);
+function pick(set, values, what) {
+  return values?.map((value) => {
+    const found = set.find((item) => item === value);
+    if (found === undefined)
+      throw new Error(`unknown ${what} ${value}: ${set.join(", ")}`);
+    return found;
+  });
+}
+async function matrixCommand(argv) {
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    allowPositionals: true,
+    options: {
+      screens: { type: "string" },
+      devices: { type: "string" },
+      schemes: { type: "string" },
+      lanes: { type: "string" },
+      endpoint: { type: "string" },
+      twin: { type: "string" },
+      out: { type: "string" },
+      spec: { type: "string" },
+      full: { type: "boolean" },
+      help: { type: "boolean" }
+    }
+  });
+  const [address] = positionals;
+  if (values.help === true || address === undefined) {
+    process.stdout.write(`${USAGE}
+`);
+    return;
+  }
+  const schemes = pick(COLOR_SCHEMES, list(values.schemes), "scheme");
+  const lanes = pick(LANES, list(values.lanes), "lane");
+  const screens = list(values.screens)?.map((path) => ({ path }));
+  const saved = values.spec === undefined ? {} : JSON.parse(readFileSync2(values.spec, "utf8"));
+  const spec = {
+    ...saved,
+    address,
+    ...screens === undefined ? {} : { screens },
+    ...values.devices === undefined ? {} : { devices: list(values.devices) ?? [] },
+    ...schemes === undefined ? {} : { schemes },
+    ...lanes === undefined ? {} : { lanes },
+    ...values.endpoint === undefined ? {} : { endpoint: values.endpoint },
+    ...values.twin === undefined ? {} : { twin: values.twin },
+    ...values.full === true ? { full: true } : {}
+  };
+  const run = new RunFolder(values.out ?? defaultRunFolder(dataFolder()));
+  process.stdout.write(`${describeResult(await runMatrix(spec, run), run)}
+`);
+}
 
 // apps/cli/src/mcp.ts
-import { join as join11 } from "node:path";
+import { join as join19 } from "node:path";
 
 // node_modules/.bun/zod@4.6.7/node_modules/zod/v3/helpers/util.js
 var util;
@@ -12817,7 +16723,7 @@ function slugify(input) {
   return input.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 var captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {};
-function isObject(data) {
+function isObject2(data) {
   return typeof data === "object" && data !== null && !Array.isArray(data);
 }
 var allowsEval = /* @__PURE__ */ cached(() => {
@@ -12836,7 +16742,7 @@ var allowsEval = /* @__PURE__ */ cached(() => {
   }
 });
 function isPlainObject(o) {
-  if (isObject(o) === false)
+  if (isObject2(o) === false)
     return false;
   const ctor = o.constructor;
   if (ctor === undefined)
@@ -12844,7 +16750,7 @@ function isPlainObject(o) {
   if (typeof ctor !== "function")
     return true;
   const prot = ctor.prototype;
-  if (isObject(prot) === false)
+  if (isObject2(prot) === false)
     return false;
   if (Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf") === false) {
     return false;
@@ -12911,7 +16817,7 @@ var BIGINT_FORMAT_RANGES = {
   int64: [/* @__PURE__ */ BigInt("-9223372036854775808"), /* @__PURE__ */ BigInt("9223372036854775807")],
   uint64: [/* @__PURE__ */ BigInt(0), /* @__PURE__ */ BigInt("18446744073709551615")]
 };
-function pick(schema, mask) {
+function pick2(schema, mask) {
   const currDef = schema._zod.def;
   const checks = currDef.checks;
   const hasChecks = checks && checks.length > 0;
@@ -13147,12 +17053,12 @@ function members(proto, table) {
       defineBound(proto, key, desc.value);
   }
 }
-function own(inst, key, value, enumerable = true) {
+function own2(inst, key, value, enumerable = true) {
   Object.defineProperty(inst, key, { configurable: true, writable: true, enumerable, value });
   return value;
 }
 function hide(inst, key, value) {
-  return own(inst, key, value, false);
+  return own2(inst, key, value, false);
 }
 function derived(computes, table) {
   for (const key in computes) {
@@ -13161,10 +17067,10 @@ function derived(computes, table) {
       configurable: true,
       enumerable: true,
       get() {
-        return own(this, key, compute(this));
+        return own2(this, key, compute(this));
       },
       set(value) {
-        own(this, key, value);
+        own2(this, key, value);
       }
     });
   }
@@ -13174,10 +17080,10 @@ function defineBound(proto, key, fn) {
   Object.defineProperty(proto, key, {
     configurable: true,
     get() {
-      return this == null ? fn : own(this, key, fn.bind(this));
+      return this == null ? fn : own2(this, key, fn.bind(this));
     },
     set(value) {
-      own(this, key, value);
+      own2(this, key, value);
     }
   });
 }
@@ -13504,7 +17410,7 @@ var _parse = (_Err) => {
   };
   return fn;
 };
-var parse = /* @__PURE__ */ _parse($ZodRealError);
+var parse2 = /* @__PURE__ */ _parse($ZodRealError);
 var _parseAsync = (_Err) => {
   const fn = async (schema, value, _ctx, params) => {
     const ctx = _ctx ? { ..._ctx, async: true } : { async: true };
@@ -13645,7 +17551,7 @@ var nanoid = /^[a-zA-Z0-9_-]{21}$/;
 function nanoidOfLength(length) {
   return new RegExp(`^[a-zA-Z0-9_-]{${length}}$`);
 }
-var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
+var duration2 = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 var uuid = (version) => {
   if (!version)
@@ -14165,7 +18071,7 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
     return hide(this, "~standard", standardProps(this));
   },
   set "~standard"(value) {
-    own(this, "~standard", value);
+    own2(this, "~standard", value);
   }
 });
 var toStandardResult = (r, ctx) => r.issues.length ? { issues: r.issues.map((iss) => finalizeIssue(iss, ctx, config())) } : { value: r.value };
@@ -14393,7 +18299,7 @@ var $ZodISOTime = /* @__PURE__ */ $constructor("$ZodISOTime", (inst, def) => {
   $ZodStringFormat.init(inst, def);
 });
 var $ZodISODuration = /* @__PURE__ */ $constructor("$ZodISODuration", (inst, def) => {
-  def.pattern ?? (def.pattern = duration);
+  def.pattern ?? (def.pattern = duration2);
   $ZodStringFormat.init(inst, def);
 });
 var $ZodIPv4 = /* @__PURE__ */ $constructor("$ZodIPv4", (inst, def) => {
@@ -14824,7 +18730,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject2 = isObject;
+  const isObject = isObject2;
   const catchall = def.catchall;
   let value;
   const memo = globalConfig.memoizer;
@@ -14832,7 +18738,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input = payload.value;
-    if (!isObject2(input)) {
+    if (!isObject(input)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -14968,7 +18874,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject2 = isObject;
+  const isObject = isObject2;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -14977,7 +18883,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input = payload.value;
-    if (!isObject2(input)) {
+    if (!isObject(input)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -15115,7 +19021,7 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
   const disc = cached(() => discriminatorMap(def));
   inst._zod.parse = (payload, ctx) => {
     const input = payload.value;
-    if (!isObject(input)) {
+    if (!isObject2(input)) {
       payload.issues.push({
         code: "invalid_type",
         expected: "object",
@@ -15731,17 +19637,17 @@ function cloneIssues(issues) {
   return issues.map((iss) => iss.path ? { ...iss, path: iss.path.slice() } : { ...iss });
 }
 var recursive = /* @__PURE__ */ new WeakMap;
-var NONE = 0;
+var NONE2 = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
 function isRecursive(inst, stack, resolve) {
   const cached = recursive.get(inst);
   if (cached !== undefined)
-    return cached ? PROVEN : NONE;
+    return cached ? PROVEN : NONE2;
   if (stack.has(inst))
     return PROVEN;
   stack.add(inst);
-  let result = NONE;
+  let result = NONE2;
   const check = (child) => {
     if (result !== PROVEN && child?._zod) {
       const answer = isRecursive(child, stack, resolve);
@@ -15750,12 +19656,12 @@ function isRecursive(inst, stack, resolve) {
     }
   };
   const shape = (sh, spread) => {
-    let answer = NONE;
+    let answer = NONE2;
     for (const key of Reflect.ownKeys(sh)) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve) : NONE2;
       if (child > answer)
         answer = child;
     }
@@ -15860,9 +19766,9 @@ function isRecursive(inst, stack, resolve) {
     }
   }
   stack.delete(inst);
-  return settle(inst, result);
+  return settle2(inst, result);
 }
-function settle(inst, answer) {
+function settle2(inst, answer) {
   if (answer !== ASSUMED)
     recursive.set(inst, answer === PROVEN);
   return answer;
@@ -15915,7 +19821,7 @@ var memo = {
       const wrapped = (payload, ctx) => {
         if (isRecursiveInst === undefined) {
           const walked = isRecursive(inst, new Set, false);
-          if (walked === NONE) {
+          if (walked === NONE2) {
             inst._zod.parse = base;
             if (inst._zod.run === wrapped)
               inst._zod.run = base;
@@ -17896,10 +21802,10 @@ var ZodMiniType = /* @__PURE__ */ $constructor("ZodMiniType", (inst, def) => {
     return this.check;
   },
   set with(value) {
-    own(this, "with", value);
+    own2(this, "with", value);
   },
   parse(data, params) {
-    return parse(this, data, params, { callee: this.parse });
+    return parse2(this, data, params, { callee: this.parse });
   },
   parseAsync(data, params) {
     return parseAsync(this, data, params, { callee: this.parseAsync });
@@ -17939,7 +21845,7 @@ var ZodMiniObject = /* @__PURE__ */ $constructor("ZodMiniObject", (inst, def) =>
   ZodMiniType.init(inst, def);
   installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
 });
-function object(shape, params) {
+function object2(shape, params) {
   const def = {
     type: "object",
     shape: shape ?? {},
@@ -17955,11 +21861,11 @@ function isZ4Schema(s) {
 function objectFromShape(shape) {
   const values = Object.values(shape);
   if (values.length === 0)
-    return object({});
+    return object2({});
   const allV4 = values.every(isZ4Schema);
   const allV3 = values.every((s) => !isZ4Schema(s));
   if (allV4)
-    return object(shape);
+    return object2(shape);
   if (allV3)
     return objectType(shape);
   throw new Error("Mixed Zod versions detected in object shape.");
@@ -18153,7 +22059,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, undefi
 });
 
 // node_modules/.bun/zod@4.6.7/node_modules/zod/v4/classic/parse.js
-var parse4 = /* @__PURE__ */ _parse(ZodRealError);
+var parse5 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse3 = /* @__PURE__ */ _safeParse(ZodRealError);
 var safeParseAsync3 = /* @__PURE__ */ _safeParseAsync(ZodRealError);
@@ -18286,10 +22192,10 @@ var ZodType2 = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
     });
   },
   set "~standard"(value) {
-    own(this, "~standard", value);
+    own2(this, "~standard", value);
   },
   parse: function _parse(data, params) {
-    return parse4(this, data, params, { callee: _parse });
+    return parse5(this, data, params, { callee: _parse });
   },
   parseAsync: async function _parseAsync(data, params) {
     return await parseAsync2(this, data, params, { callee: _parseAsync });
@@ -18304,7 +22210,7 @@ var ZodType2 = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
     return this?.safeParseAsync;
   },
   set spa(value) {
-    own(this, "spa", value);
+    own2(this, "spa", value);
   },
   validate(data, params) {
     return validate(this, data, params);
@@ -18752,7 +22658,7 @@ var ZodObject2 = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
     return merge(this, other);
   },
   pick(mask) {
-    return pick(this, mask);
+    return pick2(this, mask);
   },
   omit(mask) {
     return omit(this, mask);
@@ -18767,7 +22673,7 @@ var ZodObject2 = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
     return required(ZodNonOptional, this, args[0]);
   }
 });
-function object2(shape, params) {
+function object3(shape, params) {
   const def = {
     type: "object",
     shape: shape ?? {},
@@ -19112,31 +23018,31 @@ var TaskCreationParamsSchema = looseObject({
   ttl: number2().optional(),
   pollInterval: number2().optional()
 });
-var TaskMetadataSchema = object2({
+var TaskMetadataSchema = object3({
   ttl: number2().optional()
 });
-var RelatedTaskMetadataSchema = object2({
+var RelatedTaskMetadataSchema = object3({
   taskId: string2()
 });
 var RequestMetaSchema = looseObject({
   progressToken: ProgressTokenSchema.optional(),
   [RELATED_TASK_META_KEY]: RelatedTaskMetadataSchema.optional()
 });
-var BaseRequestParamsSchema = object2({
+var BaseRequestParamsSchema = object3({
   _meta: RequestMetaSchema.optional()
 });
 var TaskAugmentedRequestParamsSchema = BaseRequestParamsSchema.extend({
   task: TaskMetadataSchema.optional()
 });
 var isTaskAugmentedRequestParams = (value) => TaskAugmentedRequestParamsSchema.safeParse(value).success;
-var RequestSchema = object2({
+var RequestSchema = object3({
   method: string2(),
   params: BaseRequestParamsSchema.loose().optional()
 });
-var NotificationsParamsSchema = object2({
+var NotificationsParamsSchema = object3({
   _meta: RequestMetaSchema.optional()
 });
-var NotificationSchema = object2({
+var NotificationSchema = object3({
   method: string2(),
   params: NotificationsParamsSchema.loose().optional()
 });
@@ -19144,18 +23050,18 @@ var ResultSchema = looseObject({
   _meta: RequestMetaSchema.optional()
 });
 var RequestIdSchema = union([string2(), number2().int()]);
-var JSONRPCRequestSchema = object2({
+var JSONRPCRequestSchema = object3({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema,
   ...RequestSchema.shape
 }).strict();
 var isJSONRPCRequest = (value) => JSONRPCRequestSchema.safeParse(value).success;
-var JSONRPCNotificationSchema = object2({
+var JSONRPCNotificationSchema = object3({
   jsonrpc: literal(JSONRPC_VERSION),
   ...NotificationSchema.shape
 }).strict();
 var isJSONRPCNotification = (value) => JSONRPCNotificationSchema.safeParse(value).success;
-var JSONRPCResultResponseSchema = object2({
+var JSONRPCResultResponseSchema = object3({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema,
   result: ResultSchema
@@ -19172,10 +23078,10 @@ var ErrorCode;
   ErrorCode[ErrorCode["InternalError"] = -32603] = "InternalError";
   ErrorCode[ErrorCode["UrlElicitationRequired"] = -32042] = "UrlElicitationRequired";
 })(ErrorCode || (ErrorCode = {}));
-var JSONRPCErrorResponseSchema = object2({
+var JSONRPCErrorResponseSchema = object3({
   jsonrpc: literal(JSONRPC_VERSION),
   id: RequestIdSchema.optional(),
-  error: object2({
+  error: object3({
     code: number2().int(),
     message: string2(),
     data: unknown().optional()
@@ -19198,16 +23104,16 @@ var CancelledNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/cancelled"),
   params: CancelledNotificationParamsSchema
 });
-var IconSchema = object2({
+var IconSchema = object3({
   src: string2(),
   mimeType: string2().optional(),
   sizes: array(string2()).optional(),
   theme: _enum(["light", "dark"]).optional()
 });
-var IconsSchema = object2({
+var IconsSchema = object3({
   icons: array(IconSchema).optional()
 });
-var BaseMetadataSchema = object2({
+var BaseMetadataSchema = object3({
   name: string2(),
   title: string2().optional()
 });
@@ -19218,7 +23124,7 @@ var ImplementationSchema = BaseMetadataSchema.extend({
   websiteUrl: string2().optional(),
   description: string2().optional()
 });
-var FormElicitationCapabilitySchema = intersection(object2({
+var FormElicitationCapabilitySchema = intersection(object3({
   applyDefaults: boolean2().optional()
 }), record(string2(), unknown()));
 var ElicitationCapabilitySchema = preprocess((value) => {
@@ -19228,7 +23134,7 @@ var ElicitationCapabilitySchema = preprocess((value) => {
     }
   }
   return value;
-}, intersection(object2({
+}, intersection(object3({
   form: FormElicitationCapabilitySchema.optional(),
   url: AssertObjectSchema.optional()
 }), record(string2(), unknown()).optional()));
@@ -19253,14 +23159,14 @@ var ServerTasksCapabilitySchema = looseObject({
     }).optional()
   }).optional()
 });
-var ClientCapabilitiesSchema = object2({
+var ClientCapabilitiesSchema = object3({
   experimental: record(string2(), AssertObjectSchema).optional(),
-  sampling: object2({
+  sampling: object3({
     context: AssertObjectSchema.optional(),
     tools: AssertObjectSchema.optional()
   }).optional(),
   elicitation: ElicitationCapabilitySchema.optional(),
-  roots: object2({
+  roots: object3({
     listChanged: boolean2().optional()
   }).optional(),
   tasks: ClientTasksCapabilitySchema.optional(),
@@ -19275,18 +23181,18 @@ var InitializeRequestSchema = RequestSchema.extend({
   method: literal("initialize"),
   params: InitializeRequestParamsSchema
 });
-var ServerCapabilitiesSchema = object2({
+var ServerCapabilitiesSchema = object3({
   experimental: record(string2(), AssertObjectSchema).optional(),
   logging: AssertObjectSchema.optional(),
   completions: AssertObjectSchema.optional(),
-  prompts: object2({
+  prompts: object3({
     listChanged: boolean2().optional()
   }).optional(),
-  resources: object2({
+  resources: object3({
     subscribe: boolean2().optional(),
     listChanged: boolean2().optional()
   }).optional(),
-  tools: object2({
+  tools: object3({
     listChanged: boolean2().optional()
   }).optional(),
   tasks: ServerTasksCapabilitySchema.optional(),
@@ -19306,12 +23212,12 @@ var PingRequestSchema = RequestSchema.extend({
   method: literal("ping"),
   params: BaseRequestParamsSchema.optional()
 });
-var ProgressSchema = object2({
+var ProgressSchema = object3({
   progress: number2(),
   total: optional(number2()),
   message: optional(string2())
 });
-var ProgressNotificationParamsSchema = object2({
+var ProgressNotificationParamsSchema = object3({
   ...NotificationsParamsSchema.shape,
   ...ProgressSchema.shape,
   progressToken: ProgressTokenSchema
@@ -19330,7 +23236,7 @@ var PaginatedResultSchema = ResultSchema.extend({
   nextCursor: CursorSchema.optional()
 });
 var TaskStatusSchema = _enum(["working", "input_required", "completed", "failed", "cancelled"]);
-var TaskSchema = object2({
+var TaskSchema = object3({
   taskId: string2(),
   status: TaskStatusSchema,
   ttl: union([number2(), _null3()]),
@@ -19374,7 +23280,7 @@ var CancelTaskRequestSchema = RequestSchema.extend({
   })
 });
 var CancelTaskResultSchema = ResultSchema.merge(TaskSchema);
-var ResourceContentsSchema = object2({
+var ResourceContentsSchema = object3({
   uri: string2(),
   mimeType: optional(string2()),
   _meta: record(string2(), unknown()).optional()
@@ -19394,12 +23300,12 @@ var BlobResourceContentsSchema = ResourceContentsSchema.extend({
   blob: Base64Schema
 });
 var RoleSchema = _enum(["user", "assistant"]);
-var AnnotationsSchema = object2({
+var AnnotationsSchema = object3({
   audience: array(RoleSchema).optional(),
   priority: number2().min(0).max(1).optional(),
   lastModified: datetime2({ offset: true }).optional()
 });
-var ResourceSchema = object2({
+var ResourceSchema = object3({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   uri: string2(),
@@ -19409,7 +23315,7 @@ var ResourceSchema = object2({
   annotations: AnnotationsSchema.optional(),
   _meta: optional(looseObject({}))
 });
-var ResourceTemplateSchema = object2({
+var ResourceTemplateSchema = object3({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   uriTemplate: string2(),
@@ -19462,12 +23368,12 @@ var ResourceUpdatedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/resources/updated"),
   params: ResourceUpdatedNotificationParamsSchema
 });
-var PromptArgumentSchema = object2({
+var PromptArgumentSchema = object3({
   name: string2(),
   description: optional(string2()),
   required: optional(boolean2())
 });
-var PromptSchema = object2({
+var PromptSchema = object3({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: optional(string2()),
@@ -19488,34 +23394,34 @@ var GetPromptRequestSchema = RequestSchema.extend({
   method: literal("prompts/get"),
   params: GetPromptRequestParamsSchema
 });
-var TextContentSchema = object2({
+var TextContentSchema = object3({
   type: literal("text"),
   text: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var ImageContentSchema = object2({
+var ImageContentSchema = object3({
   type: literal("image"),
   data: Base64Schema,
   mimeType: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var AudioContentSchema = object2({
+var AudioContentSchema = object3({
   type: literal("audio"),
   data: Base64Schema,
   mimeType: string2(),
   annotations: AnnotationsSchema.optional(),
   _meta: record(string2(), unknown()).optional()
 });
-var ToolUseContentSchema = object2({
+var ToolUseContentSchema = object3({
   type: literal("tool_use"),
   name: string2(),
   id: string2(),
   input: record(string2(), unknown()),
   _meta: record(string2(), unknown()).optional()
 });
-var EmbeddedResourceSchema = object2({
+var EmbeddedResourceSchema = object3({
   type: literal("resource"),
   resource: union([TextResourceContentsSchema, BlobResourceContentsSchema]),
   annotations: AnnotationsSchema.optional(),
@@ -19531,7 +23437,7 @@ var ContentBlockSchema = union([
   ResourceLinkSchema,
   EmbeddedResourceSchema
 ]);
-var PromptMessageSchema = object2({
+var PromptMessageSchema = object3({
   role: RoleSchema,
   content: ContentBlockSchema
 });
@@ -19543,26 +23449,26 @@ var PromptListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/prompts/list_changed"),
   params: NotificationsParamsSchema.optional()
 });
-var ToolAnnotationsSchema = object2({
+var ToolAnnotationsSchema = object3({
   title: string2().optional(),
   readOnlyHint: boolean2().optional(),
   destructiveHint: boolean2().optional(),
   idempotentHint: boolean2().optional(),
   openWorldHint: boolean2().optional()
 });
-var ToolExecutionSchema = object2({
+var ToolExecutionSchema = object3({
   taskSupport: _enum(["required", "optional", "forbidden"]).optional()
 });
-var ToolSchema = object2({
+var ToolSchema = object3({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: string2().optional(),
-  inputSchema: object2({
+  inputSchema: object3({
     type: literal("object"),
     properties: record(string2(), AssertObjectSchema).optional(),
     required: array(string2()).optional()
   }).catchall(unknown()),
-  outputSchema: object2({
+  outputSchema: object3({
     type: literal("object"),
     properties: record(string2(), AssertObjectSchema).optional(),
     required: array(string2()).optional()
@@ -19597,7 +23503,7 @@ var ToolListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/tools/list_changed"),
   params: NotificationsParamsSchema.optional()
 });
-var ListChangedOptionsBaseSchema = object2({
+var ListChangedOptionsBaseSchema = object3({
   autoRefresh: boolean2().default(true),
   debounceMs: number2().int().nonnegative().default(300)
 });
@@ -19618,23 +23524,23 @@ var LoggingMessageNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/message"),
   params: LoggingMessageNotificationParamsSchema
 });
-var ModelHintSchema = object2({
+var ModelHintSchema = object3({
   name: string2().optional()
 });
-var ModelPreferencesSchema = object2({
+var ModelPreferencesSchema = object3({
   hints: array(ModelHintSchema).optional(),
   costPriority: number2().min(0).max(1).optional(),
   speedPriority: number2().min(0).max(1).optional(),
   intelligencePriority: number2().min(0).max(1).optional()
 });
-var ToolChoiceSchema = object2({
+var ToolChoiceSchema = object3({
   mode: _enum(["auto", "required", "none"]).optional()
 });
-var ToolResultContentSchema = object2({
+var ToolResultContentSchema = object3({
   type: literal("tool_result"),
   toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
   content: array(ContentBlockSchema).default([]),
-  structuredContent: object2({}).loose().optional(),
+  structuredContent: object3({}).loose().optional(),
   isError: boolean2().optional(),
   _meta: record(string2(), unknown()).optional()
 });
@@ -19646,7 +23552,7 @@ var SamplingMessageContentBlockSchema = discriminatedUnion("type", [
   ToolUseContentSchema,
   ToolResultContentSchema
 ]);
-var SamplingMessageSchema = object2({
+var SamplingMessageSchema = object3({
   role: RoleSchema,
   content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)]),
   _meta: record(string2(), unknown()).optional()
@@ -19679,13 +23585,13 @@ var CreateMessageResultWithToolsSchema = ResultSchema.extend({
   role: RoleSchema,
   content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)])
 });
-var BooleanSchemaSchema = object2({
+var BooleanSchemaSchema = object3({
   type: literal("boolean"),
   title: string2().optional(),
   description: string2().optional(),
   default: boolean2().optional()
 });
-var StringSchemaSchema = object2({
+var StringSchemaSchema = object3({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
@@ -19694,7 +23600,7 @@ var StringSchemaSchema = object2({
   format: _enum(["email", "uri", "date", "date-time"]).optional(),
   default: string2().optional()
 });
-var NumberSchemaSchema = object2({
+var NumberSchemaSchema = object3({
   type: _enum(["number", "integer"]),
   title: string2().optional(),
   description: string2().optional(),
@@ -19702,24 +23608,24 @@ var NumberSchemaSchema = object2({
   maximum: number2().optional(),
   default: number2().optional()
 });
-var UntitledSingleSelectEnumSchemaSchema = object2({
+var UntitledSingleSelectEnumSchemaSchema = object3({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
   enum: array(string2()),
   default: string2().optional()
 });
-var TitledSingleSelectEnumSchemaSchema = object2({
+var TitledSingleSelectEnumSchemaSchema = object3({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  oneOf: array(object2({
+  oneOf: array(object3({
     const: string2(),
     title: string2()
   })),
   default: string2().optional()
 });
-var LegacyTitledEnumSchemaSchema = object2({
+var LegacyTitledEnumSchemaSchema = object3({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
@@ -19728,26 +23634,26 @@ var LegacyTitledEnumSchemaSchema = object2({
   default: string2().optional()
 });
 var SingleSelectEnumSchemaSchema = union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
-var UntitledMultiSelectEnumSchemaSchema = object2({
+var UntitledMultiSelectEnumSchemaSchema = object3({
   type: literal("array"),
   title: string2().optional(),
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object2({
+  items: object3({
     type: literal("string"),
     enum: array(string2())
   }),
   default: array(string2()).optional()
 });
-var TitledMultiSelectEnumSchemaSchema = object2({
+var TitledMultiSelectEnumSchemaSchema = object3({
   type: literal("array"),
   title: string2().optional(),
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object2({
-    anyOf: array(object2({
+  items: object3({
+    anyOf: array(object3({
       const: string2(),
       title: string2()
     }))
@@ -19760,7 +23666,7 @@ var PrimitiveSchemaDefinitionSchema = union([EnumSchemaSchema, BooleanSchemaSche
 var ElicitRequestFormParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   mode: literal("form").optional(),
   message: string2(),
-  requestedSchema: object2({
+  requestedSchema: object3({
     type: literal("object"),
     properties: record(string2(), PrimitiveSchemaDefinitionSchema),
     required: array(string2()).optional()
@@ -19788,21 +23694,21 @@ var ElicitResultSchema = ResultSchema.extend({
   action: _enum(["accept", "decline", "cancel"]),
   content: preprocess((val) => val === null ? undefined : val, record(string2(), union([string2(), number2(), boolean2(), array(string2())])).optional())
 });
-var ResourceTemplateReferenceSchema = object2({
+var ResourceTemplateReferenceSchema = object3({
   type: literal("ref/resource"),
   uri: string2()
 });
-var PromptReferenceSchema = object2({
+var PromptReferenceSchema = object3({
   type: literal("ref/prompt"),
   name: string2()
 });
 var CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
   ref: union([PromptReferenceSchema, ResourceTemplateReferenceSchema]),
-  argument: object2({
+  argument: object3({
     name: string2(),
     value: string2()
   }),
-  context: object2({
+  context: object3({
     arguments: record(string2(), string2()).optional()
   }).optional()
 });
@@ -19827,7 +23733,7 @@ var CompleteResultSchema = ResultSchema.extend({
     hasMore: optional(boolean2())
   })
 });
-var RootSchema = object2({
+var RootSchema = object3({
   uri: string2().startsWith("file://"),
   name: string2().optional(),
   _meta: record(string2(), unknown()).optional()
@@ -23536,1559 +27442,13 @@ class StdioServerTransport {
   }
 }
 
-// packages/core/src/snapshot.ts
-var LINE = /^(\s*)- ([a-zA-Z][\w-]*)(?: "((?:[^"\\]|\\.)*)")?(.*)$/;
-var REF = /\[ref=([\w-]+)\]/;
-function parseLine(line) {
-  const match = LINE.exec(line);
-  if (!match)
-    return;
-  const [, indent = "", role = "", quoted, rest = ""] = match;
-  const ref = REF.exec(rest)?.[1];
-  const name = quoted === undefined ? undefined : JSON.parse(`"${quoted}"`);
-  return {
-    role,
-    depth: indent.length,
-    ...name === undefined ? {} : { name },
-    ...ref === undefined ? {} : { ref }
-  };
-}
-function parseTree(snapshot) {
-  return snapshot.split(`
-`).map(parseLine).filter((node) => node !== undefined);
-}
-function lineage(snapshot, ref) {
-  const nodes = parseTree(snapshot);
-  const at = nodes.findIndex((node) => node.ref === ref);
-  const node = nodes[at];
-  if (node === undefined)
-    return;
-  const ancestors = [];
-  let depth = node.depth;
-  for (let i = at - 1;i >= 0; i--) {
-    const candidate = nodes[i];
-    if (candidate !== undefined && candidate.depth < depth) {
-      ancestors.push(candidate);
-      depth = candidate.depth;
-    }
-  }
-  return { node, ancestors };
-}
-function normalizeSnapshot(snapshot) {
-  return snapshot.split(`
-`).map((line) => line.replace(/ \[ref=[\w-]+\]/g, "").replace(/ \[cursor=\w+\]/g, "").replace(/ \[active\]/g, "").trimEnd()).filter((line) => line.length > 0).join(`
-`);
-}
-// packages/core/src/locator.ts
-var PLAIN = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
-function candidates(pointed) {
-  const own = {
-    role: pointed.role,
-    ...pointed.name === undefined || pointed.name === "" ? {} : { name: pointed.name }
-  };
-  const scoped = pointed.containers.filter((container) => !PLAIN.has(container.role) && container.name !== "").map((container) => ({ ...own, within: { role: container.role, name: container.name } }));
-  return [own, ...scoped];
-}
-function withPosition(locator, nth) {
-  return { ...locator, nth };
-}
-function describe2(locator) {
-  const own = locator.name === undefined ? locator.role : `${locator.role} "${locator.name}"`;
-  const within = locator.within === undefined ? "" : ` in ${locator.within.role} "${locator.within.name}"`;
-  const nth = locator.nth === undefined ? "" : ` (match #${locator.nth + 1})`;
-  return `${own}${within}${nth}`;
-}
-// packages/core/src/checkpoint.ts
-var SAME = { ok: true };
-var VOLATILE = [
-  [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>"],
-  [/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g, "<time>"]
-];
-function maskVolatile(text) {
-  return VOLATILE.reduce((masked, [pattern, mask]) => masked.replace(pattern, mask), text);
-}
-function compareAria(expected, actual) {
-  const want = maskVolatile(normalizeSnapshot(expected)).split(`
-`);
-  const got = maskVolatile(normalizeSnapshot(actual)).split(`
-`);
-  const length = Math.max(want.length, got.length);
-  for (let i = 0;i < length; i++) {
-    if (want[i] === got[i])
-      continue;
-    const from = Math.max(0, i - 2);
-    const context = want.slice(from, i).map((line) => `    ${line}`);
-    const lines = [
-      `accessibility tree differs at line ${i + 1}:`,
-      ...context,
-      `  - ${want[i] ?? "(nothing)"}`,
-      `  + ${got[i] ?? "(nothing)"}`
-    ];
-    return { ok: false, message: lines.join(`
-`) };
-  }
-  return SAME;
-}
-function compareConsole(expected, actual) {
-  const added = actual.filter((line) => !expected.includes(line));
-  const gone = expected.filter((line) => !actual.includes(line));
-  if (added.length === 0 && gone.length === 0)
-    return SAME;
-  const lines = [
-    ...added.map((line) => `  new console error: ${line}`),
-    ...gone.map((line) => `  console error no longer seen: ${line}`)
-  ];
-  return { ok: false, message: `console differs:
-${lines.join(`
-`)}` };
-}
-function compareCheckpoint(expected, actual) {
-  if (maskVolatile(expected.url) !== maskVolatile(actual.url))
-    return { ok: false, message: `address differs: expected ${expected.url}, got ${actual.url}` };
-  const aria = compareAria(expected.aria, actual.aria);
-  if (!aria.ok)
-    return aria;
-  return compareConsole(expected.console, actual.console);
-}
-function pixelDifference(a, b, tolerance = 24) {
-  if (a.width !== b.width || a.height !== b.height)
-    return 1;
-  let differing = 0;
-  for (let i = 0;i < a.data.length; i += 4) {
-    for (let c = 0;c < 3; c++) {
-      if (Math.abs((a.data[i + c] ?? 0) - (b.data[i + c] ?? 0)) > tolerance) {
-        differing++;
-        break;
-      }
-    }
-  }
-  return differing / (a.width * a.height);
-}
-// packages/contracts/src/types.ts
-var ACTIONS = [
-  "open",
-  "click",
-  "fill",
-  "press",
-  "select",
-  "check",
-  "back",
-  "expect"
-];
-var DRIVERS = ["web", "macos"];
-var COLOR_SCHEMES = ["dark", "light", "no-preference"];
-var SEVERITIES = ["critical", "major", "minor", "cosmetic"];
-var DETECTORS = [
-  "console-error",
-  "failed-request",
-  "broken-link",
-  "overflow",
-  "unnamed-control",
-  "missing-alt",
-  "stuck-loading"
-];
-var KINDS = ["reported", ...DETECTORS];
-var SOURCES = ["persona", "detected"];
-var SOURCE_OF = {
-  reported: "persona",
-  "console-error": "detected",
-  "failed-request": "detected",
-  "broken-link": "detected",
-  overflow: "detected",
-  "unnamed-control": "detected",
-  "missing-alt": "detected",
-  "stuck-loading": "detected"
-};
-// packages/contracts/src/parse.ts
-class Invalid extends Error {
-}
-var isObject2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-function object4(value, path) {
-  if (!isObject2(value))
-    throw new Invalid(`${path}: expected an object`);
-  return value;
-}
-function text(value, path) {
-  if (typeof value !== "string")
-    throw new Invalid(`${path}: expected a string`);
-  return value;
-}
-function optionalText(value, path) {
-  return value === undefined ? undefined : text(value, path);
-}
-function count(value, path) {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
-    throw new Invalid(`${path}: expected a whole number`);
-  return value;
-}
-function oneOf(set, value, path) {
-  const found = set.find((item) => item === value);
-  if (found === undefined)
-    throw new Invalid(`${path}: expected one of ${set.join(", ")}`);
-  return found;
-}
-function locator(value, path) {
-  const raw = object4(value, path);
-  const name = optionalText(raw["name"], `${path}.name`);
-  const nth = raw["nth"] === undefined ? undefined : count(raw["nth"], `${path}.nth`);
-  const within = raw["within"] === undefined ? undefined : {
-    role: text(object4(raw["within"], `${path}.within`)["role"], `${path}.within.role`),
-    name: text(object4(raw["within"], `${path}.within`)["name"], `${path}.within.name`)
-  };
-  return {
-    role: text(raw["role"], `${path}.role`),
-    ...name === undefined ? {} : { name },
-    ...within === undefined ? {} : { within },
-    ...nth === undefined ? {} : { nth }
-  };
-}
-function checkpoint(value, path) {
-  const raw = object4(value, path);
-  const console2 = raw["console"];
-  if (!Array.isArray(console2))
-    throw new Invalid(`${path}.console: expected a list`);
-  const screenshot = optionalText(raw["screenshot"], `${path}.screenshot`);
-  return {
-    url: text(raw["url"], `${path}.url`),
-    aria: text(raw["aria"], `${path}.aria`),
-    console: console2.map((line, at) => text(line, `${path}.console[${at}]`)),
-    ...screenshot === undefined ? {} : { screenshot }
-  };
-}
-function step(value, path) {
-  const raw = object4(value, path);
-  const given = optionalText(raw["value"], `${path}.value`);
-  return {
-    action: oneOf(ACTIONS, raw["action"], `${path}.action`),
-    ...raw["locator"] === undefined ? {} : { locator: locator(raw["locator"], `${path}.locator`) },
-    ...given === undefined ? {} : { value: given },
-    checkpoint: checkpoint(raw["checkpoint"], `${path}.checkpoint`)
-  };
-}
-function target(value, path) {
-  const raw = object4(value, path);
-  const viewport = object4(raw["viewport"], `${path}.viewport`);
-  const twin = optionalText(raw["twin"], `${path}.twin`);
-  const prepare = optionalText(raw["prepare"], `${path}.prepare`);
-  return {
-    driver: oneOf(DRIVERS, raw["driver"], `${path}.driver`),
-    address: text(raw["address"], `${path}.address`),
-    ...twin === undefined ? {} : { twin },
-    ...prepare === undefined ? {} : { prepare },
-    ...raw["fresh"] === true ? { fresh: true } : {},
-    viewport: {
-      width: count(viewport["width"], `${path}.viewport.width`),
-      height: count(viewport["height"], `${path}.viewport.height`)
-    },
-    ...raw["colorScheme"] === undefined ? {} : { colorScheme: oneOf(COLOR_SCHEMES, raw["colorScheme"], `${path}.colorScheme`) }
-  };
-}
-function parseFlow(value) {
-  try {
-    const raw = object4(value, "flow");
-    if (raw["format"] !== "test-anything/flow@1")
-      throw new Invalid("flow.format: expected test-anything/flow@1");
-    const steps = raw["steps"];
-    if (!Array.isArray(steps))
-      throw new Invalid("flow.steps: expected a list");
-    return {
-      ok: true,
-      value: {
-        format: "test-anything/flow@1",
-        name: text(raw["name"], "flow.name"),
-        persona: text(raw["persona"], "flow.persona"),
-        target: target(raw["target"], "flow.target"),
-        steps: steps.map((item, at) => step(item, `flow.steps[${at}]`))
-      }
-    };
-  } catch (error) {
-    if (error instanceof Invalid)
-      return { ok: false, error: error.message };
-    throw error;
-  }
-}
-// packages/core/src/words.ts
-var STOP = new Set([
-  "the",
-  "a",
-  "an",
-  "is",
-  "on",
-  "in",
-  "of",
-  "to",
-  "and",
-  "or",
-  "with",
-  "when",
-  "not",
-  "no",
-  "does",
-  "for",
-  "at",
-  "it"
-]);
-function words(text) {
-  return new Set(text.toLowerCase().split(/[^a-z0-9$@]+/).filter((word) => word.length > 1 && !STOP.has(word)));
-}
-
-// packages/core/src/repeat.ts
-var SPOKEN = {
-  "console-error": ["console", "error", "errors", "exception", "typeerror", "throws", "crash"],
-  "failed-request": [
-    "request",
-    "requests",
-    "network",
-    "fetch",
-    "missing",
-    "failed",
-    "fails",
-    "404"
-  ],
-  "broken-link": ["link", "links", "broken", "missing", "exist", "found", "404"],
-  overflow: ["sideways", "horizontal", "horizontally", "overflow", "overflows", "wider", "scroll"],
-  "unnamed-control": ["accessible", "label", "unlabeled", "unlabelled", "name", "screen", "aria"],
-  "missing-alt": ["alt", "alternative"],
-  "stuck-loading": ["loading", "load", "loads", "spinner", "forever", "never", "stuck", "hangs"]
-};
-var PAGE_WIDE = new Set(["overflow"]);
-var GENERIC = new Set(["get", "post", "put", "patch", "delete", "html", "json", "js", "css"]);
-var ROLE_WORDS = {
-  textbox: ["field", "input", "box", "textbox", "email", "search"],
-  combobox: ["select", "dropdown", "combobox", "menu"],
-  button: ["button", "icon", "toggle"],
-  checkbox: ["checkbox", "check", "tick"],
-  link: ["link"],
-  img: ["image", "picture", "photo", "logo", "img"]
-};
-var isDetector = (kind) => DETECTORS.some((one) => one === kind);
-function topic(found, kind) {
-  const spoken = new Set(SPOKEN[kind]);
-  return [...words(found.subject ?? "")].filter((word) => !spoken.has(word) && !GENERIC.has(word) && !/^\d+$/.test(word)).flatMap((word) => [word, ...ROLE_WORDS[word] ?? []]);
-}
-function repeatsDetection(report, found) {
-  const kind = found.kind;
-  if (!isDetector(kind))
-    return false;
-  const title = words(report.title);
-  if (!SPOKEN[kind].some((word) => title.has(word)))
-    return false;
-  const mine = report.place.locator;
-  const theirs = found.place.locator;
-  if (mine !== undefined && theirs !== undefined && mine.role !== theirs.role)
-    return false;
-  if (PAGE_WIDE.has(kind))
-    return report.place.page === found.place.page;
-  const about = words(`${report.title} ${report.actual}`);
-  return topic(found, kind).some((word) => about.has(word));
-}
-
-// packages/core/src/report.ts
-function similarity(a, b) {
-  const x = words(a);
-  const y = words(b);
-  const shared = [...x].filter((word) => y.has(word)).length;
-  const all = new Set([...x, ...y]).size;
-  return all === 0 ? 0 : shared / all;
-}
-var rank = (bug) => SEVERITIES.indexOf(bug.severity) * 2 + SOURCES.indexOf(SOURCE_OF[bug.kind]);
-var DEFAULT_BARS = { words: 0.5, samePage: 1 / 3 };
-var NEAR = 0;
-function sameFinding(a, b, bars = DEFAULT_BARS) {
-  if (a.kind !== b.kind) {
-    if (SOURCE_OF[a.kind] === SOURCE_OF[b.kind])
-      return false;
-    return SOURCE_OF[a.kind] === "persona" ? repeatsDetection(a, b) : repeatsDetection(b, a);
-  }
-  if (a.subject !== undefined || b.subject !== undefined)
-    return maskVolatile(a.subject ?? "") === maskVolatile(b.subject ?? "");
-  const here = a.place.locator;
-  const there = b.place.locator;
-  if (here === undefined || there === undefined) {
-    const bar = a.place.page === b.place.page ? Math.min(bars.words, bars.samePage) : bars.words;
-    return similarity(a.title, b.title) >= bar;
-  }
-  return a.place.page === b.place.page && describe2(here) === describe2(there) && similarity(a.title, b.title) > NEAR;
-}
-var fromPersona = (bug) => SOURCE_OF[bug.kind] === "persona";
-function join(group, bug) {
-  group.members.push(bug);
-  if (!group.foundBy.includes(bug.persona))
-    group.foundBy.push(bug.persona);
-  if (fromPersona(bug) && !fromPersona(group.bug))
-    group.bug = bug;
-}
-function mergeBugs(runs, bars = DEFAULT_BARS) {
-  const merged = [];
-  for (const run of runs) {
-    for (const bug of run.bugs) {
-      const same = merged.find((item) => item.members.some((member) => sameFinding(member, bug, bars)));
-      if (same === undefined)
-        merged.push({ bug, members: [bug], foundBy: [bug.persona] });
-      else
-        join(same, bug);
-    }
-  }
-  return merged.map(({ bug, members, foundBy }) => ({
-    bug,
-    foundBy,
-    alsoDetected: fromPersona(bug) && members.some((member) => !fromPersona(member))
-  })).toSorted((a, b) => rank(a.bug) - rank(b.bug));
-}
-function countBy(keys, of, bugs) {
-  const counts = Object.fromEntries(keys.map((key) => [key, 0]));
-  for (const item of bugs)
-    counts[of(item)] += 1;
-  return counts;
-}
-function buildReport(head, runs, bars = DEFAULT_BARS) {
-  const bugs = mergeBugs(runs, bars);
-  return {
-    ...head,
-    runs,
-    bugs,
-    totals: {
-      bugs: bugs.length,
-      reports: runs.reduce((sum, run) => sum + run.bugs.length, 0),
-      bySeverity: countBy(SEVERITIES, (item) => item.bug.severity, bugs),
-      bySource: countBy(SOURCES, (item) => SOURCE_OF[item.bug.kind], bugs),
-      durationMs: runs.reduce((sum, run) => sum + run.durationMs, 0)
-    }
-  };
-}
-// packages/core/src/detect.ts
-var CONTROLS = new Set([
-  "button",
-  "link",
-  "textbox",
-  "searchbox",
-  "checkbox",
-  "radio",
-  "combobox",
-  "switch",
-  "slider",
-  "spinbutton",
-  "menuitem",
-  "tab"
-]);
-var PLAIN2 = new Set(["generic", "none", "presentation", "text", "paragraph", "document"]);
-function unnamedControls(tree) {
-  const found = new Map;
-  const open = [];
-  for (const node of parseTree(tree)) {
-    while (open.length > 0 && (open.at(-1)?.depth ?? 0) >= node.depth)
-      open.pop();
-    if (CONTROLS.has(node.role) && (node.name === undefined || node.name === "")) {
-      const container = open.findLast((item) => !PLAIN2.has(item.role) && item.name !== undefined && item.name !== "");
-      const locator = container?.name === undefined ? { role: node.role } : { role: node.role, within: { role: container.role, name: container.name } };
-      found.set(describe2(locator), locator);
-    }
-    open.push(node);
-  }
-  return [...found.values()];
-}
-function detectionKey(detection) {
-  return `${detection.kind} ${maskVolatile(detection.subject)}`;
-}
-var WRITEUP = {
-  "console-error": {
-    title: "Error in the console",
-    severity: "major",
-    expected: "No errors in the console"
-  },
-  "failed-request": {
-    title: "Request failed",
-    severity: "major",
-    expected: "Every request the page makes succeeds"
-  },
-  "broken-link": {
-    title: "Link to a page that does not exist",
-    severity: "minor",
-    expected: "Every link leads to a page that exists"
-  },
-  overflow: {
-    title: "Page scrolls sideways",
-    severity: "minor",
-    expected: "The page fits the screen's width"
-  },
-  "unnamed-control": {
-    title: "Control without an accessible name",
-    severity: "minor",
-    expected: "Every control has a name a screen reader can say"
-  },
-  "missing-alt": {
-    title: "Image without alt text",
-    severity: "minor",
-    expected: "Every image has alt text (empty when it only decorates)"
-  },
-  "stuck-loading": {
-    title: "Loading never ends",
-    severity: "major",
-    expected: "A loading indicator goes away"
-  }
-};
-function detectedBug(detection, at) {
-  const writeup = WRITEUP[detection.kind];
-  return {
-    id: `${at.persona}-d${at.n}`,
-    persona: at.persona,
-    kind: detection.kind,
-    place: {
-      page: detection.page,
-      ...detection.locator === undefined ? {} : { locator: detection.locator }
-    },
-    subject: detection.subject,
-    title: `${writeup.title}: ${detection.subject}`,
-    severity: writeup.severity,
-    expected: writeup.expected,
-    actual: detection.subject,
-    reproduce: [],
-    evidence: at.evidence
-  };
-}
-// packages/core/src/style.ts
-var STYLE = `
-:root{color-scheme:dark;--page:#0b0b0b;--raised:#121211;--sunk:#080808;--line:#222221;--line-strong:#2e2e2c;
---text:#f4f4f2;--text-2:#b0b0ad;--text-3:#8b8b87;--critical:#ff7a6e;--major:#f2a35e;
---sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Inter,sans-serif;
---mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace}
-*{box-sizing:border-box}
-html{background:var(--page);scrollbar-color:var(--line-strong) transparent}
-body{margin:0;color:var(--text);font:15px/1.55 var(--sans);font-variant-numeric:tabular-nums;
--webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-::selection{background:#3a3a37;color:var(--text)}
-:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
-a{color:inherit;text-decoration:underline;text-decoration-color:#4a4a47;text-underline-offset:3px}
-a:hover{text-decoration-color:var(--text-2)}
-main{max-width:920px;margin:0 auto;padding:56px 32px 80px}
-header{padding-bottom:32px;border-bottom:1px solid var(--line)}
-h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-0.015em;margin:0}
-.target{margin:8px 0 0;color:var(--text-2);font-size:14px;overflow-wrap:anywhere}
-.summary{margin:20px 0 0;font-size:17px}
-.counts{display:flex;flex-wrap:wrap;gap:8px 40px;margin:20px 0 0}
-.counts div{display:flex;flex-direction:column-reverse}
-.counts dt{font-size:13px;color:var(--text-3)}
-.counts dd{margin:0;font-size:24px;line-height:1.2;font-weight:600}
-.counts .none dd{color:var(--text-3);font-weight:500}
-.counts .critical dd{color:var(--critical)}.counts .major dd{color:var(--major)}
-section{margin-top:56px}
-h2{font-size:18px;line-height:1.3;font-weight:600;margin:0 0 4px}
-.count{color:var(--text-3);font-weight:500;margin-left:6px}
-.finding{padding:28px 0;border-bottom:1px solid var(--line)}
-.finding:last-child{border-bottom:0}
-h3{font-size:16px;line-height:1.4;font-weight:600;margin:0;text-wrap:balance}
-.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--text-2)}
-.meta span{overflow-wrap:anywhere}
-.sev{font-weight:600;color:var(--text-2)}
-.sev.critical{color:var(--critical)}.sev.major{color:var(--major)}
-.facts{display:grid;grid-template-columns:88px 1fr;gap:6px 16px;margin:18px 0 0;font-size:14px}
-.facts dt{color:var(--text-3)}.facts dd{margin:0}
-.steps{margin:16px 0 0;padding-left:22px;font-size:14px;color:var(--text-2)}
-.steps li{padding-left:4px;margin:3px 0}
-.steps li::marker{color:var(--text-3)}
-.media{margin-top:20px;max-width:880px}
-figure{margin:0;min-width:0}
-figure a{display:block;text-decoration:none}
-img,video{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;object-position:top;border:1px solid var(--line-strong);border-radius:8px;background:var(--sunk)}
-p,dd,li,figcaption{text-wrap:pretty}
-figcaption{margin-top:8px;font-size:12px;color:var(--text-3)}
-.log{margin:16px 0 0;padding:12px 14px;background:var(--raised);border:1px solid var(--line);border-radius:8px;
-font:12px/1.6 var(--mono);color:var(--text-2);white-space:pre-wrap;overflow-wrap:anywhere}
-.table{margin-top:16px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:12px;font-weight:500;color:var(--text-3);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
-td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
-th:first-child,td:first-child{padding-left:0}
-.num{text-align:right;white-space:nowrap}
-.path{font:12px/1.6 var(--mono);color:var(--text-2);overflow-wrap:anywhere}
-code{font:12.5px var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
-.note{margin:16px 0 0;font-size:14px;color:var(--text-2)}
-@media (max-width:600px){main{padding:32px 20px 56px}h1{font-size:22px}.counts{gap:8px 28px}
-.facts{grid-template-columns:1fr;gap:2px}.facts dd{margin-bottom:8px}}
-`;
-
-// packages/core/src/html.ts
-var ESCAPES = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
-};
-function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
-}
-function duration2(ms) {
-  const total = Math.round(ms / 1000);
-  if (total < 60)
-    return `${total} s`;
-  const minutes = Math.floor(total / 60);
-  const rest = total % 60;
-  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
-}
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function humanTime(iso) {
-  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (parts === null)
-    return iso;
-  const [, year, month, day, hour, minute] = parts;
-  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? month} ${year}, ${hour}:${minute} UTC`;
-}
-var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-var isDetected = (bug) => SOURCE_OF[bug.kind] === "detected";
-var SEVERITY_NAME = {
-  critical: "Critical",
-  major: "Major",
-  minor: "Minor",
-  cosmetic: "Cosmetic"
-};
-function where(bug) {
-  const element = bug.place.locator === undefined ? "" : ` · ${describe2(bug.place.locator)}`;
-  return `${bug.place.page}${element}`;
-}
-function evidence(bug, assets) {
-  const shot = bug.evidence.screenshot === undefined ? undefined : assets.get(bug.evidence.screenshot);
-  const clip = bug.evidence.clip === undefined ? undefined : assets.get(bug.evidence.clip);
-  const media = clip !== undefined ? `<figure><video controls muted preload="none"${shot === undefined ? "" : ` poster="${shot}"`} src="${clip}"></video><figcaption>The screen when it was found; play for the steps before it</figcaption></figure>` : shot !== undefined ? `<figure><a href="${shot}" target="_blank" rel="noopener"><img alt="The screen when it was found" src="${shot}"></a><figcaption>The screen when it was found</figcaption></figure>` : "";
-  const logs = [
-    ...bug.evidence.console.map((line) => `console  ${line}`),
-    ...bug.evidence.network.map((line) => `network  ${line}`)
-  ];
-  return [
-    media === "" ? "" : `<div class="media">${media}</div>`,
-    logs.length === 0 ? "" : `<pre class="log">${escapeHtml(logs.join(`
-`))}</pre>`
-  ].join("");
-}
-function finding(item, assets) {
-  const { bug } = item;
-  const detected = isDetected(bug);
-  const source = detected ? `Detected: ${bug.kind}` : `Reported${item.alsoDetected ? ", also detected" : ""}`;
-  const steps = bug.reproduce.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
-  const facts = detected ? "" : `<dl class="facts"><dt>Expected</dt><dd>${escapeHtml(bug.expected)}</dd><dt>Actual</dt><dd>${escapeHtml(bug.actual)}</dd></dl>`;
-  return `<article class="finding">
-<h3>${escapeHtml(bug.title)}</h3>
-<p class="meta"><span class="sev ${bug.severity}">${SEVERITY_NAME[bug.severity]}</span><span>${source}</span><span>${escapeHtml(where(bug))}</span><span>${detected ? "Seen in" : "Found by"} ${escapeHtml(item.foundBy.join(", "))}, step ${bug.evidence.atStep}</span></p>
-${facts}
-${steps === "" ? "" : `<ol class="steps">${steps}</ol>`}
-${evidence(bug, assets)}
-</article>`;
-}
-function group(title, items, assets) {
-  if (items.length === 0)
-    return "";
-  return `<section><h2>${title} <span class="count">${items.length}</span></h2>
-${items.map((item) => finding(item, assets)).join(`
-`)}</section>`;
-}
-function counts(report) {
-  const { bySeverity } = report.totals;
-  return `<dl class="counts">${SEVERITIES.map((severity) => `<div class="${bySeverity[severity] > 0 ? severity : "none"}"><dt>${SEVERITY_NAME[severity]}</dt><dd>${bySeverity[severity]}</dd></div>`).join("")}</dl>`;
-}
-function sessionRow(run) {
-  const detected = run.bugs.filter(isDetected).length;
-  const cells = [
-    `<td>${escapeHtml(run.persona)}</td>`,
-    `<td class="num">${duration2(run.durationMs)}</td>`,
-    `<td class="num">${run.bugs.length - detected}</td>`,
-    `<td class="num">${detected}</td>`,
-    `<td>${run.finished ? "Yes" : "Stopped"}</td>`,
-    `<td class="path">${escapeHtml(run.flow ?? "")}</td>`
-  ];
-  return `<tr>${cells.join("")}</tr>`;
-}
-function sessions(report) {
-  const tests = report.tests === undefined ? "" : `<p class="note">The recorded flows are in <code>${escapeHtml(report.tests)}</code>. The <code>replay</code> tool walks them again with no model.</p>`;
-  return `<section><h2>Sessions <span class="count">${report.runs.length}</span></h2>
-<div class="table"><table><thead><tr><th>Session</th><th class="num">Time</th><th class="num">Reported</th><th class="num">Detected</th><th>Finished</th><th>Flow</th></tr></thead>
-<tbody>${report.runs.map(sessionRow).join("")}</tbody></table></div>${tests}</section>`;
-}
-var bySeverity = (a, b) => SEVERITIES.indexOf(a.bug.severity) - SEVERITIES.indexOf(b.bug.severity);
-function renderHtml(report, assets) {
-  const { totals } = report;
-  const reported = report.bugs.filter((item) => !isDetected(item.bug)).toSorted(bySeverity);
-  const detected = report.bugs.filter((item) => isDetected(item.bug)).toSorted(bySeverity);
-  const summary = totals.bugs === 0 ? `Nothing found in ${plural(report.runs.length, "session")}, ${duration2(totals.durationMs)}.` : `${plural(totals.bugs, "finding")} in ${plural(report.runs.length, "session")}, ${duration2(totals.durationMs)}.`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Test report: ${escapeHtml(report.target)}</title><style>${STYLE}</style></head>
-<body><main>
-<header>
-<h1>Test report</h1>
-<p class="target"><a href="${escapeHtml(report.target)}">${escapeHtml(report.target)}</a> · ${escapeHtml(humanTime(report.startedAt))}</p>
-<p class="summary">${summary}</p>
-${counts(report)}
-</header>
-${group("Reported", reported, assets)}
-${group("Detected with no model", detected, assets)}
-${sessions(report)}
-</main></body></html>`;
-}
-// apps/cli/src/driver.ts
-class StepError extends Error {
-}
-
-// apps/cli/src/findings.ts
-function asBugs(persona, found) {
-  return found.map((item, at) => detectedBug(item.detection, {
-    persona,
-    n: at + 1,
-    evidence: {
-      ...item.screenshot === undefined ? {} : { screenshot: item.screenshot },
-      console: [],
-      network: [],
-      atStep: item.atStep,
-      atMs: item.atMs
-    }
-  }));
-}
-
 // apps/cli/src/inspect-tools.ts
-import { readdirSync, statSync } from "node:fs";
-import { join as join7 } from "node:path";
+import { readdirSync as readdirSync2, statSync } from "node:fs";
+import { join as join18 } from "node:path";
 
 // apps/cli/src/phone-pass.ts
-import { mkdirSync as mkdirSync2 } from "node:fs";
-import { join as join5 } from "node:path";
-
-// apps/cli/src/macos/session.ts
-import { mkdirSync } from "node:fs";
-
-// apps/cli/src/sys.ts
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { delimiter, dirname, join as join2 } from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
-function runShown(argv) {
-  const [program = "", ...args] = argv;
-  return new Promise((done, fail) => {
-    const child = spawn(program, args, { stdio: ["ignore", 2, 2] });
-    child.on("error", fail);
-    child.on("close", (code) => done(code ?? 1));
-  });
-}
-function run(argv, options = {}) {
-  const [program = "", ...args] = argv;
-  return new Promise((done, fail) => {
-    const child = spawn(program, args, {
-      cwd: options.cwd,
-      env: options.env ?? process.env,
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    const out = [];
-    const err = [];
-    child.stdout.on("data", (chunk) => out.push(chunk));
-    child.stderr.on("data", (chunk) => err.push(chunk));
-    const timer = options.timeoutMs === undefined ? undefined : setTimeout(() => child.kill("SIGTERM"), options.timeoutMs);
-    child.on("error", (error) => {
-      clearTimeout(timer);
-      fail(error);
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      done({
-        code: code ?? 1,
-        stdout: Buffer.concat(out).toString(),
-        stderr: Buffer.concat(err).toString()
-      });
-    });
-  });
-}
-var sleep = (ms) => wait(ms);
-async function readJson(file) {
-  return JSON.parse(await readFile(file, "utf8"));
-}
-async function readBase64(file) {
-  return (await readFile(file)).toString("base64");
-}
-async function readBytes(file) {
-  return readFile(file);
-}
-async function writeText(file, text) {
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, text);
-}
-function which(program) {
-  for (const dir of (process.env["PATH"] ?? "").split(delimiter)) {
-    const path = join2(dir, program);
-    if (dir !== "" && existsSync(path))
-      return path;
-  }
-  return;
-}
-
-// apps/cli/src/settle.ts
-var SAMPLE_MS = 250;
-async function settle2(read, quietMs = 1000, capMs = 6000) {
-  const start = Date.now();
-  let last = await read();
-  let since = Date.now();
-  while (Date.now() - start < capMs) {
-    await sleep(SAMPLE_MS);
-    const now = await read();
-    if (now !== last) {
-      last = now;
-      since = Date.now();
-    } else if (Date.now() - since >= quietMs)
-      return last;
-  }
-  return last;
-}
-async function retry(check, timeoutMs) {
-  const start = Date.now();
-  let result = await check();
-  while (!result.ok && Date.now() - start < timeoutMs) {
-    await sleep(SAMPLE_MS);
-    result = await check();
-  }
-  return result;
-}
-
-// apps/cli/src/macos/fresh.ts
-async function twin(args) {
-  const ran = await run(["twin", ...args]);
-  if (ran.code !== 0)
-    throw new StepError(`twin ${args.join(" ")}: ${ran.stderr.trim()}`);
-}
-async function cloneTwin(base) {
-  const name = `${base}-run-${process.pid}-${Date.now() % 1e5}`;
-  await twin(["create", name, "--from", base]);
-  try {
-    await twin(["up", name, "--wait", "--timeout", "180000"]);
-  } catch (error) {
-    await removeTwin(name);
-    throw error;
-  }
-  return name;
-}
-async function removeTwin(name) {
-  await run(["twin", "down", name, "--force"]);
-  await run(["twin", "rm", name]);
-}
-
-// apps/cli/src/macos/guest.ts
-var AGENT = "/usr/local/bin/agent-desktop";
-async function exec(twin, args, timeoutMs = 30000) {
-  const ran = await run(["twin", "exec", twin, "--timeout", String(timeoutMs), "--", ...args]);
-  const out = ran.stdout;
-  const err = ran.stderr;
-  if (ran.code !== 0 && out.trim() === "")
-    throw new StepError(err.trim() || `${args[0]} failed`);
-  return out;
-}
-async function agent(twin, args) {
-  const out = await exec(twin, [AGENT, ...args]);
-  let reply;
-  try {
-    reply = JSON.parse(out);
-  } catch {
-    throw new StepError(`agent-desktop ${args[0]}: ${out.slice(0, 200)}`);
-  }
-  if (!reply.ok)
-    throw new StepError(`agent-desktop ${args[0]}: ${reply.error?.message ?? "failed"}`);
-  return reply.data ?? {};
-}
-var clean = (text) => text.replace(/[‎‏⁦-⁩]/g, "").trim();
-var UNNAMED_GROUPS = new Set(["group", "none", "unknown"]);
-function line(node, depth) {
-  const name = node.name ? clean(node.name) : "";
-  const value = node.value ? clean(node.value) : "";
-  const short = node.ref_id ? node.ref_id.split(":").pop() : undefined;
-  if (UNNAMED_GROUPS.has(node.role ?? "") && name === "" && short === undefined)
-    return;
-  const label = name === "" ? "" : ` ${JSON.stringify(name)}`;
-  const ref = short === undefined ? "" : ` [ref=${short}]`;
-  const shown = value === "" || value === name ? "" : `: ${value}`;
-  const text = `${"  ".repeat(depth)}- ${node.role ?? "unknown"}${label}${ref}${shown}`;
-  return short === undefined ? { text } : { text, short };
-}
-function render(root) {
-  const lines = [];
-  const refs = new Map;
-  const walk = (node, depth) => {
-    const own = line(node, depth);
-    if (own !== undefined)
-      lines.push(own.text);
-    if (own?.short !== undefined && node.ref_id)
-      refs.set(own.short, node.ref_id);
-    for (const child of node.children ?? [])
-      walk(child, own === undefined ? depth : depth + 1);
-  };
-  walk(root, 0);
-  return { tree: lines.join(`
-`), refs };
-}
-async function snapshot(twin, app) {
-  const data = await agent(twin, ["snapshot", "--app", app, "--compact"]);
-  if (data.tree === undefined)
-    throw new StepError(`${app} has no window to read`);
-  return render(data.tree);
-}
-function query(app, locator) {
-  return [
-    "find",
-    "--app",
-    app,
-    "--role",
-    locator.role,
-    ...locator.name === undefined ? [] : ["--name", locator.name, "--exact"]
-  ];
-}
-async function count2(twin, app, locator) {
-  const root = locator.within === undefined ? [] : [
-    "--root",
-    await resolve(twin, app, { role: locator.within.role, name: locator.within.name })
-  ];
-  const data = await agent(twin, [...query(app, locator), ...root, "--count"]);
-  return data.count ?? 0;
-}
-async function resolve(twin, app, locator) {
-  const root = locator.within === undefined ? [] : [
-    "--root",
-    await resolve(twin, app, { role: locator.within.role, name: locator.within.name })
-  ];
-  const pick = locator.nth === undefined ? ["--first"] : ["--nth", String(locator.nth)];
-  const data = await agent(twin, [...query(app, locator), ...root, ...pick]);
-  const ref = data.match?.ref_id;
-  if (!ref)
-    throw new StepError(`no element ${locator.role} ${locator.name ?? ""} to act on`);
-  return ref;
-}
-
-// apps/cli/src/macos/session.ts
-function need(step) {
-  if (step.locator === undefined)
-    throw new StepError(`${step.action} needs an element`);
-  return step.locator;
-}
-var on = async (ctx, verb, ...rest) => {
-  await agent(ctx.twin, [verb, await resolve(ctx.twin, ctx.app, need(ctx.step)), ...rest]);
-};
-async function openApp(twin, app, prepare) {
-  await exec(twin, ["/usr/bin/open", "-a", app]);
-  await settle2(async () => (await snapshot(twin, app).catch(() => ({ tree: "" }))).tree, 500, 15000);
-  if (prepare !== undefined)
-    await exec(twin, ["/bin/sh", "-c", prepare]);
-}
-var PERFORM = {
-  open: (ctx, prepare) => openApp(ctx.twin, ctx.step.value ?? ctx.app, prepare),
-  back: () => Promise.reject(new StepError("back: a desktop app has no history; press a key instead")),
-  click: (ctx) => on(ctx, "click"),
-  fill: async (ctx) => {
-    await on(ctx, "clear");
-    await on(ctx, "type", ctx.step.value ?? "");
-  },
-  select: (ctx) => on(ctx, "select", ctx.step.value ?? ""),
-  check: (ctx) => on(ctx, ctx.step.value === "false" ? "uncheck" : "check"),
-  press: async (ctx) => {
-    await agent(ctx.twin, ["press", ctx.step.value ?? "return", "--app", ctx.app]);
-  },
-  expect: async (ctx) => {
-    if (await count2(ctx.twin, ctx.app, need(ctx.step)) === 0)
-      throw new StepError("expect: the element is not there");
-  }
-};
-
-class MacosSession {
-  target;
-  twin;
-  video;
-  names;
-  started = Date.now();
-  last = { tree: "", refs: new Map };
-  found = new Map;
-  done = 0;
-  constructor(target, twin, video, names = true) {
-    this.target = target;
-    this.twin = twin;
-    this.video = video;
-    this.names = names;
-  }
-  async observe() {
-    await settle2(async () => (this.last = await snapshot(this.twin, this.target.address)).tree, 500, 4000);
-    return { tree: this.last.tree, url: `app:${this.target.address}`, facts: [] };
-  }
-  async locate(ref) {
-    const found = lineage(this.last.tree, ref);
-    if (found === undefined || !this.last.refs.has(ref))
-      throw new StepError(`ref ${ref} is not in the last snapshot; take a new one`);
-    const containers = found.ancestors.flatMap((node) => node.name === undefined ? [] : [{ role: node.role, name: node.name }]);
-    const options = candidates({
-      role: found.node.role,
-      ...found.node.name === undefined ? {} : { name: found.node.name },
-      containers
-    });
-    for (const option of options) {
-      if (await count2(this.twin, this.target.address, option) === 1)
-        return option;
-    }
-    const first = options[0];
-    if (first === undefined)
-      throw new StepError(`ref ${ref}: no locator`);
-    const index = found.node.name === undefined ? 0 : this.sameBefore(found.node.role, found.node.name, ref);
-    return withPosition(first, index);
-  }
-  sameBefore(role, name, ref) {
-    const lines = this.last.tree.split(`
-`);
-    const at = lines.findIndex((line) => line.includes(`[ref=${ref}]`));
-    return lines.slice(0, at).filter((line) => line.includes(`- ${role} ${JSON.stringify(name)}`)).length;
-  }
-  async act(request) {
-    const locator = request.ref === undefined ? undefined : await this.locate(request.ref);
-    const draft = {
-      action: request.action,
-      ...locator === undefined ? {} : { locator },
-      ...request.value === undefined ? {} : { value: request.value }
-    };
-    await this.perform({ ...draft, checkpoint: { url: "", aria: "", console: [] } });
-    return { ...draft, checkpoint: await this.checkpoint() };
-  }
-  async perform(step) {
-    await PERFORM[step.action]({ twin: this.twin, app: this.target.address, step }, this.target.prepare);
-    this.done += 1;
-  }
-  async read() {
-    const { tree } = await snapshot(this.twin, this.target.address);
-    return { url: `app:${this.target.address}`, aria: tree, console: [] };
-  }
-  async waitFor(text) {
-    return (await this.checkpoint()).aria.includes(text);
-  }
-  async checkpoint() {
-    await settle2(async () => (await this.read()).aria, 600, 5000);
-    const now = await this.read();
-    for (const locator of this.names ? unnamedControls(now.aria) : []) {
-      const subject = `${describe2(locator)} with no name`;
-      if (!this.found.has(subject))
-        this.found.set(subject, {
-          detection: { kind: "unnamed-control", subject, page: now.url, locator },
-          atStep: this.done,
-          atMs: this.elapsedMs()
-        });
-    }
-    return now;
-  }
-  async place(ref) {
-    const page = `app:${this.target.address}`;
-    return ref === undefined ? { page } : { page, locator: await this.locate(ref) };
-  }
-  detected() {
-    return [...this.found.values()];
-  }
-  matches(expected, timeoutMs) {
-    return retry(async () => {
-      const difference = compareCheckpoint(expected, await this.read());
-      return { ok: difference.ok, message: difference.ok ? "" : difference.message };
-    }, timeoutMs);
-  }
-  async screenshot(file, full) {
-    const size = full ? [] : ["--max", String(this.target.viewport.width)];
-    const ran = await run(["twin", "screenshot", this.twin, "-o", file, ...size]);
-    if (ran.code !== 0)
-      throw new StepError(`twin screenshot failed: ${ran.stderr}`);
-  }
-  evidence() {
-    return { console: [], network: [] };
-  }
-  elapsedMs() {
-    return Date.now() - this.started;
-  }
-  async close() {
-    if (this.video !== undefined)
-      await run(["twin", "record", "stop", this.twin]);
-    if (this.target.fresh === true)
-      await removeTwin(this.twin);
-    return this.video;
-  }
-}
-async function openMacos(target, options) {
-  if (target.twin === undefined)
-    throw new Error("a macOS target names its twin: twin:<name>:<app>");
-  const twin = target.fresh === true ? await cloneTwin(target.twin) : target.twin;
-  let video;
-  if (options.videoDir !== undefined) {
-    mkdirSync(options.videoDir, { recursive: true });
-    const said = (await run(["twin", "record", "start", twin, "--to", options.videoDir])).stdout;
-    video = /recording into (\S+)/.exec(said)?.[1];
-  }
-  const names = options.detectors?.only?.includes("unnamed-control") ?? true;
-  return new MacosSession(target, twin, video, names);
-}
-
-// apps/cli/src/web/browser.ts
-import { createRequire as createRequire2 } from "node:module";
-import { dirname as dirname2, join as join3 } from "node:path";
-import { chromium } from "playwright";
-var MISSING = /Executable doesn't exist|playwright install/i;
-async function install() {
-  const into = process.env["PLAYWRIGHT_BROWSERS_PATH"] ?? "Playwright's cache";
-  process.stderr.write(`test-anything: Chromium is not installed yet; downloading it once into ${into} (about 300 MB)…
-`);
-  const cli = join3(dirname2(createRequire2(import.meta.url).resolve("playwright")), "cli.js");
-  const code = await runShown([process.execPath, cli, "install", "chromium"]);
-  if (code !== 0)
-    throw new Error("could not install Chromium: run `npx playwright install chromium` and try again");
-  process.stderr.write(`test-anything: Chromium is installed.
-`);
-}
-async function launchChromium() {
-  try {
-    return await chromium.launch();
-  } catch (error) {
-    if (!(error instanceof Error) || !MISSING.test(error.message))
-      throw error;
-  }
-  await install();
-  return chromium.launch();
-}
-var installed;
-function ensureChromium() {
-  installed ??= launchChromium().then((browser) => browser.close());
-  installed.catch(() => {
-    installed = undefined;
-  });
-  return installed;
-}
-
-// apps/cli/src/web/determinism.ts
-var START = Date.parse("2030-01-01T09:00:00Z");
-var STEP_MS = 1000;
-var SEEDED = `(() => {
-  let load = 0
-  try {
-    load = Number(sessionStorage.getItem('test-anything-loads') || 0)
-    sessionStorage.setItem('test-anything-loads', String(load + 1))
-  } catch {}
-  let seed = (0x5eed1234 + Math.imul(load, 0x9e3779b9)) | 0
-  const next = () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return (t ^ (t >>> 14)) >>> 0
-  }
-  Math.random = () => next() / 4294967296
-  if (!globalThis.crypto) return
-  const fill = (array) => {
-    const view = new Uint8Array(array.buffer, array.byteOffset, array.byteLength)
-    for (let i = 0; i < view.length; i++) view[i] = next() & 255
-    return array
-  }
-  crypto.getRandomValues = fill
-  crypto.randomUUID = () => {
-    const b = fill(new Uint8Array(16))
-    b[6] = (b[6] & 15) | 64
-    b[8] = (b[8] & 63) | 128
-    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
-    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20)
-  }
-})()`;
-async function makeDeterministic(context) {
-  await context.addInitScript(SEEDED);
-  await context.clock.setFixedTime(START);
-}
-async function clockAt(context, n) {
-  await context.clock.setFixedTime(START + n * STEP_MS);
-}
-
-// apps/cli/src/web/locate.ts
-function toPlaywright(page, locator) {
-  const scope = locator.within ? page.getByRole(locator.within.role, { name: locator.within.name, exact: true }) : page;
-  const own = locator.name === undefined ? scope.getByRole(locator.role) : scope.getByRole(locator.role, { name: locator.name, exact: true });
-  return locator.nth === undefined ? own : own.nth(locator.nth);
-}
-var PROBE = "data-test-anything-probe";
-async function head(page, mark) {
-  const text = await page.locator(`[${PROBE}="${mark}"]`).ariaSnapshot({ timeout: 2000 });
-  return parseLine(text.split(`
-`)[0] ?? "");
-}
-async function markAll(page, refs) {
-  for (const [at, ref] of refs.entries()) {
-    await page.locator(`aria-ref=${ref}`).evaluate((el, [name, value]) => el.setAttribute(name, value), [PROBE, String(at)]);
-  }
-  return async () => {
-    await page.evaluate(`document.querySelectorAll('[${PROBE}]').forEach((el) => el.removeAttribute('${PROBE}'))`);
-  };
-}
-async function locate(page, tree, ref) {
-  const target = page.locator(`aria-ref=${ref}`);
-  if (await target.count() !== 1)
-    throw new StepError(`ref ${ref} is not on the page any more; take a new snapshot`);
-  const found = lineage(tree, ref);
-  if (found === undefined)
-    throw new StepError(`ref ${ref} is not an element you can act on`);
-  const handle = await target.elementHandle();
-  const ancestors = found.ancestors.flatMap((node) => node.ref === undefined ? [] : [node.ref]);
-  const unmark = await markAll(page, [ref, ...ancestors]);
-  const own = await head(page, 0);
-  const containers = [];
-  for (const at of ancestors.keys()) {
-    const named = await head(page, at + 1);
-    if (named?.name !== undefined)
-      containers.push({ role: named.role, name: named.name });
-  }
-  await unmark();
-  if (own === undefined)
-    throw new StepError(`ref ${ref} is not an element you can act on`);
-  const options = candidates({
-    role: own.role,
-    ...own.name === undefined ? {} : { name: own.name },
-    containers
-  });
-  for (const option of options) {
-    const matches = toPlaywright(page, option);
-    if (await matches.count() !== 1)
-      continue;
-    if (await matches.evaluate((el, wanted) => el === wanted, handle))
-      return option;
-  }
-  const first = options[0];
-  if (first === undefined)
-    throw new StepError(`ref ${ref}: no locator`);
-  const index = await toPlaywright(page, first).evaluateAll((els, wanted) => els.indexOf(wanted), handle);
-  if (index < 0)
-    throw new StepError(`ref ${ref}: its role and name do not find it`);
-  return withPosition(first, index);
-}
-
-// apps/cli/src/web/watch.ts
-import { join as join4 } from "node:path";
-var STUCK_MS = 1e4;
-var LINK_MS = 5000;
-var MAX_LINKS = 40;
-var SUBJECT_CHARS = 200;
-var PROBE2 = `(() => {
-  const say = (el) => {
-    const id = el.id ? '#' + el.id : ''
-    const text = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)
-    return el.tagName.toLowerCase() + id + (text ? ' "' + text + '"' : '')
-  }
-  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
-  const root = document.documentElement
-  const client = root.clientWidth
-  const over = (el) => el && el !== document.body && el.getBoundingClientRect().right > client + 1
-  let wide = ''
-  if (root.scrollWidth > client + 1)
-    for (const el of document.body.querySelectorAll('*'))
-      if (over(el) && !over(el.parentElement)) { wide = say(el); break }
-  const images = [...document.images].filter((i) => !i.hasAttribute('alt') && shown(i))
-    .map((i) => i.currentSrc || i.src)
-  const busy = [...document.querySelectorAll(
-    '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), [class*="spinner" i]')]
-    .concat([...document.body.querySelectorAll('*')].filter((el) =>
-      el.children.length === 0 && /^\\s*loading\\b/i.test(el.textContent || '')))
-    .filter(shown).map(say)
-  const links = [...document.querySelectorAll('a[href]')]
-    .filter((a) => a.href.startsWith(location.origin + '/'))
-    .map((a) => ({ href: a.href.split('#')[0], name: (a.textContent || '').trim().replace(/\\s+/g, ' ') }))
-  return { scroll: root.scrollWidth, client, wide, images, busy: [...new Set(busy)], links }
-})()`;
-var cut = (text) => text.length > SUBJECT_CHARS ? `${text.slice(0, SUBJECT_CHARS)}…` : text;
-var RESOURCE_LINE = /^Failed to load resource/;
-
-class Watch {
-  page;
-  where;
-  dir;
-  found = new Map;
-  queued = [];
-  checked = new Set;
-  loading = new Map;
-  enabled;
-  stuckMs;
-  constructor(page, where, dir, options = {}) {
-    this.page = page;
-    this.where = where;
-    this.dir = dir;
-    this.enabled = new Set(options.only ?? DETECTORS);
-    this.stuckMs = options.stuckMs ?? STUCK_MS;
-    page.on("console", (message) => {
-      if (message.type() === "error" && !RESOURCE_LINE.test(message.text()))
-        this.queue("console-error", cut(message.text()));
-    });
-    page.on("pageerror", (error) => this.queue("console-error", cut(`uncaught ${error.name}: ${error.message}`)));
-    page.on("response", (response) => {
-      if (response.status() < 400)
-        return;
-      const request = response.request();
-      const kind = request.resourceType() === "document" ? "broken-link" : "failed-request";
-      const subject = `${response.status()} ${request.method()} ${this.where(response.url())}`;
-      this.queue(kind, subject);
-    });
-    page.on("requestfailed", (request) => {
-      const reason = request.failure()?.errorText ?? "";
-      if (reason !== "net::ERR_ABORTED")
-        this.queue("failed-request", `${request.method()} ${this.where(request.url())}: ${reason}`);
-    });
-  }
-  queue(kind, subject, locator) {
-    if (!this.enabled.has(kind))
-      return;
-    this.queued.push({
-      kind,
-      subject,
-      page: this.where(this.page.url()),
-      ...locator === undefined ? {} : { locator }
-    });
-  }
-  async scan(atStep, atMs) {
-    const tree = await this.page.ariaSnapshot().catch(() => "");
-    const probe = await this.page.evaluate(PROBE2).catch(() => {
-      return;
-    });
-    for (const locator of unnamedControls(tree))
-      this.queue("unnamed-control", describeControl(locator), locator);
-    if (probe !== undefined) {
-      this.fromProbe(probe, atMs);
-      if (this.enabled.has("broken-link"))
-        await this.links(probe.links);
-    }
-    await this.stamp(atStep, atMs);
-  }
-  fromProbe(probe, atMs) {
-    if (probe.wide !== "")
-      this.queue("overflow", `${probe.wide} (${probe.scroll} px wide on a ${probe.client} px screen)`);
-    for (const image of probe.images)
-      this.queue("missing-alt", this.where(image));
-    const present = new Set(probe.busy);
-    for (const seen of this.loading.keys())
-      if (!present.has(seen))
-        this.loading.delete(seen);
-    for (const busy of probe.busy) {
-      const since = this.loading.get(busy) ?? atMs;
-      this.loading.set(busy, since);
-      if (atMs - since >= this.stuckMs)
-        this.queue("stuck-loading", `${busy} (still shown after ${this.stuckMs / 1000} s)`);
-    }
-  }
-  async links(links) {
-    const fresh = links.filter((link) => !this.checked.has(link.href)).slice(0, MAX_LINKS);
-    for (const link of fresh) {
-      this.checked.add(link.href);
-      const status = await this.page.context().request.get(link.href, { failOnStatusCode: false, timeout: LINK_MS }).then((response) => response.status()).catch(() => 0);
-      if (status >= 400 || status === 0)
-        this.queue("broken-link", `${status === 0 ? "no answer" : status} GET ${this.where(link.href)}`, link.name === "" ? undefined : { role: "link", name: link.name });
-    }
-  }
-  async stamp(atStep, atMs) {
-    for (const detection of this.queued.splice(0)) {
-      const key = detectionKey(detection);
-      if (this.found.has(key))
-        continue;
-      const screenshot = this.dir === undefined ? undefined : `detected-${this.found.size + 1}.png`;
-      if (screenshot !== undefined && this.dir !== undefined)
-        await this.page.screenshot({ path: join4(this.dir, screenshot) }).catch(() => {
-          return;
-        });
-      this.found.set(key, {
-        detection,
-        atStep,
-        atMs,
-        ...screenshot === undefined ? {} : { screenshot }
-      });
-    }
-  }
-  async finish(atStep, atMs) {
-    if (this.loading.size === 0)
-      return;
-    const first = Math.min(...this.loading.values());
-    const wait = first + this.stuckMs - atMs();
-    if (wait > 0)
-      await sleep(wait);
-    await this.scan(atStep, atMs());
-  }
-  all() {
-    return [...this.found.values()];
-  }
-}
-function describeControl(locator) {
-  return locator.within === undefined ? `${locator.role} with no name` : `${locator.role} with no name in ${locator.within.role} "${locator.within.name}"`;
-}
-
-// apps/cli/src/web/session.ts
-var ACTION_MS = 5000;
-var TREE_LIMIT = 16000;
-var OVERFLOW = "({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })";
-function need2(step) {
-  if (step.locator === undefined)
-    throw new StepError(`${step.action} needs an element`);
-  return step.locator;
-}
-var PERFORM2 = {
-  open: ({ page, base, step }) => page.goto(new URL(step.value ?? "/", base).href),
-  back: ({ page }) => page.goBack(),
-  click: ({ page, step }) => toPlaywright(page, need2(step)).click({ timeout: ACTION_MS }),
-  fill: ({ page, step }) => toPlaywright(page, need2(step)).fill(step.value ?? "", { timeout: ACTION_MS }),
-  select: ({ page, step }) => toPlaywright(page, need2(step)).selectOption(step.value ?? "", { timeout: ACTION_MS }),
-  check: ({ page, step }) => toPlaywright(page, need2(step)).setChecked(step.value !== "false", { timeout: ACTION_MS }),
-  press: ({ page, step }) => step.locator === undefined ? page.keyboard.press(step.value ?? "Enter") : toPlaywright(page, step.locator).press(step.value ?? "Enter", { timeout: ACTION_MS }),
-  expect: ({ page, step }) => toPlaywright(page, need2(step)).waitFor({ state: "visible", timeout: ACTION_MS })
-};
-function relative(base, url) {
-  const at = new URL(url);
-  return at.origin === new URL(base).origin ? `${at.pathname}${at.search}${at.hash}` : url;
-}
-
-class WebSession {
-  context;
-  page;
-  target;
-  started = Date.now();
-  console = [];
-  network = [];
-  seen = { console: 0, network: 0 };
-  checkpointed = 0;
-  lastTree = "";
-  done = 0;
-  watch;
-  constructor(context, page, target, options) {
-    this.context = context;
-    this.page = page;
-    this.target = target;
-    const where = (url) => relative(target.address, url);
-    this.watch = new Watch(page, where, options.evidenceDir, options.detectors);
-    page.on("console", (message) => {
-      if (message.type() === "error")
-        this.console.push(message.text());
-    });
-    page.on("pageerror", (error) => this.console.push(`uncaught ${error.name}: ${error.message}`));
-    page.on("response", (response) => {
-      if (response.status() >= 400)
-        this.network.push(`${response.status()} ${response.request().method()} ${relative(target.address, response.url())}`);
-    });
-    page.on("requestfailed", (request) => this.network.push(`failed ${request.method()} ${request.url()}: ${request.failure()?.errorText ?? ""}`));
-  }
-  async observe() {
-    await settle2(() => this.page.ariaSnapshot({ mode: "ai" }), 500, 3000);
-    await this.watch.scan(this.done, this.elapsedMs());
-    const tree = await this.page.ariaSnapshot({ mode: "ai" });
-    this.lastTree = tree;
-    const facts = [
-      ...this.console.slice(this.seen.console).map((line) => `console error: ${line}`),
-      ...this.network.slice(this.seen.network).map((line) => `request failed: ${line}`),
-      ...await this.overflow()
-    ];
-    this.seen = { console: this.console.length, network: this.network.length };
-    const shown = tree.length > TREE_LIMIT ? `${tree.slice(0, TREE_LIMIT)}
-… (tree cut)` : tree;
-    return { tree: shown, url: this.page.url(), facts };
-  }
-  async overflow() {
-    const { scroll, client } = await this.page.evaluate(OVERFLOW);
-    return scroll > client + 1 ? [`the page is ${scroll} px wide on a ${client} px wide screen (sideways scrolling)`] : [];
-  }
-  async act(request) {
-    const locator = request.ref === undefined ? undefined : await locate(this.page, this.lastTree, request.ref);
-    const value = request.action === "open" && request.value !== undefined ? relative(this.target.address, new URL(request.value, this.target.address).href) : request.value;
-    const draft = {
-      action: request.action,
-      ...locator === undefined ? {} : { locator },
-      ...value === undefined ? {} : { value }
-    };
-    await this.perform({ ...draft, checkpoint: { url: "", aria: "", console: [] } });
-    return { ...draft, checkpoint: await this.checkpoint() };
-  }
-  async perform(step) {
-    try {
-      await clockAt(this.context, this.done);
-      await PERFORM2[step.action]({ page: this.page, base: this.target.address, step });
-      this.done += 1;
-    } catch (error) {
-      if (error instanceof StepError)
-        throw error;
-      const text = error instanceof Error ? error.message.split(`
-`)[0] : String(error);
-      throw new StepError(`${step.action} failed: ${text}`);
-    }
-  }
-  async read() {
-    const aria = await this.page.ariaSnapshot();
-    return {
-      url: relative(this.target.address, this.page.url()),
-      aria,
-      console: this.console.slice(this.checkpointed)
-    };
-  }
-  async waitFor(text, timeoutMs) {
-    const seen = await this.page.getByText(text).first().waitFor({ state: "visible", timeout: timeoutMs }).then(() => true, () => false);
-    await this.watch.scan(this.done, this.elapsedMs());
-    return seen;
-  }
-  async checkpoint() {
-    await settle2(async () => (await this.read()).aria);
-    const now = await this.read();
-    this.checkpointed = this.console.length;
-    await this.watch.scan(this.done, this.elapsedMs());
-    return now;
-  }
-  async matches(expected, timeoutMs) {
-    const result = await retry(async () => {
-      const difference = compareCheckpoint(expected, await this.read());
-      return { ok: difference.ok, message: difference.ok ? "" : difference.message };
-    }, timeoutMs);
-    this.checkpointed = this.console.length;
-    await this.watch.scan(this.done, this.elapsedMs());
-    return result;
-  }
-  async screenshot(file, full) {
-    await this.page.screenshot({ path: file, fullPage: full });
-  }
-  async place(ref) {
-    const locator = ref === undefined ? undefined : await locate(this.page, this.lastTree, ref);
-    return {
-      page: relative(this.target.address, this.page.url()),
-      ...locator === undefined ? {} : { locator }
-    };
-  }
-  detected() {
-    return this.watch.all();
-  }
-  evidence() {
-    return { console: [...this.console], network: [...this.network] };
-  }
-  elapsedMs() {
-    return Date.now() - this.started;
-  }
-  async close() {
-    const video = this.page.video();
-    await this.watch.finish(this.done, () => this.elapsedMs()).catch(() => {
-      return;
-    });
-    await this.context.close();
-    await this.context.browser()?.close();
-    return video === null ? undefined : await video.path();
-  }
-}
-async function openWeb(target, options) {
-  const browser = await launchChromium();
-  const context = await browser.newContext({
-    viewport: target.viewport,
-    colorScheme: target.colorScheme ?? "no-preference",
-    ...options.videoDir === undefined ? {} : { recordVideo: { dir: options.videoDir, size: target.viewport } }
-  });
-  await makeDeterministic(context);
-  const page = await context.newPage();
-  return new WebSession(context, page, target, options);
-}
-
-// apps/cli/src/session.ts
-var DRIVERS2 = {
-  web: { open: openWeb, prepare: ensureChromium, resizable: true },
-  macos: { open: openMacos, prepare: () => Promise.resolve(), resizable: false }
-};
-async function openSession(target, options) {
-  const driver = DRIVERS2[target.driver];
-  await driver.prepare();
-  return driver.open(target, options);
-}
-function resizable(target) {
-  return DRIVERS2[target.driver].resizable;
-}
-
-// apps/cli/src/phone-pass.ts
+import { mkdirSync as mkdirSync5 } from "node:fs";
+import { join as join16 } from "node:path";
 var PHONE_PASS = "phone-pass";
 var PHONE = { width: 390, height: 844 };
 var SIDE_BY_SIDE = 3;
@@ -25097,8 +27457,8 @@ async function walk(file, evidence, detectors) {
   if (!parsed.ok)
     return [];
   const { name, target, steps } = parsed.value;
-  const dir = join5(evidence, name);
-  mkdirSync2(dir, { recursive: true });
+  const dir = join16(evidence, name);
+  mkdirSync5(dir, { recursive: true });
   const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: dir, detectors });
   try {
     for (const step of steps) {
@@ -25117,15 +27477,15 @@ async function walk(file, evidence, detectors) {
       ...bug,
       evidence: {
         ...rest,
-        ...screenshot === undefined ? {} : { screenshot: join5(name, screenshot) }
+        ...screenshot === undefined ? {} : { screenshot: join16(name, screenshot) }
       }
     };
   });
 }
 async function phonePass(target, flows, out, detectors = {}) {
   const started = Date.now();
-  const evidence = join5(out, PHONE_PASS);
-  mkdirSync2(evidence, { recursive: true });
+  const evidence = join16(out, PHONE_PASS);
+  mkdirSync5(evidence, { recursive: true });
   const bugs = [];
   if (flows.length === 0) {
     const session = await openSession({ ...target, viewport: PHONE }, { evidenceDir: evidence, detectors });
@@ -25149,19 +27509,19 @@ async function phonePass(target, flows, out, detectors = {}) {
 }
 
 // apps/cli/src/replay.ts
-import { mkdirSync as mkdirSync3 } from "node:fs";
-import { basename, dirname as dirname3, join as join6 } from "node:path";
-var import_pngjs = __toESM(require_png(), 1);
+import { mkdirSync as mkdirSync6 } from "node:fs";
+import { basename as basename2, dirname as dirname3, join as join17 } from "node:path";
+var import_pngjs2 = __toESM(require_png(), 1);
 var MAX_PIXELS = 0.002;
 async function sameImage(baseline, session, scratch) {
   await session.screenshot(scratch, false);
-  const want = import_pngjs.PNG.sync.read(await readBytes(baseline));
-  const got = import_pngjs.PNG.sync.read(await readBytes(scratch));
+  const want = import_pngjs2.PNG.sync.read(await readBytes(baseline));
+  const got = import_pngjs2.PNG.sync.read(await readBytes(scratch));
   const share = pixelDifference(want, got);
   return share <= MAX_PIXELS ? undefined : `screenshot differs from ${baseline} in ${(share * 100).toFixed(2)}% of pixels`;
 }
 function what(step) {
-  return `${step.action} ${step.locator === undefined ? step.value ?? "" : describe2(step.locator)}`.trim();
+  return `${step.action} ${step.locator === undefined ? step.value ?? "" : describe(step.locator)}`.trim();
 }
 async function settleStep(pass, step, at) {
   const { session, options, file } = pass;
@@ -25169,13 +27529,13 @@ async function settleStep(pass, step, at) {
     const fresh = await session.checkpoint();
     if (!options.screenshots)
       return { step: { ...step, checkpoint: fresh } };
-    const image = join6(`${file.replace(/\.flow\.json$/, "")}.baseline`, `step-${at + 1}.png`);
-    mkdirSync3(dirname3(image), { recursive: true });
+    const image = join17(`${file.replace(/\.flow\.json$/, "")}.baseline`, `step-${at + 1}.png`);
+    mkdirSync6(dirname3(image), { recursive: true });
     await session.screenshot(image, false);
     return {
       step: {
         ...step,
-        checkpoint: { ...fresh, screenshot: join6(basename(dirname3(image)), basename(image)) }
+        checkpoint: { ...fresh, screenshot: join17(basename2(dirname3(image)), basename2(image)) }
       }
     };
   }
@@ -25184,8 +27544,8 @@ async function settleStep(pass, step, at) {
     return { error: seen.message };
   if (step.checkpoint.screenshot === undefined)
     return { step };
-  const scratch = join6(options.out, `${pass.flow.name}-step-${at + 1}-now.png`);
-  const differs = await sameImage(join6(dirname3(file), step.checkpoint.screenshot), session, scratch);
+  const scratch = join17(options.out, `${pass.flow.name}-step-${at + 1}-now.png`);
+  const differs = await sameImage(join17(dirname3(file), step.checkpoint.screenshot), session, scratch);
   return differs === undefined ? { step } : { error: differs };
 }
 async function replayFlow(file, flow, options) {
@@ -25195,8 +27555,8 @@ async function replayFlow(file, flow, options) {
     ...options.base === undefined ? {} : { address: options.base },
     ...options.colorScheme === undefined ? {} : { colorScheme: options.colorScheme }
   };
-  const evidence = join6(options.out, `${flow.name}-detected`);
-  mkdirSync3(evidence, { recursive: true });
+  const evidence = join17(options.out, `${flow.name}-detected`);
+  mkdirSync6(evidence, { recursive: true });
   const session = await openSession(target, {
     evidenceDir: evidence,
     ...options.detectors === undefined ? {} : { detectors: options.detectors }
@@ -25215,7 +27575,7 @@ async function replayFlow(file, flow, options) {
         steps.push(outcome.step);
         continue;
       }
-      const screenshot = join6(options.out, `${flow.name}-step-${at + 1}.png`);
+      const screenshot = join17(options.out, `${flow.name}-step-${at + 1}.png`);
       await session.screenshot(screenshot, true);
       failure = { step: at + 1, what: what(step), message: outcome.error, screenshot };
       break;
@@ -25238,7 +27598,7 @@ async function replayFlow(file, flow, options) {
   };
 }
 async function replay(options) {
-  mkdirSync3(options.out, { recursive: true });
+  mkdirSync6(options.out, { recursive: true });
   const results = [];
   for (const file of options.files) {
     const parsed = parseFlow(await readJson(file));
@@ -25246,7 +27606,7 @@ async function replay(options) {
       throw new Error(`${file}: ${parsed.error}`);
     results.push(await replayFlow(file, parsed.value, options));
   }
-  await writeText(join6(options.out, "replay.json"), JSON.stringify(results, null, 2));
+  await writeText(join17(options.out, "replay.json"), JSON.stringify(results, null, 2));
   return results;
 }
 function findings(result) {
@@ -25273,14 +27633,17 @@ var text2 = (body, isError = false) => ({
 });
 var ref = string2().describe("the [ref=…] of the element in the latest snapshot");
 var OPEN = {
-  url: string2().describe("the app: a URL, or twin:NAME:APP for a macOS app in a twin"),
+  url: string2().describe("the app: a URL, or twin:NAME:APP for an app on a twin (APP is the name on macOS, the command or .desktop name on Linux, the package on Android, the bundle id on iPhone, the program or app id on Windows)"),
   as: string2().optional().describe("who you play this session, e.g. first-time; names it"),
   viewport: string2().optional().describe("WIDTHxHEIGHT; 1280x800 by default, 390x844 a phone"),
   color_scheme: _enum(COLOR_SCHEMES).optional(),
-  detectors: array(_enum(DETECTORS)).optional().describe("which detectors look (all by default; [] for none)"),
+  device: string2().optional().describe("a device preset (iphone-17, fold-closed, tablet-768…): its size, density and touch"),
+  detectors: array(_enum(ALL_DETECTORS)).optional().describe("which detectors look (the first seven by default; [] for none; add clipped-text, small-target, under-fixed-bar, safe-area for layout geometry)"),
   stuck_ms: number2().int().positive().optional().describe("how long a loading indicator may last before it counts as stuck (10000)"),
-  prepare: string2().optional().describe("twin only: a shell command run before the app opens"),
-  fresh: boolean2().optional().describe("twin only: start from a fresh clone of its image"),
+  prepare: string2().optional().describe("twin only: a shell command run on the machine once the app is up"),
+  fresh: boolean2().optional().describe("twin only: start from a fresh clone of the twin"),
+  os: _enum(SYSTEMS).optional().describe("twin only: the system of a machine attached by its screen (windows); twin knows the rest"),
+  shell: string2().optional().describe("Windows only: the command that runs PowerShell on the machine, e.g. ssh -p 2222 me@127.0.0.1"),
   out: string2().optional().describe("the run's folder, absolute; the first open only (plugin data folder by default)")
 };
 function choiceOf(a) {
@@ -25292,9 +27655,12 @@ function choiceOf(a) {
     address: a.url,
     as: a.as,
     viewport: a.viewport,
+    device: a.device,
     colorScheme: a.color_scheme,
     prepare: a.prepare,
     fresh: a.fresh,
+    os: a.os,
+    shell: a.shell,
     out: a.out,
     detectors
   };
@@ -25333,25 +27699,46 @@ function registerActions(server, tester) {
   tool("select", { description: "Choose an option of a select.", inputSchema: { ref, option: string2() } }, (a) => tester.act("select", a.ref, a.option));
   tool("check", { description: "Set a checkbox or switch.", inputSchema: { ref, checked: boolean2() } }, (a) => tester.act("check", a.ref, String(a.checked)));
   tool("press", {
-    description: "Press a key (Tab, Enter, Escape, ArrowDown…), on an element or on whatever has focus.",
+    description: "Press a key (Tab, Enter, Escape, ArrowDown…), on an element or on whatever has focus. On a twin with no element: a key or chord as twin names it (return, escape, cmd+t; back and gohome on a phone).",
     inputSchema: { key: string2(), ref: ref.optional() }
   }, (a) => tester.act("press", a.ref, a.key));
-  tool("back", { description: "Go back in history." }, () => tester.act("back"));
+  tool("back", { description: "Go back: the browser history, or the back key on Android." }, () => tester.act("back"));
   tool("expect", {
     description: "Assert an element is shown; the recorded test will check it.",
     inputSchema: { ref }
   }, (a) => tester.act("expect", a.ref));
 }
+var pixel = number2().int().nonnegative();
+function registerScreen(server, tester) {
+  const tool = server.registerTool.bind(server);
+  tool("tap", {
+    description: "Tap or click at a point of the last screenshot, in its pixels (CSS pixels on the web). For what the tree does not show: a game, a canvas, a system with no tree. Kept in the test as the screen point pressed.",
+    inputSchema: { x: pixel, y: pixel }
+  }, (a) => tester.act("tap", undefined, `${a.x},${a.y}`));
+  tool("swipe", {
+    description: "Press at one point of the last screenshot and move to another: scroll a list, pull to refresh, drag.",
+    inputSchema: { x1: pixel, y1: pixel, x2: pixel, y2: pixel }
+  }, (a) => tester.act("swipe", undefined, `${a.x1},${a.y1},${a.x2},${a.y2}`));
+  tool("type", {
+    description: "Type text into whatever has the focus.",
+    inputSchema: { text: string2() }
+  }, (a) => tester.act("type", undefined, a.text));
+  tool("run", {
+    description: "Run a command on the twin's machine and see what it printed: install or reset the app, read its log, change a setting. A shell command on macOS, Linux and Android; PowerShell on Windows; on iPhone, simctl's arguments after its device (install App.app, launch com.x.y, openurl, spawn log show). Kept in the test, so a replay does it too.",
+    inputSchema: { command: string2() }
+  }, (a) => tester.act("run", undefined, a.command));
+}
 function register(server, tester) {
   registerLooking(server, tester);
   registerActions(server, tester);
+  registerScreen(server, tester);
 }
 
 // apps/cli/src/inspect-tools.ts
 function flowFiles(path) {
   if (!statSync(path).isDirectory())
     return [path];
-  return readdirSync(path).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join7(path, file));
+  return readdirSync2(path).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join18(path, file));
 }
 var line2 = (bug) => `- [${bug.kind}] ${bug.title} (${bug.place.page}, after step ${bug.evidence.atStep})`;
 function listed(title, bugs) {
@@ -25363,7 +27750,7 @@ async function detect(session, recorder, kinds) {
   await session.checkpoint();
   recorder.detected = asBugs(recorder.persona, session.detected());
   await recorder.save();
-  const wanted = new Set(kinds ?? DETECTORS);
+  const wanted = new Set(kinds ?? ALL_DETECTORS);
   return text2(listed("Detected so far", recorder.detected.filter((bug) => wanted.has(bug.kind))));
 }
 async function phone(inspector) {
@@ -25383,7 +27770,7 @@ function registerInspecting(server, inspector) {
   const tool = server.registerTool.bind(server);
   tool("detect", {
     description: "Run the detectors on the screen now and list what they found so far (every kind, or the kinds named). They also run on their own after each step.",
-    inputSchema: { detectors: array(_enum(DETECTORS)).optional() }
+    inputSchema: { detectors: array(_enum(ALL_DETECTORS)).optional() }
   }, (a) => inspector.withSession((session, recorder) => detect(session, recorder, a.detectors)));
   tool("findings", { description: "Everything found in this session so far: your reports and the detected." }, () => inspector.withSession(async (_session, recorder) => text2(`${listed("Reported", recorder.bugs)}
 ${listed("Detected", recorder.detected)}`)));
@@ -25411,7 +27798,7 @@ ${listed("Detected", recorder.detected)}`)));
       ...a.base === undefined ? {} : { base: a.base },
       update: a.update ?? false,
       screenshots: false,
-      out: join7(inspector.run().dir, "replays"),
+      out: join18(inspector.run().dir, "replays"),
       timeoutMs: 5000
     });
     return text2(formatResults(results), results.some((result) => !result.passed));
@@ -25421,240 +27808,158 @@ ${listed("Detected", recorder.detected)}`)));
   }, () => phone(inspector));
 }
 
-// apps/cli/src/recorder.ts
-import { mkdirSync as mkdirSync4 } from "node:fs";
-import { join as join8 } from "node:path";
-class Recorder {
-  out;
-  persona;
-  target;
-  steps = [];
-  bugs = [];
-  detected = [];
-  finished = false;
-  summary = "";
-  video;
-  constructor(out, persona, target) {
-    this.out = out;
-    this.persona = persona;
-    this.target = target;
-    mkdirSync4(out, { recursive: true });
-  }
-  flow() {
-    return {
-      format: "test-anything/flow@1",
-      name: this.persona,
-      persona: this.persona,
-      target: this.target,
-      steps: this.steps
-    };
-  }
-  async save() {
-    const session = {
-      persona: this.persona,
-      target: this.target,
-      steps: this.steps,
-      bugs: this.bugs,
-      detected: this.detected,
-      finished: this.finished,
-      summary: this.summary,
-      ...this.video === undefined ? {} : { video: this.video }
-    };
-    await writeText(join8(this.out, "session.json"), JSON.stringify(session, null, 2));
-    await writeText(join8(this.out, "flow.json"), `${JSON.stringify(this.flow(), null, 2)}
-`);
-  }
-}
-
-// apps/cli/src/run-folder.ts
-import { copyFileSync, existsSync as existsSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync2 } from "node:fs";
-import { homedir } from "node:os";
-import { join as join10, relative as relative2 } from "node:path";
-
-// apps/cli/src/clip.ts
-import { existsSync as existsSync2 } from "node:fs";
-var BEFORE_MS = 1e4;
-var AFTER_MS = 1500;
-async function cutClip(video, atMs, out) {
-  if (!existsSync2(video) || which("ffmpeg") === undefined)
-    return false;
-  const from = Math.max(0, atMs - BEFORE_MS) / 1000;
-  const length = (Math.min(atMs, BEFORE_MS) + AFTER_MS) / 1000;
-  const ran = await run([
-    "ffmpeg",
-    "-y",
-    "-loglevel",
-    "error",
-    "-ss",
-    from.toFixed(2),
-    "-i",
-    video,
-    "-t",
-    length.toFixed(2),
-    "-an",
-    "-c:v",
-    "libx264",
-    "-preset",
-    "veryfast",
-    "-crf",
-    "30",
-    "-pix_fmt",
-    "yuv420p",
-    "-vf",
-    "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-    out
-  ]);
-  return ran.code === 0 && existsSync2(out);
-}
-
-// apps/cli/src/report.ts
-import { existsSync as existsSync3 } from "node:fs";
-import { extname, join as join9 } from "node:path";
-var TYPES = {
-  ".png": "image/png",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm"
+// apps/cli/src/matrix/tool.ts
+import { readFileSync as readFileSync3 } from "node:fs";
+var INPUT = {
+  url: string2().describe("the app: a web address"),
+  screens: array(object3({
+    name: string2().optional(),
+    path: string2().describe("a path of the app, or a seed address that sets state and redirects"),
+    wait_for: string2().optional().describe("a text that shows when the screen is ready"),
+    click: array(object3({ name: string2(), role: string2().optional() })).optional().describe("controls to click, in order, to reach a state; role is button unless given")
+  })).optional().describe("the screens to picture; the start page when absent"),
+  flows: array(string2()).optional().describe("recorded .flow.json files or folders to walk too"),
+  devices: array(string2()).optional().describe("presets (iphone-17), groups (phones, foldables, tablets, laptops), core, all, or 390x844"),
+  schemes: array(_enum(COLOR_SCHEMES)).optional(),
+  lanes: array(_enum(LANES)).optional().describe("chrome (default), safari-ios, edge-windows, android"),
+  thumb: number2().int().min(120).max(1200).optional().describe("thumbnail height on the sheet, px (520)"),
+  settle_ms: number2().int().min(0).max(30000).optional().describe("how old a page must be before it is pictured (3000)"),
+  deterministic: boolean2().optional().describe("fix the clock and randomness so the flows replay exactly (false)"),
+  full_page: boolean2().optional().describe("whole pages instead of the first screen"),
+  detectors: array(_enum(ALL_DETECTORS)).optional(),
+  twin: string2().optional().describe("android: the Android twin to use (the first one)"),
+  endpoint: string2().optional().describe("edge-windows: the DevTools endpoint of that browser"),
+  spec: string2().optional().describe("a saved *.matrix.json to run again; other fields override it"),
+  out: string2().optional().describe("the run's folder, absolute; the first call only")
 };
-async function assets(out, runs) {
-  const found = new Map;
-  for (const run of runs) {
-    for (const bug of run.bugs) {
-      for (const file of [bug.evidence.screenshot, bug.evidence.clip]) {
-        if (file === undefined)
-          continue;
-        const path = join9(out, run.persona, file);
-        if (!existsSync3(path))
-          continue;
-        const data = await readBase64(path);
-        found.set(`${run.persona}/${file}`, `data:${TYPES[extname(path)] ?? "application/octet-stream"};base64,${data}`);
-      }
+function specOf(a) {
+  const saved = a.spec === undefined ? {} : JSON.parse(readFileSync3(a.spec, "utf8"));
+  return {
+    ...saved,
+    address: a.url,
+    ...a.screens === undefined ? {} : { screens: a.screens },
+    ...a.flows === undefined ? {} : { flows: a.flows },
+    ...a.devices === undefined ? {} : { devices: a.devices },
+    ...a.schemes === undefined ? {} : { schemes: a.schemes },
+    ...a.lanes === undefined ? {} : { lanes: a.lanes },
+    ...a.thumb === undefined ? {} : { thumb: a.thumb },
+    ...a.settle_ms === undefined ? {} : { settle: a.settle_ms },
+    ...a.deterministic === undefined ? {} : { deterministic: a.deterministic },
+    ...a.full_page === undefined ? {} : { full: a.full_page },
+    ...a.detectors === undefined ? {} : { detectors: { only: a.detectors } },
+    ...a.twin === undefined ? {} : { twin: a.twin },
+    ...a.endpoint === undefined ? {} : { endpoint: a.endpoint }
+  };
+}
+function registerMatrix(server, inspector) {
+  const tool = server.registerTool.bind(server);
+  tool("devices", {
+    description: "The device presets a matrix can use (size, density, touch, safe areas) and whether each lane can run on this machine now."
+  }, async () => {
+    const rows = PRESETS.map((p) => `${p.device.name}: ${p.width}×${p.height} @${p.device.scale}x ${p.group}${p.device.touch ? ", touch" : ""}${p.device.insets.bottom > 0 ? `, insets ${p.device.insets.top}/${p.device.insets.bottom}` : ""}`);
+    const lanes = await Promise.all(LANES.map(async (name) => `${name}: ${await LANE_TABLE[name].unavailable({ devices: PRESETS }) ?? "ready"}`));
+    return text2(`${rows.join(`
+`)}
+
+lanes
+${lanes.join(`
+`)}`);
+  });
+  tool("matrix", {
+    description: "Picture every screen of a web app on many devices at once (phones, a foldable, tablets, laptops; dark and light; Chromium, real Safari in an iOS Simulator, Edge on Windows, Chrome on an Android twin) into one labelled contact sheet, and detect what breaks by screen size: sideways overflow, cut-off text, touch targets under 44 px, content hidden under a fixed bar, controls in the notch or home-indicator area. No model is used. The sheet is a PNG: look at it.",
+    inputSchema: INPUT
+  }, async (a) => {
+    try {
+      const result = await runMatrix(specOf(a), inspector.run(a.out));
+      return text2(describeResult(result, inspector.run()));
+    } catch (error) {
+      return text2(error instanceof Error ? error.message : String(error), true);
     }
-  }
-  return found;
-}
-var prefix = (persona, file) => file === undefined ? undefined : `${persona}/${file}`;
-function scoped(runs) {
-  return runs.map((run) => ({
-    ...run,
-    bugs: run.bugs.map((bug) => {
-      const screenshot = prefix(run.persona, bug.evidence.screenshot);
-      const clip = prefix(run.persona, bug.evidence.clip);
-      const { screenshot: _s, clip: _c, ...rest } = bug.evidence;
-      return {
-        ...bug,
-        evidence: { ...rest, ...screenshot ? { screenshot } : {}, ...clip ? { clip } : {} }
-      };
-    })
-  }));
-}
-async function writeReport(out, head, runs, bars) {
-  const report = buildReport(head, scoped(runs), bars);
-  await writeText(join9(out, "report.json"), JSON.stringify(report, null, 2));
-  const page = join9(out, "report.html");
-  await writeText(page, renderHtml(report, await assets(out, runs)));
-  return page;
+  });
 }
 
-// apps/cli/src/run-folder.ts
-var stamp = () => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-function dataFolder(env = process.env) {
-  for (const value of [env["PLUGIN_DATA"], env["CLAUDE_PLUGIN_DATA"]]) {
-    if (value !== undefined && value !== "" && !value.includes("${"))
-      return value;
+// apps/cli/src/desk/system.ts
+var isSystem = (value) => SYSTEMS.some((system) => system === value);
+async function systemOf(twin, named) {
+  const ran = await run(["twin", "list", "--json"]).catch(() => {
+    return;
+  });
+  if (ran === undefined || ran.code !== 0)
+    return {
+      error: 'twin is not installed or did not answer: an app on a twin needs twin (see the skill, "Apps on other systems")'
+    };
+  let listed;
+  try {
+    listed = JSON.parse(ran.stdout);
+  } catch {
+    return { error: `twin list --json did not answer JSON: ${ran.stdout.slice(0, 120)}` };
   }
-  return join10(homedir(), ".cache", "test-anything");
-}
-var defaultRunFolder = (data) => join10(data, "runs", stamp());
-async function withClips(dir, session) {
-  const bugs = [];
-  for (const bug of session.bugs) {
-    const clip = `${bug.id}.mp4`;
-    const cut = session.video !== undefined && await cutClip(session.video, bug.evidence.atMs, join10(dir, clip));
-    bugs.push(cut ? { ...bug, evidence: { ...bug.evidence, clip } } : bug);
-  }
-  return bugs;
-}
-
-class RunFolder {
-  dir;
-  startedAt = new Date().toISOString();
-  sessions = [];
-  tests;
-  target = "";
-  constructor(dir) {
-    this.dir = dir;
-    this.tests = join10(dir, "tests");
-    mkdirSync5(this.tests, { recursive: true });
-  }
-  label(as) {
-    const base = as.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "session";
-    let name = base;
-    for (let n = 2;existsSync4(join10(this.dir, name)); n += 1)
-      name = `${base}-${n}`;
-    return name;
-  }
-  flows() {
-    return readdirSync2(this.tests).filter((file) => file.endsWith(".flow.json")).toSorted().map((file) => join10(this.tests, file));
-  }
-  async addSession(session, dir, durationMs) {
-    this.target ||= session.target.address;
-    const name = relative2(this.dir, dir);
-    const flow = join10(dir, "flow.json");
-    const kept = session.steps.length > 1 && existsSync4(flow);
-    if (kept)
-      copyFileSync(flow, join10(this.tests, `${name}.flow.json`));
-    const video = session.video === undefined ? undefined : relative2(this.dir, session.video);
-    this.sessions.push({
-      persona: name,
-      durationMs,
-      finished: session.finished,
-      summary: session.summary,
-      bugs: [...await withClips(dir, session), ...session.detected],
-      ...kept ? { flow: relative2(this.dir, flow) } : {},
-      ...video === undefined ? {} : { video }
-    });
-    return this.report();
-  }
-  addPass(pass, target) {
-    this.target ||= target;
-    this.sessions.push(pass);
-    return this.report();
-  }
-  report() {
-    const flows = this.flows();
-    return writeReport(this.dir, {
-      target: this.target,
-      startedAt: this.startedAt,
-      ...flows.length > 0 ? { tests: this.tests } : {}
-    }, this.sessions);
-  }
+  const found = listed.find((entry) => entry.name === twin);
+  if (found === undefined)
+    return {
+      error: `no twin named ${twin}: twin list shows ${listed.map((e) => e.name).join(", ") || "none"}`
+    };
+  if (named !== undefined)
+    return { system: named };
+  if (found.engine === "attach")
+    return {
+      error: `${twin} is attached by its screen: say its system with os (windows, linux, macos)`
+    };
+  if (isSystem(found.os))
+    return { system: found.os };
+  return {
+    error: `${twin} runs ${found.os ?? "an unknown system"}, which test-anything does not drive`
+  };
 }
 
 // apps/cli/src/target.ts
+function twinOf(address) {
+  const twin = /^twin:([\w.-]+):(.+)$/.exec(address);
+  return twin ? { twin: twin[1] ?? "", app: twin[2] ?? "" } : undefined;
+}
+var LOOK = {
+  macos: "1512x982",
+  linux: "1280x800",
+  windows: "1280x800",
+  android: "412x915",
+  ios: "402x874"
+};
 function size(raw) {
   const match = /^(\d+)x(\d+)$/.exec(raw);
   if (!match)
     throw new Error(`viewport must look like 1280x800, not ${raw}`);
   return { width: Number(match[1]), height: Number(match[2]) };
 }
-function targetOf(choice) {
-  const twin = /^twin:([\w-]+):(.+)$/.exec(choice.address);
-  if (twin) {
-    return {
-      driver: "macos",
-      twin: twin[1] ?? "",
-      address: twin[2] ?? "",
-      ...choice.prepare === undefined ? {} : { prepare: choice.prepare },
-      ...choice.fresh === true ? { fresh: true } : {},
-      viewport: size(choice.viewport ?? "1512x982")
-    };
-  }
+function targetOf(choice, system) {
+  const twin = twinOf(choice.address);
+  if (twin === undefined)
+    return webTarget(choice);
+  if (system === undefined)
+    throw new Error(`which system ${twin.twin} runs is not known`);
+  if (system === "windows" && choice.shell === undefined)
+    throw new Error("a Windows app needs shell: the command that runs PowerShell on the machine (twin runs no agent there; see the skill)");
+  return {
+    driver: system,
+    twin: twin.twin,
+    address: twin.app,
+    ...choice.prepare === undefined ? {} : { prepare: choice.prepare },
+    ...choice.shell === undefined ? {} : { shell: choice.shell },
+    ...choice.fresh === true ? { fresh: true } : {},
+    viewport: size(choice.viewport ?? LOOK[system])
+  };
+}
+function webTarget(choice) {
   if (!/^https?:\/\//.test(choice.address))
     throw new Error(`not an app to test: ${choice.address} (a URL, or twin:NAME:APP)`);
+  const device = choice.device === undefined ? undefined : resolveDevices([choice.device]);
+  if (device?.ok === false)
+    throw new Error(device.error);
+  const preset = device?.value[0];
   return {
     driver: "web",
     address: choice.address,
-    viewport: size(choice.viewport ?? "1280x800"),
+    viewport: preset === undefined ? size(choice.viewport ?? "1280x800") : { width: preset.width, height: preset.height },
+    ...preset === undefined ? {} : { device: preset.device },
     ...choice.colorScheme === undefined ? {} : { colorScheme: choice.colorScheme }
   };
 }
@@ -25663,7 +27968,7 @@ var plugin_default = {
   name: "test-anything",
   displayName: "test-anything",
   version: "0.1.0",
-  description: "Your agent tests any app: it explores a web or macOS app, reports bugs with video and evidence, and leaves flows that replay with no model.",
+  description: "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model.",
   author: {
     name: "Localix Lab"
   },
@@ -25690,7 +27995,7 @@ class NotOpen extends Error {
 }
 function start(target, recorder, detectors) {
   const ready = openSession(target, {
-    videoDir: join11(recorder.out, "video"),
+    videoDir: join19(recorder.out, "video"),
     evidenceDir: recorder.out,
     detectors
   }).then(async (session) => {
@@ -25702,6 +28007,17 @@ function start(target, recorder, detectors) {
     return;
   });
   return { ready, recorder, target, detectors };
+}
+async function targetFor2(choice) {
+  const twin = twinOf(choice.address);
+  const known = twin === undefined ? undefined : await systemOf(twin.twin, choice.os);
+  if (known !== undefined && "error" in known)
+    throw new NotOpen(known.error);
+  try {
+    return targetOf(choice, known?.system);
+  } catch (error) {
+    throw new NotOpen(error instanceof Error ? error.message : String(error));
+  }
 }
 
 class Tester {
@@ -25743,15 +28059,10 @@ class Tester {
     if (this.opened !== undefined && this.closing === undefined)
       return this.act("open", undefined, choice.address);
     return this.guarded(async () => {
-      let target;
-      try {
-        target = targetOf(choice);
-      } catch (error) {
-        throw new NotOpen(error instanceof Error ? error.message : String(error));
-      }
+      const target = await targetFor2(choice);
       const run = this.run(choice.out);
       const name = run.label(choice.as ?? "agent");
-      const recorder = new Recorder(join11(run.dir, name), name, target);
+      const recorder = new Recorder(join19(run.dir, name), name, target);
       this.opened = start(target, recorder, choice.detectors ?? {});
       this.closing = undefined;
       const ready = await this.opened.ready;
@@ -25774,7 +28085,7 @@ ${show(await ready.observe())}`);
       recorder.steps.push(step);
       recorder.detected = asBugs(recorder.persona, session.detected());
       await recorder.save();
-      const what = step.locator === undefined ? step.value ?? "" : describe2(step.locator);
+      const what = step.locator === undefined ? step.value ?? "" : describe(step.locator);
       return text2(`done: ${action} ${what}
 ${show(await session.observe())}`);
     } catch (error) {
@@ -25790,7 +28101,7 @@ ${show(await session.observe())}`, true);
   screenshot(full) {
     return this.guarded(async () => {
       const { ready, recorder } = this.need();
-      const file = join11(recorder.out, `view-${recorder.steps.length}.png`);
+      const file = join19(recorder.out, `view-${recorder.steps.length}.png`);
       await (await ready).screenshot(file, full);
       const data = await readBase64(file);
       return { content: [{ type: "image", data, mimeType: "image/png" }] };
@@ -25802,7 +28113,7 @@ ${show(await session.observe())}`, true);
       const session = await ready;
       const n = recorder.bugs.length + 1;
       const screenshot = `bug-${n}.png`;
-      await session.screenshot(join11(recorder.out, screenshot), true);
+      await session.screenshot(join19(recorder.out, screenshot), true);
       const seen = session.evidence();
       const { ref: at, ...bug } = input;
       const place = await session.place(at).catch(async () => session.place());
@@ -25880,12 +28191,17 @@ async function serveMcp(data = dataFolder()) {
   const server = new McpServer({ name: "test-anything", version: VERSION });
   register(server, tester);
   registerInspecting(server, tester);
+  registerMatrix(server, tester);
   await server.connect(new StdioServerTransport);
 }
 
 // apps/cli/src/main.ts
 try {
-  await serveMcp();
+  const [command, ...rest] = process.argv.slice(2);
+  if (command === "matrix")
+    await matrixCommand(rest);
+  else
+    await serveMcp();
 } catch (error) {
   process.stderr.write(`test-anything: ${error instanceof Error ? error.message : String(error)}
 `);

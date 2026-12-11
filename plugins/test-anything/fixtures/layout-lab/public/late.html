@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Late paint</title>
+    <style>
+      body {
+        margin: 0;
+        background: #111;
+        color: #eee;
+        font:
+          20px system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #444;
+      }
+      .card {
+        position: absolute;
+        left: 20px;
+        top: 150px;
+        width: 200px;
+        height: 100px;
+        background: #f59e0b;
+        border-radius: 12px;
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+      .card.in {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Late paint</header>
+    <div class="card" id="card"></div>
+    <script>
+      // The header is there at once; the card, the thing the screen is for, fades in over 0.5 s
+      // starting 2 s after load, by the date: a page whose animation reads Date.now() shows nothing
+      // for as long as a test keeps the clock still.
+      const card = document.getElementById('card')
+      const start = Date.now()
+      function frame() {
+        const done = (Date.now() - start - 2000) / 500
+        card.style.opacity = Math.max(0, Math.min(1, done))
+        if (done < 1) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    </script>
+  </body>
+</html>

@@ -137,6 +137,21 @@ function sessions(report: Report): string {
 <tbody>${report.runs.map(sessionRow).join('')}</tbody></table></div>${tests}</section>`
 }
 
+/** The device matrix's contact sheets, each a picture of every screen on every device. */
+function sheets(report: Report, assets: ReadonlyMap<string, string>): string {
+  const pictures = (report.sheets ?? []).flatMap((file) => {
+    const data = assets.get(file)
+    return data === undefined
+      ? []
+      : [
+          `<figure class="sheet"><a href="${data}" target="_blank" rel="noopener"><img alt="Contact sheet: ${escapeHtml(file)}" src="${data}"></a><figcaption>${escapeHtml(file)}</figcaption></figure>`,
+        ]
+  })
+  return pictures.length === 0
+    ? ''
+    : `<section><h2>Contact sheets</h2>${pictures.join('')}</section>`
+}
+
 /** The worst first, then the order they were found in. */
 const bySeverity = (a: MergedBug, b: MergedBug): number =>
   SEVERITIES.indexOf(a.bug.severity) - SEVERITIES.indexOf(b.bug.severity)
@@ -161,6 +176,7 @@ export function renderHtml(report: Report, assets: ReadonlyMap<string, string>):
 <p class="summary">${summary}</p>
 ${counts(report)}
 </header>
+${sheets(report, assets)}
 ${group('Reported', reported, assets)}
 ${group('Detected with no model', detected, assets)}
 ${sessions(report)}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tap targets</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      .row {
+        margin: 0 0 28px;
+      }
+      button {
+        position: relative;
+        height: 36px;
+        padding: 0 16px;
+        border: 1px solid #888;
+        border-radius: 18px;
+        background: #fff;
+      }
+      /* An invisible layer grows the hit area past 44 px (the button's border keeps the layer inside the padding box), as many design systems do. */
+      button.grown::after {
+        content: '';
+        position: absolute;
+        inset: -5px 0;
+      }
+      button.icon {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+      }
+      button.icon.grown::after {
+        inset: -3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row"><button type="button" class="grown">Grown pill</button></div>
+    <div class="row"><button type="button" class="plain">Plain pill</button></div>
+    <div class="row">
+      <button type="button" class="icon grown" aria-label="Grown icon">+</button>
+    </div>
+    <div class="row"><button type="button" class="icon" aria-label="Plain icon">×</button></div>
+  </body>
+</html>

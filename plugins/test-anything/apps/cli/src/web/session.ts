@@ -4,18 +4,22 @@
  * developer-tools facts (console errors, failed requests, sideways overflow) gathered as they come.
  */
 import type { Action, Checkpoint, Locator, Place, Step, Target } from '@test-anything/contracts'
-import { compareCheckpoint } from '@test-anything/core'
-import type { BrowserContext, Page } from 'playwright'
+import { compareCheckpoint, pointsOf } from '@test-anything/core'
+import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { retry, settle } from '../settle.ts'
 import type { ActRequest, Found, Observation, Session, SessionOptions } from '../driver.ts'
 import { StepError } from '../driver.ts'
 import { launchChromium } from './browser.ts'
 import { clockAt, makeDeterministic } from './determinism.ts'
+import { applyInsets, contextOptions } from './emulation.ts'
+import { waitPainted } from './paint.ts'
 import { locate, toPlaywright } from './locate.ts'
 import { Watch } from './watch.ts'
 
 const ACTION_MS = 5000
+/** How old a page is before it is taken to have shown what it will: ours, a caller may set theirs. */
+const PAGE_AGE_MS = 3000
 const TREE_LIMIT = 16000
 /** Runs in the page: how wide the document is against the screen. */
 const OVERFLOW =
@@ -30,6 +34,21 @@ interface Ctx {
 function need(step: Step): Locator {
   if (step.locator === undefined) throw new StepError(`${step.action} needs an element`)
   return step.locator
+}
+
+/** The numbers of a screen step's point value, in CSS pixels, or a `StepError`. */
+function pointOf(step: Step, count: 2 | 4): number[] {
+  const parsed = pointsOf(step.value, count)
+  if (!parsed.ok) throw new StepError(`${step.action}: ${parsed.error}`)
+  return parsed.value
+}
+
+async function swipe(page: Page, step: Step): Promise<void> {
+  const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = pointOf(step, 4)
+  await page.mouse.move(x1, y1)
+  await page.mouse.down()
+  await page.mouse.move(x2, y2, { steps: 12 })
+  await page.mouse.up()
 }
 
 const PERFORM: Record<Action, (ctx: Ctx) => Promise<unknown>> = {
@@ -48,6 +67,16 @@ const PERFORM: Record<Action, (ctx: Ctx) => Promise<unknown>> = {
       : toPlaywright(page, step.locator).press(step.value ?? 'Enter', { timeout: ACTION_MS }),
   expect: ({ page, step }) =>
     toPlaywright(page, need(step)).waitFor({ state: 'visible', timeout: ACTION_MS }),
+  tap: ({ page, step }) => {
+    const [x = 0, y = 0] = pointOf(step, 2)
+    return page.mouse.click(x, y)
+  },
+  swipe: ({ page, step }) => swipe(page, step),
+  type: ({ page, step }) => page.keyboard.type(step.value ?? ''),
+  run: () =>
+    Promise.reject(
+      new StepError('run: a web app has no machine of its own here; run commands in your shell'),
+    ),
 }
 
 /** The address as a flow stores it: the path when it is on the target's own origin. */
@@ -65,6 +94,8 @@ class WebSession implements Session {
   private lastTree = ''
   private done = 0
   private readonly watch: Watch
+  private readonly deterministic: boolean
+  private readonly shared: boolean
 
   constructor(
     private readonly context: BrowserContext,
@@ -73,6 +104,8 @@ class WebSession implements Session {
     options: SessionOptions,
   ) {
     const where = (url: string): string => relative(target.address, url)
+    this.deterministic = options.deterministic !== false
+    this.shared = options.browser?.shared === true
     this.watch = new Watch(page, where, options.evidenceDir, options.detectors)
     page.on('console', (message) => {
       if (message.type() === 'error') this.console.push(message.text())
@@ -134,7 +167,7 @@ class WebSession implements Session {
 
   async perform(step: Step): Promise<void> {
     try {
-      await clockAt(this.context, this.done)
+      if (this.deterministic) await clockAt(this.context, this.done)
       await PERFORM[step.action]({ page: this.page, base: this.target.address, step })
       this.done += 1
     } catch (error) {
@@ -187,6 +220,21 @@ class WebSession implements Session {
     return result
   }
 
+  async painted(minAgeMs = PAGE_AGE_MS): Promise<void> {
+    if (
+      await waitPainted(this.page, minAgeMs, (since) =>
+        this.deterministic ? clockAt(this.context, this.done, since) : Promise.resolve(),
+      )
+    )
+      return
+    await this.watch.flag(
+      'blank-screen',
+      `${relative(this.target.address, this.page.url())} paints nothing: the screen is one flat colour`,
+      this.done,
+      this.elapsedMs(),
+    )
+  }
+
   async screenshot(file: string, full: boolean): Promise<void> {
     await this.page.screenshot({ path: file, fullPage: full })
   }
@@ -214,23 +262,38 @@ class WebSession implements Session {
   async close(): Promise<string | undefined> {
     const video = this.page.video()
     await this.watch.finish(this.done, () => this.elapsedMs()).catch(() => undefined)
-    await this.context.close()
+    // A shared browser is someone's: close the tab this session opened and only disconnect.
+    if (this.shared) await this.page.close().catch(() => undefined)
+    else await this.context.close()
     await this.context.browser()?.close()
     return video === null ? undefined : await video.path()
   }
 }
 
+/** A tab in the running browser's own context, with only the colour scheme asked for. */
+async function openShared(browser: Browser, target: Target, options: SessionOptions) {
+  const context = browser.contexts()[0]
+  if (context === undefined) throw new Error('the browser has no window to open a tab in')
+  const page = await context.newPage()
+  if (target.colorScheme !== undefined) await page.emulateMedia({ colorScheme: target.colorScheme })
+  if (options.deterministic !== false) await makeDeterministic(context)
+  return { context, page }
+}
+
 export async function openWeb(target: Target, options: SessionOptions): Promise<Session> {
-  const browser = await launchChromium()
+  const browser = await launchChromium(options.browser)
+  if (options.browser?.shared === true) {
+    const { context, page } = await openShared(browser, target, options)
+    return new WebSession(context, page, target, options)
+  }
   const context = await browser.newContext({
-    viewport: target.viewport,
-    // Playwright asks for light unless told; with no scheme named, the app shows its own default.
-    colorScheme: target.colorScheme ?? 'no-preference',
+    ...contextOptions(target),
     ...(options.videoDir === undefined
       ? {}
       : { recordVideo: { dir: options.videoDir, size: target.viewport } }),
   })
-  await makeDeterministic(context)
+  if (options.deterministic !== false) await makeDeterministic(context)
   const page = await context.newPage()
+  await applyInsets(context, page, target.device)
   return new WebSession(context, page, target, options)
 }

@@ -105,6 +105,31 @@ const WRITEUP: Record<Detector, Writeup> = {
     severity: 'major',
     expected: 'A loading indicator goes away',
   },
+  'clipped-text': {
+    title: 'Content cut off',
+    severity: 'minor',
+    expected: 'Text and content fit the box that holds them, or the box scrolls',
+  },
+  'small-target': {
+    title: 'Touch target too small',
+    severity: 'minor',
+    expected: 'Every control a finger presses is at least 44×44 px',
+  },
+  'under-fixed-bar': {
+    title: 'Content hidden under a fixed bar',
+    severity: 'major',
+    expected: 'Content can be scrolled clear of a fixed bar at the start and the end of the page',
+  },
+  'safe-area': {
+    title: 'Control in the notch or home-indicator area',
+    severity: 'major',
+    expected: "A fixed bar's controls stay clear of the device's safe areas",
+  },
+  'blank-screen': {
+    title: 'Screen stays blank',
+    severity: 'major',
+    expected: 'The page paints something once it has loaded',
+  },
 }
 
 /** A detection as a bug of the report, numbered within its session. */

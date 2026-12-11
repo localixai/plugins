@@ -59,6 +59,7 @@ th:first-child,td:first-child{padding-left:0}
 .path{font:12px/1.6 var(--mono);color:var(--text-2);overflow-wrap:anywhere}
 code{font:12.5px var(--mono);background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
 .note{margin:16px 0 0;font-size:14px;color:var(--text-2)}
+.sheet{margin-top:16px}.sheet img{aspect-ratio:auto}
 @media (max-width:600px){main{padding:32px 20px 56px}h1{font-size:22px}.counts{gap:8px 28px}
 .facts{grid-template-columns:1fr;gap:2px}.facts dd{margin-bottom:8px}}
 `

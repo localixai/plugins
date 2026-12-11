@@ -20,7 +20,30 @@ export interface ActRequest {
   readonly value?: string
 }
 
+/**
+ * Which Chromium-family browser a web session uses: Playwright's own by default, an installed one
+ * by `channel` (`chrome`, `msedge`), or one already running that speaks the DevTools protocol
+ * (Edge on a Windows machine, reached through a tunnel) by `endpoint`.
+ */
+export interface BrowserChoice {
+  readonly channel?: 'chrome' | 'msedge'
+  readonly endpoint?: string
+  /**
+   * Use the running browser's own window and screen as they are (Chrome on an Android device):
+   * its default context, a new tab per session closed at the end, nothing emulated beyond the
+   * colour scheme, since the device's viewport, density and safe areas are the real ones.
+   */
+  readonly shared?: boolean
+}
+
 export interface SessionOptions {
+  readonly browser?: BrowserChoice
+  /**
+   * Fix the clock and every random source, so a recording and its replay see the same page (true
+   * when absent). A page whose behaviour depends on time (an intro that animates by the date, an
+   * install banner after a delay) shows nothing of it under a still clock; a visual pass sets false.
+   */
+  readonly deterministic?: boolean
   /** A folder for the session's video; no video when absent. */
   readonly videoDir?: string
   /** A folder for the detectors' screenshots; none when absent. */
@@ -35,6 +58,8 @@ export interface SessionOptions {
 export interface DetectorOptions {
   readonly only?: readonly Detector[]
   readonly stuckMs?: number
+  /** Smallest side of a touch target for `small-target`; 44 px when absent. */
+  readonly minTarget?: number
 }
 
 /** A detector's finding, when it was first seen and what the screen showed then. */
@@ -60,6 +85,12 @@ export interface Session {
   waitFor(text: string, timeoutMs: number): Promise<boolean>
   /** Retries until the screen matches the expected checkpoint or the time runs out. */
   matches(expected: Checkpoint, timeoutMs: number): Promise<{ ok: boolean; message: string }>
+  /**
+   * Waits until the screen has really painted (fonts, animations, a frame that is not one flat
+   * colour, held still, on a page at least `minAgeMs` old), before a picture is taken; a screen
+   * that stays blank is a finding of its own.
+   */
+  painted(minAgeMs?: number): Promise<void>
   screenshot(file: string, full: boolean): Promise<void>
   /** Where a tester is now, and the element a ref points at, as a report places a bug. */
   place(ref?: string): Promise<Place>

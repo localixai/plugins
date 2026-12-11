@@ -9,7 +9,7 @@ import { join } from 'node:path'
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { Bug, Detector } from '@test-anything/contracts'
-import { DETECTORS } from '@test-anything/contracts'
+import { ALL_DETECTORS } from '@test-anything/contracts'
 import { z } from 'zod'
 
 import type { Target } from '@test-anything/contracts'
@@ -36,7 +36,7 @@ function flowFiles(path: string): string[] {
 /** What these tools need of the server: the open session, the run, and the last app opened. */
 export interface Inspector {
   withSession(work: (session: Session, recorder: Recorder) => Promise<Reply>): Promise<Reply>
-  run(): RunFolder
+  run(out?: string): RunFolder
   lastTarget(): { target: Target; detectors: DetectorOptions } | undefined
 }
 
@@ -55,7 +55,7 @@ async function detect(
   await session.checkpoint()
   recorder.detected = asBugs(recorder.persona, session.detected())
   await recorder.save()
-  const wanted = new Set<string>(kinds ?? DETECTORS)
+  const wanted = new Set<string>(kinds ?? ALL_DETECTORS)
   return text(
     listed(
       'Detected so far',
@@ -88,7 +88,7 @@ export function registerInspecting(server: McpServer, inspector: Inspector): voi
     {
       description:
         'Run the detectors on the screen now and list what they found so far (every kind, or the kinds named). They also run on their own after each step.',
-      inputSchema: { detectors: z.array(z.enum(DETECTORS)).optional() },
+      inputSchema: { detectors: z.array(z.enum(ALL_DETECTORS)).optional() },
     },
     (a) => inspector.withSession((session, recorder) => detect(session, recorder, a.detectors)),
   )

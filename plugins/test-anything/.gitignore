@@ -2,3 +2,4 @@ node_modules/
 /runs/
 /tests/
 .DS_Store
+fixtures/native/*/build/

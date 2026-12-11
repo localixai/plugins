@@ -6,7 +6,7 @@
  * A page-wide finding (overflow) needs only the same page.
  */
 import type { Bug, Detector, Kind } from '@test-anything/contracts'
-import { DETECTORS } from '@test-anything/contracts'
+import { ALL_DETECTORS } from '@test-anything/contracts'
 
 import { words } from './words.ts'
 
@@ -28,6 +28,11 @@ const SPOKEN: Record<Detector, readonly string[]> = {
   'unnamed-control': ['accessible', 'label', 'unlabeled', 'unlabelled', 'name', 'screen', 'aria'],
   'missing-alt': ['alt', 'alternative'],
   'stuck-loading': ['loading', 'load', 'loads', 'spinner', 'forever', 'never', 'stuck', 'hangs'],
+  'clipped-text': ['cut', 'clipped', 'truncated', 'overflows', 'hidden', 'text'],
+  'small-target': ['tiny', 'small', 'tap', 'touch', 'target', 'press'],
+  'under-fixed-bar': ['covered', 'hidden', 'behind', 'under', 'overlaps', 'obscured', 'bar'],
+  'blank-screen': ['blank', 'empty', 'white', 'nothing', 'black', 'renders'],
+  'safe-area': ['notch', 'safe', 'home', 'indicator', 'island', 'bar'],
 }
 
 /** Findings about the whole page rather than one thing on it. */
@@ -46,7 +51,7 @@ const ROLE_WORDS: Readonly<Record<string, readonly string[]>> = {
   img: ['image', 'picture', 'photo', 'logo', 'img'],
 }
 
-const isDetector = (kind: Kind): kind is Detector => DETECTORS.some((one) => one === kind)
+const isDetector = (kind: Kind): kind is Detector => ALL_DETECTORS.some((one) => one === kind)
 
 /** The words that name the thing a detector found. */
 function topic(found: Bug, kind: Detector): string[] {

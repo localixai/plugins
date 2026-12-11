@@ -1,0 +1,17 @@
+# Seeded faults (never served)
+
+`layout-lab` is for the device matrix: faults that appear on one screen size and not another.
+Serve it with `bun scripts/serve-fixture.ts layout-lab --port 4190`.
+
+| Id  | Detector        | Where              | What                                                                                                                                                                                                                        |
+| --- | --------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | overflow        | Reference card     | A fixed 340 px box (with the page padding, 372 px) makes the page scroll sideways on screens 360 px wide and narrower.                                                                                                      |
+| L2  | clipped-text    | Order status badge | A 96 px badge with `overflow: hidden` cuts "Awaiting customer confirmation".                                                                                                                                                |
+| L3  | small-target    | Order row tools    | The edit and delete links are 28×28 px, under 44 px, on a touch screen.                                                                                                                                                     |
+| L4  | under-fixed-bar | Last line of page  | The page has no bottom padding, so the 56 px bottom dock hides the last line at the end of the page.                                                                                                                        |
+| L5  | under-fixed-bar | First heading      | The page has no top padding, so the 48 px header hides the "Order list" heading at the start.                                                                                                                               |
+| L6  | safe-area       | Dock and header    | The page covers the whole screen (`viewport-fit=cover`) but the bars ignore `env(safe-area-inset-*)`: their links and buttons sit in the home-indicator and notch areas of an iPhone.                                       |
+| L7  | blank-screen    | `/late.html`       | Not a fault: the header paints at once and the card fades in 2 s after load. The picture must wait for the card.                                                                                                            |
+| L8  | blank-screen    | `/blank.html`      | The page never paints: its only content is at opacity 0. The matrix must report it, not keep an empty tile.                                                                                                                 |
+| L9  | small-target    | `/targets.html`    | A 36 px "Plain pill" and a 40 px "Plain icon" are small; the same controls with an invisible `::after` hit layer ("Grown pill", "Grown icon") reach 44 px and must not be reported.                                         |
+| L10 | small-target    | `/hit.html`        | Only "Real small" is reported. Not reported: a control under an overlay, under `aria-hidden`, `inert` or `opacity: 0` (counted as hidden), words inside a sentence, and a grown pill under a 20 px full-height swipe strip. |
