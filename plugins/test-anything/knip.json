@@ -1,9 +1,0 @@
-{
-  "$schema": "https://unpkg.com/knip@6/schema.json",
-  "workspaces": {
-    ".": { "entry": ["scripts/*.ts"], "project": ["scripts/**/*.ts"] },
-    "packages/*": { "entry": ["src/index.ts"], "project": ["src/**/*.ts", "tests/**/*.ts"] },
-    "apps/*": { "entry": ["src/main.ts"], "project": ["src/**/*.ts", "tests/**/*.ts"] }
-  },
-  "ignoreDependencies": ["@swc/core", "oxlint-tsgolint"]
-}

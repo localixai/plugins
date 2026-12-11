@@ -1,7 +1,0 @@
-{
-  "goal": "slugify() follows every rule in its header comment and the whole test suite passes",
-  "score": { "run": "node scripts/score.mjs" },
-  "protect": ["tests/**", "scripts/score.mjs"],
-  "holdout": { "run": "node \"$LOCALIX_LOOP_HOLDOUT/run.mjs\"" },
-  "budget": { "iterations": 15, "minutes": 30, "plateau": 6 }
-}

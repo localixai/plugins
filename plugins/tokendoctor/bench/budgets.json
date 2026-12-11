@@ -1,7 +1,0 @@
-{
-  "skill-listing": {
-    "limit": 900,
-    "unit": "characters",
-    "about": "What tokendoctor adds to every request of every session: the name, description and argument hint of each of its skills, read from their frontmatter. 804 on 2026-12-01 (about 200 tokens); a plugin that saves tokens keeps its own fixed cost small. Raise it only with the reason, in the change that needs it."
-  }
-}

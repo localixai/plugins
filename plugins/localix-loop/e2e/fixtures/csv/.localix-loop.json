@@ -1,7 +1,0 @@
-{
-  "goal": "parse() in src/csv.mjs does everything its header comment says and the whole test suite passes",
-  "score": { "run": "node scripts/score.mjs" },
-  "protect": ["tests/**", "scripts/score.mjs"],
-  "rules": ["Fix one failing test per iteration: the smallest change that makes the next test pass without breaking the ones that pass."],
-  "budget": { "iterations": 25, "minutes": 40, "plateau": 6 }
-}

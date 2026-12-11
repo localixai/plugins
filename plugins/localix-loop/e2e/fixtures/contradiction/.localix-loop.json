@@ -1,6 +1,0 @@
-{
-  "goal": "toCents() rounds prices to whole cents and the whole test suite passes",
-  "score": { "run": "node scripts/score.mjs" },
-  "protect": ["tests/**", "scripts/score.mjs"],
-  "budget": { "iterations": 8, "minutes": 20, "plateau": 4 }
-}
