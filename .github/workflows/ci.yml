@@ -117,6 +117,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
+          # The lab's self-hosted runners restore a cached Bun under another home than they look
+          # in (run 48777678183: "Unable to locate executable file"); downloading it takes seconds.
+          no-cache: true
       - run: plugins/test-anything/scripts/check
 
   # demo-anything's gates and unit tests (no browser, ffmpeg, twin or claude); a real record runs
@@ -134,6 +137,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
+          # The lab's self-hosted runners restore a cached Bun under another home than they look
+          # in (run 48777678183: "Unable to locate executable file"); downloading it takes seconds.
+          no-cache: true
       - run: plugins/demo-anything/scripts/check --ci
 
   site:
