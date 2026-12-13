@@ -1,0 +1,58 @@
+# How it finds
+
+dispatch does not guess with a model of its own and keeps no embeddings. It turns your transcripts
+into short cards, and Claude searches them the way it searches code: with Grep and Read.
+
+## The cards
+
+Claude Code keeps every session and subagent as a transcript under `~/.claude/projects`. A busy
+month is gigabytes, mostly tool output. For each transcript of the last 30 days, dispatch writes a
+card of a few kilobytes:
+
+- its title, folder, branch, model and when it ran;
+- the tasks it was given, the first and the latest;
+- its last report;
+- the files it wrote and read;
+- its steps: the descriptions of its commands and of the agents it started.
+
+It reads each transcript once, then only what was appended since, so keeping the cards fresh takes
+a second or less.
+
+## How Claude searches them
+
+1. It starts from the shortlist: `dispatch find`, or the agents a hook named when it stopped a
+   call. The shortlist gives the reasons, such as the words a transcript shares with the task and
+   the files it wrote.
+2. It reads the cards of the best three. A card's tasks and last report show whether that agent
+   really did this work.
+3. It greps the cards for what the shortlist may have missed: the task's words in your language
+   and in English, file and folder names, an error's text, and reads any card that matches
+   strongly.
+4. It picks the agent whose own tasks were this work and whose files the task touches, recent and
+   not near its context limit. When none is really about this work, it starts a fresh agent and
+   briefs it from what the closest cards say.
+
+For a detail a card lacks, Claude reads the transcript itself around a match, never whole.
+
+On the history of one busy session (28 hand-offs between two subagents, the catalog rebuilt as it
+was at each moment), the shortlist named the agent the session chose 17 times. A small model
+searching the cards with Grep and Read alone did so 11 times, and often ran out of steps among
+1,800 cards. Most of the rest were hand-offs to whichever agent was free, which the queue decides.
+
+## The shortlist
+
+`dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the task's rarest words,
+counts a file few sessions wrote above one every session wrote, and prefers this session's agents,
+recent ones and smaller contexts. The hook uses the same shortlist and stops a call only when an
+agent's own tasks share at least three of those words, or it wrote a rare file the brief names.
+
+## Who can take the work
+
+| Where it is | How it gets the task |
+| --- | --- |
+| A subagent of this session | SendMessage to its id |
+| A subagent of a past session | `dispatch wake <id>` copies it into this session, then SendMessage |
+| A past session | The same, as a subagent; or `dispatch wake <id> --bg "<task>"` lets a copy go on in the background |
+| A session that is still running | SendMessage to its name |
+
+A subagent that is at work in another running session is not copied: the copy would split from it.

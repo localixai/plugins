@@ -5,7 +5,7 @@ import type { SiteConfig } from '@/shared/config';
 const GITHUB = 'https://github.com/localixai/plugins';
 const URL = 'https://plugins.localix.ai';
 const DESCRIPTION =
-  'Localix Lab’s plugins for Claude Code in one marketplace: tokendoctor, awake and localix-loop. Add it once, then install the ones you want.';
+  'Localix Lab’s plugins for Claude Code in one marketplace: tokendoctor, awake, localix-loop and dispatch. Add it once, then install the ones you want.';
 
 const site: SiteConfig = {
   name: 'Localix Lab plugins',
@@ -38,6 +38,7 @@ const site: SiteConfig = {
       { label: 'tokendoctor', href: '/tokendoctor' },
       { label: 'awake', href: '/awake' },
       { label: 'localix-loop', href: '/localix-loop' },
+      { label: 'dispatch', href: '/dispatch' },
       { label: 'Docs', href: '/docs' },
       { label: 'GitHub', href: GITHUB },
     ],

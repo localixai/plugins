@@ -1,6 +1,6 @@
 # Localix Lab plugins
 
-> Localix Lab's plugins for Claude Code in one marketplace, `localix-lab`: tokendoctor, awake and localix-loop. Add it once with `claude plugin marketplace add localixai/plugins`, then install any of them with `claude plugin install <name>@localix-lab`. Free and MIT-licensed; each runs on the person's machine.
+> Localix Lab's plugins for Claude Code in one marketplace, `localix-lab`: tokendoctor, awake, localix-loop and dispatch. Add it once with `claude plugin marketplace add localixai/plugins`, then install any of them with `claude plugin install <name>@localix-lab`. Free and MIT-licensed; each runs on the person's machine.
 
 ## tokendoctor
 
@@ -27,6 +27,13 @@ Keeps the computer awake while an agent works, and lets it sleep when the agent 
 An agent loop for Claude Code where done means proven. A Stop hook with no model in it judges every turn; a guard keeps the tests and the scorekeeper unchanged; hidden checks reject overfitting; when the score stalls, three designs from scratch run in parallel worktrees; in a project with no tests an examiner subagent writes them from the goal, and a next goal extends them instead of replacing them. Page: https://plugins.localix.ai/localix-loop
 
 - Install: `claude plugin install localix-loop@localix-lab`, then `/localix-loop:start <goal>` in a git repository.
+
+## dispatch
+
+Sends each task to the agent that already did the work. A Claude Code plugin: it keeps a short card for every session and subagent of the last 30 days (tasks, last report, files, steps). Before Claude starts a subagent, a hook checks them; when an agent of the same kind already did the work, Claude wakes it with its memory (a past one is copied into the current session, its original transcript unchanged) instead of starting cold. At most two agents work at once; the rest wait in a queue by priority, P0 to P3, and get back to Claude after a compaction. Settings in `/config`. Everything runs locally, with no network calls and no model of its own. Page: https://plugins.localix.ai/dispatch
+
+- Install: `claude plugin install dispatch@localix-lab`
+- `/dispatch:route <task>` finds and wakes the agent that knows a task; `/dispatch:queue` shows what is at work and what waits.
 
 ## Links
 

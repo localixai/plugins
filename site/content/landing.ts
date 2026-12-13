@@ -5,7 +5,7 @@ import type { LandingContent } from '@/shared/config';
 const landing: LandingContent = {
   hero: {
     title: { before: 'Plugins for', chip: 'Claude Code', rest: 'from Localix Lab' },
-    lede: 'Spend less on the same work, keep the computer awake while the agent runs, and call a change done only when it is checked. Add the marketplace once, then install the plugins you want.',
+    lede: 'Spend less on the same work, keep the computer awake while the agent runs, call a change done only when it is checked, and send each task to the agent that already knows it.',
     under: 'Then `claude plugin install <name>@localix-lab`. Free and MIT-licensed.',
     // What Claude Code 2.1.334 printed, adding the marketplace and installing the three from it in
     // a fresh configuration (2026-12-03). Left out: the cache line before the first, each install's
@@ -31,7 +31,7 @@ const landing: LandingContent = {
     aside: 'Free · MIT license',
     steps: [
       { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install a plugin', text: '`claude plugin install tokendoctor@localix-lab`, or `awake`, or `localix-loop`, then restart Claude Code.' },
+      { title: 'Install a plugin', text: '`claude plugin install <name>@localix-lab`: `tokendoctor`, `awake`, `localix-loop` or `dispatch`. Then restart Claude Code.' },
       { title: 'Keep them current', text: '`claude plugin marketplace update localix-lab` brings every plugin’s new version.' },
     ],
     links: [

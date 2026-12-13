@@ -8,7 +8,7 @@ const docs: DocsConfig = {
   index: {
     title: 'Localix Lab plugins docs',
     description:
-      'Install the plugins from the localix-lab marketplace, then everything about each: tokendoctor, awake and localix-loop.',
+      'Install the plugins from the localix-lab marketplace, then everything about each: tokendoctor, awake, localix-loop and dispatch.',
   },
   groups: [
     {
@@ -52,6 +52,12 @@ const docs: DocsConfig = {
       blurb: 'Quality, not minutes: what reaches you, and what it does not do.',
       pages: ['localix-loop/quality', 'localix-loop/limits'],
       product: 'localix-loop',
+    },
+    {
+      title: 'dispatch',
+      blurb: 'Install it, how Claude finds the agent that knows the work, and the settings.',
+      pages: ['dispatch/getting-started', 'dispatch/how-it-finds', 'dispatch/settings'],
+      product: 'dispatch',
     },
   ],
   unlisted: {},

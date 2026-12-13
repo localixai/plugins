@@ -1,0 +1,50 @@
+# Getting started
+
+dispatch sends each task to the agent that already did the work. Before Claude starts a fresh
+subagent, it finds the subagent or past session that knows the files and the goal, wakes it with
+its memory, and hands it the task. Tasks it cannot start yet wait in a queue by priority.
+
+## Install
+
+In Claude Code:
+
+```bash
+claude plugin marketplace add localixai/plugins
+claude plugin install dispatch@localix-lab
+```
+
+Restart Claude Code. It runs on macOS and Linux and needs `node` 20 or later on the `PATH` the
+agent's hooks see. The first time Claude starts a subagent, dispatch builds its catalog in the
+background: about half a minute for a month of heavy use. Routing starts once it is ready.
+
+## What happens when Claude starts a subagent
+
+1. A hook reads the subagent's brief and checks the catalog for an agent of the same kind whose own
+   tasks were this work, or that wrote a file the brief names.
+2. When it finds one, it stops the call once and tells Claude who it is, where its card is and how
+   to wake it.
+3. Claude wakes that agent and sends it the task with what changed since its last work. An agent of
+   this session gets it by SendMessage. A past one is first copied into this session with
+   `dispatch wake <id>`, and its original transcript is never changed.
+4. When none of them fits, Claude repeats the same call and a fresh agent starts.
+
+Searches, plans, reviews, checks and forks always start fresh, and calls made by a subagent are
+left alone.
+
+## The queue
+
+At most two agents work at once. When both are busy, a new subagent is sent to the queue:
+
+```bash
+dispatch add "Fix the crash when a folder is removed" -p P0
+dispatch next
+```
+
+P0 goes first, then P1, P2 and P3, the oldest first within each. A task meant for an agent that is
+busy waits for that agent, unless it is a P0. Two agents never get the same files at once. After a
+compaction or a resume, Claude gets the open tasks back.
+
+## By hand
+
+`/dispatch:route <task>` runs the whole search and wake for a task you name, for example "carry on
+what we did with the drawer". `/dispatch:queue` shows what is at work, what waits and why.
