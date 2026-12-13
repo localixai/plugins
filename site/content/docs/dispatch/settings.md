@@ -21,7 +21,8 @@ from starting, and the skills and commands still work when called.
 
 ## Commands
 
-The skills run these for Claude: `node <plugin folder>/scripts/dispatch.mjs <command>`.
+`dispatch <command>` runs in the shell Claude uses: the plugin puts the command on that `PATH`. In
+Claude Code you can run one yourself with `!`, as in `!dispatch config`.
 
 | Command | What it does |
 | --- | --- |

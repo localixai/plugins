@@ -47,8 +47,8 @@ const CARDS: Card[] = [
   },
   {
     tag: 'Queue',
-    title: 'Two at a time, by priority',
-    text: 'At most two agents work at once. The rest wait by priority, P0 to P3, and two agents never get the same files. After a compaction, Claude gets the queue back.',
+    title: 'As many at once as you set, by priority',
+    text: 'As many agents work at once as you set in `max_agents`, 2 unless you change it. The rest wait by priority, P0 to P3, and a queued task never goes to a second agent while another holds its files. After a compaction, Claude gets the queue back.',
     links: [{ href: `${DOCS}/settings`, label: 'Settings and commands' }],
     media: QUEUE,
   },

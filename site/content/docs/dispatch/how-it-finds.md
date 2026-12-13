@@ -41,10 +41,12 @@ searching the cards with Grep and Read alone did so 11 times, and often ran out 
 
 ## The shortlist
 
-`dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the task's rarest words,
-counts a file few sessions wrote above one every session wrote, and prefers this session's agents,
-recent ones and smaller contexts. The hook uses the same shortlist and stops a call only when an
-agent's own tasks share at least three of those words, or it wrote a rare file the brief names.
+`dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the words the
+task repeats that few sessions have, counts a file few sessions wrote above one every session
+wrote, and prefers this session's agents, recent ones and smaller contexts. The hook uses the same shortlist and stops a call only when an
+agent of the same kind has at least three of those words in its own tasks, words that few sessions
+have, or wrote a file the brief names that few sessions wrote. Paths count by their last parts, so
+the folders every path shares (your home folder, the workspace) match nothing.
 
 ## Who can take the work
 

@@ -33,7 +33,10 @@ left alone.
 
 ## The queue
 
-At most two agents work at once. When both are busy, a new subagent is sent to the queue:
+As many agents work at once as the `max_agents` setting allows, 2 unless you change it (see
+[Settings](settings.md)). When that many are busy, a new subagent is sent to the queue. Claude
+runs the queue's commands in its shell, where the plugin puts `dispatch`; in Claude Code you can
+run one yourself with `!`, as in `!dispatch next`:
 
 ```bash
 dispatch add "Fix the crash when a folder is removed" -p P0
@@ -41,7 +44,7 @@ dispatch next
 ```
 
 P0 goes first, then P1, P2 and P3, the oldest first within each. A task meant for an agent that is
-busy waits for that agent, unless it is a P0. Two agents never get the same files at once. After a
+busy waits for that agent, unless it is a P0. A queued task never goes to a second agent while another holds its files. After a
 compaction or a resume, Claude gets the open tasks back.
 
 ## By hand

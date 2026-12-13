@@ -30,7 +30,7 @@ An agent loop for Claude Code where done means proven. A Stop hook with no model
 
 ## dispatch
 
-Sends each task to the agent that already did the work. A Claude Code plugin: it keeps a short card for every session and subagent of the last 30 days (tasks, last report, files, steps). Before Claude starts a subagent, a hook checks them; when an agent of the same kind already did the work, Claude wakes it with its memory (a past one is copied into the current session, its original transcript unchanged) instead of starting cold. At most two agents work at once; the rest wait in a queue by priority, P0 to P3, and get back to Claude after a compaction. Settings in `/config`. Everything runs locally, with no network calls and no model of its own. Page: https://plugins.localix.ai/dispatch
+Sends each task to the agent that already did the work. A Claude Code plugin: it keeps a short card for every session and subagent of the last 30 days (tasks, last report, files, steps). Before Claude starts a subagent, a hook checks them; when an agent of the same kind already did the work, Claude wakes it with its memory (a past one is copied into the current session, its original transcript unchanged) instead of starting cold. As many agents work at once as the `max_agents` setting allows (2 by default); the rest wait in a queue by priority, P0 to P3, and get back to Claude after a compaction. Settings in `/config`. Everything runs locally, with no network calls and no model of its own. Page: https://plugins.localix.ai/dispatch
 
 - Install: `claude plugin install dispatch@localix-lab`
 - `/dispatch:route <task>` finds and wakes the agent that knows a task; `/dispatch:queue` shows what is at work and what waits.
