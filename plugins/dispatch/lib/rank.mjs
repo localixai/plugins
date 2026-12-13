@@ -12,6 +12,7 @@ const FLOOR = 0.25 // an old transcript that matches well still shows
 const MIN_TURNS = 2
 const TERMS = 24 // the rarest words of a task that make the query
 const TASK_WEIGHT = 3 // each of them found in the transcript's own tasks
+const RARE = 0.03 // a task word counts when at most this share of transcripts have it
 
 // At equal relevance: an agent of this session first, then a live session, then the past.
 const KIND_WEIGHT = { sub: 1.15, peer: 1.05, 'past-sub': 1, past: 0.95 }
@@ -146,9 +147,10 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
       text += s
       terms.push([w, s])
     }
-    // The task words: what it was asked and reported, and the name it was given.
+    // The task words: what it was asked and reported, and the name it was given. Only rare ones
+    // count: a word in many sessions' tasks ("queue", "json") says nothing about this one.
     const asked = new Set([...Object.keys(e.d.tbag || {}), ...words(e.meta?.description)])
-    const tasks = qWords.filter((w) => asked.has(w))
+    const tasks = qWords.filter((w) => asked.has(w) && df.get(w) <= Math.max(1, RARE * n))
     const files = fileScore(e.d, query.files || [], writers)
     const place = placeScore(e.d.cwd, query.cwd)
     if (text === 0 && files.score === 0) continue

@@ -8,7 +8,7 @@ import { emptyDigest, feed, settle } from './digest.mjs'
 import { entries, statOf, subagentOf } from './paths.mjs'
 import { lines, parse, skippable } from './transcript.mjs'
 
-const VERSION = 7 // a change to the digest's shape rebuilds the index
+const VERSION = 8 // a change to the digest's shape rebuilds the index
 
 /** Every transcript under <config>/projects written to since `since` (ms; 0 for all). */
 export function transcripts(cfg, since = 0) {

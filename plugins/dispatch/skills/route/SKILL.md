@@ -1,6 +1,6 @@
 ---
 name: route
-description: Before handing a task to a subagent, or when the person asks to carry on work done in an earlier session, find the subagent or session that already did this work, wake it and send the task there instead of starting a cold agent. Also queues tasks by priority (P0-P3) with at most two agents at work. Use when you dispatch work, balance subagents, or hear "continue what we did", "the agent that did X", "give it to the one who knows".
+description: Before handing a task to a subagent, or when the person asks to carry on work done in an earlier session, find the subagent or session that already did this work, wake it and send the task there instead of starting a cold agent. Also queues tasks by priority (P0-P3), with as many agents at work as the max_agents setting allows. Use when you dispatch work, balance subagents, or hear "continue what we did", "the agent that did X", "give it to the one who knows".
 argument-hint: "[task] [P0-P3]"
 allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.mjs *), Grep, Read
 ---
@@ -60,7 +60,8 @@ Tell the person in one line whom you chose and why (the card's title, what it di
    or it blocks other work (P0 blocks the person, P1 matters today, P3 can wait). `--to` is the
    chosen id; leave it out for a fresh agent.
 2. The command prints the plan: `go` or `wait`. A task waits when its worker is busy, when a running
-   task holds its files, or when two agents are already at work. Do not go around the plan.
+   task holds its files, or when as many agents are at work as the limit allows (`D config` shows
+   it). Do not go around the plan.
 3. For each `go`:
    - This session's subagent: SendMessage to its id.
    - A past subagent or session: `D wake <id>` first. It copies the transcript into this session

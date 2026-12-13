@@ -13,13 +13,22 @@ Every SendMessage the session sent one of its own subagents, compared with what 
 | --- | --- | --- | --- | --- |
 | BM25 over every word of the brief | 25 | 16 | 22 | 14 |
 | The 24 heaviest words of the brief (count × rarity), task words, file rarity | 26 | 19 | 24 | 16 |
+| The same, measured again later as the session went on | 37 | 25 | 33 | 22 |
+| The same, with the home folder left out of words and only rare task words counted (shipped) | 37 | 25 | 33 | 17 |
+
+The last change keeps the session's own agents where they were and stops a false hint: a short brief
+with an absolute path no longer matches every agent whose brief named the same folders.
 
 Most of the remaining misses were hand-offs to whichever agent was free while the other was busy:
 the shortlist named the one that knew the work, and the queue (not the search) decides those.
 
-The session started four fresh subagents. With the second version the hook would have stopped
-three: one for an agent that had built the very runtime the task fixed, one for a large session that
-wrote the files the brief named, and one search agent was let through as always.
+By the last measurement the session had started five fresh subagents. The hook would have stopped
+four and let the fifth, a search agent, through as always:
+- one stop named an agent that had built the very runtime the task fixed;
+- another named the agent that had built the phone's local server, for a task porting it to the
+  web;
+- two named one large session that had written files their briefs named: a fair hint, though a
+  heavy one to wake.
 
 ## The cards alone (`bench/organic.mjs`)
 

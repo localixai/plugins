@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { cleanPrompt, emptyDigest, feed, settle, titleOf } from '../lib/digest.mjs'
@@ -69,6 +70,11 @@ test('lines read from an offset and leave a line still being written', () => {
   assert.equal(got[1].end, 16)
   assert.deepEqual([...lines(f, { start: 8 })].map((l) => l.text), ['{"b":2}'])
   assert.deepEqual([...lines(f, { max: 4 })].map((l) => l.text), [null, null])
+})
+
+test("words drop the home folder and keep a path's last parts", () => {
+  const home = homedir()
+  assert.deepEqual(words(`${home}/Documents/lab/flowapi/src/queue.ts`), words('flowapi/src/queue.ts'))
 })
 
 test('skippable passes over noise and tool results, never a prompt or a turn', () => {

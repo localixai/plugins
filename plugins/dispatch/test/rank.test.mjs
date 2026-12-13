@@ -85,9 +85,12 @@ test('a file many transcripts wrote is weak evidence; a rare one is strong', () 
 })
 
 test("a session that talked about everything loses to the agent whose task it was", () => {
-  const hub = [human('статус всего проекта'), ...['drawer phone chip relay keys platform docker web mobile settings'].map((t) => said(t.repeat(3)))]
+  // Two turns, so it is not left out as too short to wake.
+  const talk = 'drawer phone chip relay keys platform docker web mobile settings branch'
+  const hub = [human('статус всего проекта'), said(talk), said(talk)]
   const focused = [brief('Fix the branch chip click in the title bar'), said('ok'), said('done')]
   const got = rank([entry('main', 'hub', '', hub), entry('sub', 'o', 'chip', focused)], { text: 'The branch chip does not open on click' }, view())
   assert.equal(got[0].id, 'chip')
-  assert.ok(got[0].tasks.includes('branch') && got[0].tasks.includes('chip'))
+  // The hub has the words too, but not in its tasks.
+  assert.deepEqual(got.find((c) => c.id === 'hub').tasks, [])
 })

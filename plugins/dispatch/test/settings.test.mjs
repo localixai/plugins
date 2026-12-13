@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { handle } from '../lib/hooks.mjs'
-import { loadSettings, maxOf } from '../lib/settings.mjs'
+import { loadSettings, maxOf, OPTIONS } from '../lib/settings.mjs'
 import { readState, updateState } from '../lib/state.mjs'
 import { tmp } from './helpers.mjs'
 
@@ -90,4 +90,12 @@ test('dispatch config and dispatch max follow the settings file', () => {
   assert.match(run('next'), /at work: 0 of 1/)
   assert.match(run('max', 'default'), /follows the max_agents setting: 3/)
   assert.equal(readState(data, 's').max, 0)
+})
+
+test("the manifest's userConfig and the code's options are the same six, with the same defaults", () => {
+  const manifest = JSON.parse(readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8'))
+  const declared = Object.fromEntries(Object.entries(manifest.userConfig).map(([k, v]) => [k, v.default]))
+  const code = Object.fromEntries(Object.values(OPTIONS).map((o) => [o.key, o.default]))
+  assert.deepEqual(declared, code)
+  for (const o of Object.values(OPTIONS)) if (o.kind === 'number') assert.deepEqual([manifest.userConfig[o.key].min, manifest.userConfig[o.key].max], [o.min, o.max])
 })

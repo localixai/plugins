@@ -42,6 +42,7 @@ These facts were checked on Claude Code 2.1.346. The code stands on them:
 | `lib/hooks.mjs` | What each hook does: PreToolUse on Agent, SubagentStart, SubagentStop, SessionStart (`compact\|resume`) |
 | `lib/cli/` | The commands: `look.mjs` (index, find, show, live), `wake.mjs`, `tasks.mjs` (the queue), `config.mjs` |
 | `scripts/dispatch.mjs` | The command line the skills and the hook's messages run |
+| `bin/dispatch` | The same command on the PATH of Claude's shell while the plugin is enabled |
 | `scripts/hook.mjs` | The hooks' entry: reads the event, prints what `lib/hooks.mjs` says, swallows failures |
 | `skills/route/`, `skills/queue/` | `/dispatch:route` (search, choose, wake, queue) and `/dispatch:queue` |
 | `test/` | `node --test`, on throwaway configuration folders (`test/helpers.mjs`) |

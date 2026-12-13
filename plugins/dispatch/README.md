@@ -31,12 +31,14 @@ Restart Claude Code. It needs Node.js 20 or newer, on macOS or Linux.
 - Before Claude starts a subagent, a hook checks the cards. If an agent of the same kind already
   did this work, Claude is told who it is and wakes it with its memory. The agent's original
   transcript is never changed. If none fits, Claude repeats the call and a fresh agent starts.
-- At most two agents work at once. The rest wait in a queue by priority, P0 to P3, and two agents
-  never get the same files.
+- As many agents work at once as you set in `max_agents` (2 unless you change it). The rest wait
+  in a queue by priority, P0 to P3, and a queued task never goes to a second agent while another
+  holds its files.
 - After a compaction, Claude gets the queue back.
 
 You can also run it by hand: `/dispatch:route <task>` finds and wakes the right agent, and
-`/dispatch:queue` shows what is at work and what waits.
+`/dispatch:queue` shows what is at work and what waits. Claude's shell has a `dispatch` command
+too (`!dispatch help` in Claude Code).
 
 ## Settings
 

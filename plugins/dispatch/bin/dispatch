@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// `dispatch` on the agent's PATH while the plugin is enabled (Claude Code adds a plugin's bin/).
+// The command itself is scripts/dispatch.mjs; without --data it uses the folder an install from
+// the marketplace gets (lib/paths.mjs dataDir).
+import '../scripts/dispatch.mjs'

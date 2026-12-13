@@ -1,3 +1,5 @@
+import { homedir } from 'node:os'
+
 // Words for matching a task against sessions: lower case, split at camelCase, kebab, snake and path
 // separators, short words and stop words dropped, and every word cut to its first six letters. The
 // cut is a crude stemmer that serves English and Russian alike ("sessions"/"session",
@@ -16,11 +18,21 @@ const STOP = new Set(
 
 const STEM = 6
 
+// Paths name their work by their last parts; the folders above them (the home folder, the
+// workspace) are on every path and would make every brief look like every session.
+const HOME = homedir()
+// An absolute path or one from the home folder, not the inside of a relative one.
+const ABS_PATH = /(?<![\w.@+-])(?:~|\/)(?:[\w.@+-]+\/)+[\w.@+-]*/g
+const lastParts = (path) => ` ${path.split('/').filter(Boolean).slice(-3).join('/')}`
+
+/** A text with the home folder dropped and each absolute path cut to its last three parts. */
+export const plainPaths = (text) => String(text).split(HOME).join('~').replace(ABS_PATH, lastParts)
+
 /** The words of a text, in order, repeats kept. */
 export function words(text) {
   if (!text) return []
   const out = []
-  const spaced = String(text)
+  const spaced = plainPaths(text)
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .toLowerCase()
