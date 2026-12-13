@@ -1,0 +1,63 @@
+{
+  "name": "dispatch",
+  "displayName": "dispatch",
+  "version": "0.1.0",
+  "description": "Sends each task to the agent that already did the work: it finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "subagents",
+    "sessions",
+    "dispatch",
+    "orchestration",
+    "queue",
+    "resume"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "homepage": "https://plugins.localix.ai/dispatch",
+  "repository": "https://github.com/localixai/plugins",
+  "userConfig": {
+    "max_agents": {
+      "type": "number",
+      "title": "Agents at work at once",
+      "description": "How many subagents may work at the same time. A new one waits in the queue beyond this. A session can set its own with `dispatch max <n>`.",
+      "default": 2,
+      "min": 1,
+      "max": 8
+    },
+    "route_agents": {
+      "type": "boolean",
+      "title": "Route new subagents to warm ones",
+      "description": "Before Claude starts a subagent, look for an agent that already did this work and point Claude at it. Repeating the same call still starts a fresh one.",
+      "default": true
+    },
+    "limit_agents": {
+      "type": "boolean",
+      "title": "Hold new subagents at the limit",
+      "description": "When the limit of agents is at work, stop a new one and point Claude at the queue.",
+      "default": true
+    },
+    "track_agents": {
+      "type": "boolean",
+      "title": "Track subagents at work",
+      "description": "Record which subagents start and stop, so the queue knows who is busy and which tasks are reported.",
+      "default": true
+    },
+    "restore_queue": {
+      "type": "boolean",
+      "title": "Bring the queue back after a compaction",
+      "description": "After a compaction or a resume, give Claude the session's open tasks.",
+      "default": true
+    },
+    "days": {
+      "type": "number",
+      "title": "Days of sessions to search",
+      "description": "How far back the catalog reaches. More days take longer the first time.",
+      "default": 30,
+      "min": 1,
+      "max": 365
+    }
+  }
+}

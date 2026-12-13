@@ -2,10 +2,15 @@
 
 What changed in the hub itself: the repository, the marketplace and the site. Each plugin keeps its
 own changelog in its folder: [tokendoctor](plugins/tokendoctor/CHANGELOG.md),
-[awake](plugins/awake/CHANGELOG.md), [localix-loop](plugins/localix-loop/CHANGELOG.md).
+[awake](plugins/awake/CHANGELOG.md), [localix-loop](plugins/localix-loop/CHANGELOG.md),
+[dispatch](plugins/dispatch/CHANGELOG.md).
 
 ## Unreleased
 
+- **dispatch joins the hub** (`plugins/dispatch`): sends each task to the agent that already did the
+  work, wakes it with its memory, and queues the rest by priority. Its page is
+  plugins.localix.ai/dispatch. `claude plugin install dispatch@localix-lab`.
+- **A shorter README**: the install, the table of plugins in their manifests' words, and the links.
 - **demo-anything joins the hub** (`plugins/demo-anything`): your coding agent films a demo of your
   app; the edit is a default the agent can read and replace.
   `claude plugin install demo-anything@localix-lab`.

@@ -1,0 +1,18 @@
+{
+  "name": "dispatch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sends each task to the agent that already did the work: it finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "claude plugin validate .",
+    "check": "npm test && npm run validate"
+  },
+  "homepage": "https://plugins.localix.ai/dispatch",
+  "repository": "github:localixai/plugins"
+}

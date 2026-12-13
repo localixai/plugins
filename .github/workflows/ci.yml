@@ -102,6 +102,26 @@ jobs:
         run: |
           node -e "JSON.parse(require('fs').readFileSync('.claude-plugin/plugin.json', 'utf8'))"
 
+  # dispatch's core and commands on throwaway transcripts; `claude plugin validate` needs Claude
+  # Code and runs locally (npm run check in plugins/dispatch).
+  dispatch:
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/dispatch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+      - run: npm test
+      - name: Manifests are valid JSON
+        run: |
+          node -e "for (const f of ['.claude-plugin/plugin.json', 'hooks/hooks.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
+
   # test-anything's gates and unit tests (no browser, twin or claude); the browser end-to-end runs
   # locally with `plugins/test-anything/scripts/check --all`.
   test-anything:
