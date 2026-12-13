@@ -23,7 +23,7 @@
     {
       "name": "dispatch",
       "source": "./plugins/dispatch",
-      "description": "Sends each task to the agent that already did the work: it finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority."
+      "description": "Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority."
     },
     {
       "name": "localix-twin",

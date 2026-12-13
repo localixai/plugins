@@ -6,7 +6,7 @@ import type { Card, LandingContent, Media, ProductPage } from '@/shared/config';
 const DOCS = '/docs/dispatch';
 const GITHUB = 'https://github.com/localixai/plugins/tree/main/plugins/dispatch';
 const DESCRIPTION =
-  'Sends each task to the agent that already did the work: it finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.';
+  'Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.';
 
 const STOP: Media = {
   kind: 'terminal',
