@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - **First version.** The main session becomes a dispatcher.
   - It finds the subagent or past session that already did a piece of work.
