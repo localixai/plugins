@@ -15,14 +15,15 @@ claude plugin install dispatch@localix-lab
 
 Restart Claude Code. It runs on macOS and Linux and needs `node` 20 or later on the `PATH` the
 agent's hooks see. The first time Claude starts a subagent, dispatch builds its catalog in the
-background: about half a minute for a month of heavy use. Routing starts once it is ready.
+background: a few seconds for a month of heavy use (7 GB of transcripts read in about 5 s).
+Routing starts once it is ready.
 
 ## What happens when Claude starts a subagent
 
 1. A hook reads the subagent's brief and checks the catalog for an agent of the same kind whose own
    tasks were this work, or that wrote a file the brief names.
-2. When it finds one, it stops the call once and tells Claude who it is, where its card is and how
-   to wake it.
+2. When it finds one, it holds the call once and tells Claude who it is, what it did and the
+   command that wakes it. `dispatch show <id>` prints that agent's card.
 3. Claude wakes that agent and sends it the task with what changed since its last work. An agent of
    this session gets it by SendMessage. A past one is first copied into this session with
    `dispatch wake <id>`, and its original transcript is never changed.

@@ -43,5 +43,7 @@ Claude Code you can run one yourself with `!`, as in `!dispatch config`.
 - Waking a past agent reads its whole context again on the first message: a large one costs that
   many tokens once.
 - A session's queue is kept 60 days after its last change.
+- When `claude agents` cannot be asked, `wake` does not copy a transcript that was at work in the
+  last 15 minutes unless you add `--force`: it may still be running, and a copy would split from it.
 - Everything stays on your computer. dispatch reads Claude Code's transcripts, writes only to its
   own data folder and the current session's subagents folder, and makes no network calls.

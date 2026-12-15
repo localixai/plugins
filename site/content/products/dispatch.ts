@@ -1,8 +1,8 @@
 import type { Card, LandingContent, Media, ProductPage } from '@/shared/config';
 
 // dispatch's page, /dispatch: its card on the hub's row and its landing. The terminal is what the
-// plugin's hook printed when a session on the test fixtures (plugins/dispatch/test/helpers.mjs) went
-// to start a fresh subagent for work an earlier one did; the catalog's path is left out.
+// plugin's hook prints (lib/autoroute.mjs) when a session goes to start a fresh subagent for work an
+// earlier one did, shortened to its first lines.
 const DOCS = '/docs/dispatch';
 const GITHUB = 'https://github.com/localixai/plugins/tree/main/plugins/dispatch';
 const DESCRIPTION =
@@ -10,13 +10,13 @@ const DESCRIPTION =
 
 const STOP: Media = {
   kind: 'terminal',
-  label: 'Claude Code about to start a fresh subagent for the phone drawer; dispatch stops the call and names the subagent that built the phone layout, with how to wake it',
+  label: 'Claude Code about to start a fresh subagent for the phone drawer; dispatch holds the call and names the subagent that built the phone layout, with the command that wakes it',
   blocks: [
     { lang: 'shell', text: '› Agent: Phone drawer full screen' },
-    { ui: [[['acc', 'dispatch:'], ['', ' these already did this work and remember it:']]] },
-    { ui: [[['dim', '1. '], ['hi', 'a947bb3f'], ['', ' "Build the phone layout"']]] },
-    { ui: [[['dim', '   its tasks: phone, drawer · wrote phone-drawer.tsx']]] },
-    { ui: [[['ok', '→'], ['', ' dispatch wake a947bb3f, then SendMessage']]] },
+    { ui: [[['acc', 'dispatch'], ['', ' held this call: an agent already did this work']]] },
+    { ui: [[['dim', '1. '], ['hi', 'a947bb3f'], ['', ' "Build the phone layout", 2d ago, 90k context']]] },
+    { ui: [[['dim', '   wrote phone-drawer.tsx; its tasks: phone, drawer, gestures']]] },
+    { ui: [[['ok', '→'], ['', ' run dispatch wake a947bb3f, then SendMessage']]] },
   ],
 };
 

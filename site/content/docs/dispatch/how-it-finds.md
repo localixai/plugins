@@ -43,10 +43,14 @@ searching the cards with Grep and Read alone did so 11 times, and often ran out 
 
 `dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the words the
 task repeats that few sessions have, counts a file few sessions wrote above one every session
-wrote, and prefers this session's agents, recent ones and smaller contexts. The hook uses the same shortlist and stops a call only when an
-agent of the same kind has at least three of those words in its own tasks, words that few sessions
-have, or wrote a file the brief names that few sessions wrote. Paths count by their last parts, so
-the folders every path shares (your home folder, the workspace) match nothing.
+wrote, and prefers this session's agents, recent ones, smaller contexts and agents that worked in
+this folder (unless the task names the other folder). Writing the very file a task names is the
+strongest sign: it outweighs a few shared words from elsewhere. The hook uses the same shortlist and
+holds a call only when an agent of the same kind has at least three of those words in its own
+tasks, words that few sessions have, or wrote a file the brief names that few sessions wrote. Paths
+count by their last parts, so the folders every path shares (your home folder, the workspace) match
+nothing, and the words of the folder the work happens in never count as task words: they say
+where, not what.
 
 ## Who can take the work
 
