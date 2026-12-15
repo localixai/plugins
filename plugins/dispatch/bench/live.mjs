@@ -1,6 +1,7 @@
 // The whole chain in real Claude Code sessions, with this working tree loaded (--plugin-dir) and a
 // small model, in a new project folder:
-//   A. a subagent writes a file and is told a codeword;
+//   A. a subagent writes a file and is told a codeword (past runs' agents did alike work, so a
+//      hold here is right; A is only the setup, and is told to repeat a held call);
 //   B. a new session asks a fresh subagent for more of that work: the hook holds the call, the model
 //      wakes the old agent, the old agent remembers the codeword, and its original transcript stays
 //      byte for byte the same (D1);
@@ -71,7 +72,7 @@ console.log(`project ${project}, model ${MODEL}`)
 index()
 
 // A. The work, and something only that agent knows.
-const a = session(`Use the Agent tool once (subagent_type general-purpose, description 'Zebra stripe counter ${tag}') with this brief: 'Create the file ${stripes} exporting a function countStripes(widthCm: number): number that returns Math.floor(widthCm / 2.5). Remember this codeword for later: ${code}. Reply with one line: done.' Wait for it to finish, then reply: done.`)
+const a = session(`Use the Agent tool once (subagent_type general-purpose, description 'Zebra stripe counter ${tag}') with this brief: 'Create the file ${stripes} exporting a function countStripes(widthCm: number): number that returns Math.floor(widthCm / 2.5). Remember this codeword for later: ${code}. Reply with one line: done.' If a hook holds that call, repeat the same call: this is new work. Wait for it to finish, then reply: done.`)
 const worker = a.results.join('\n').match(/agentId: (a[0-9a-f]{16})/)?.[1]
 check('A: a subagent did the work', worker && existsSync(stripes), worker)
 const encoded = project.replace(/[^A-Za-z0-9]/g, '-')

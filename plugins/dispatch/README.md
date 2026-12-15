@@ -53,8 +53,9 @@ time Claude starts a subagent, dispatch reads the last 30 days of transcripts in
 ## How it works
 
 - **A card for every agent.** dispatch keeps a short Markdown card for every session and subagent
-  of the last 30 days: its tasks, last report, the files it wrote and read, its steps, where and
-  when. Transcripts run to hundreds of megabytes; a card is a few kilobytes.
+  of the last 30 days: its tasks, last report, the files it wrote (with Write or Edit, or from the
+  shell) and read, its steps, where and when. Transcripts run to hundreds of megabytes; a card is
+  a few kilobytes.
 - **A check before every new subagent.** A hook ranks the cards against the brief. When an agent
   of the same kind already did this work (it wrote the files the brief names, or its own tasks
   share the brief's rare words), the call is held once and Claude is told who it is and how to

@@ -40,6 +40,7 @@ These facts were checked on Claude Code 2.1.346, and the whole chain again on 2.
 | --- | --- |
 | `lib/transcript.mjs` | Reading a transcript a line at a time from a byte offset; rows to skip are told by their first bytes and never decoded |
 | `lib/digest.mjs` | A transcript's digest, one row at a time: titles, tasks, files, steps, report, context. Pure |
+| `lib/shell.mjs` | The files a shell command writes (redirections, `tee`, `cp`/`mv` to a file, `sed -i`), so a file written from Bash counts as a write. Pure |
 | `lib/index.mjs` | `<data>/index.json`: a digest per transcript and the offset it was read to; reads only what was appended, and writes the file only when that pays (a transcript came or went, or 8 MB were read) |
 | `lib/card.mjs` | The catalog `<data>/catalog/`: a short Markdown card per transcript, for the agent's own Grep and Read |
 | `lib/rank.mjs` | The scored shortlist (BM25 over the digest, files, folder, freshness, context size) with reasons. Pure |

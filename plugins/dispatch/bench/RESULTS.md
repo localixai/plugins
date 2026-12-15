@@ -80,11 +80,24 @@ The same session, which by then had gone on, with breaks, for 28 hours (2026-12-
 | --- | --- | --- | --- | --- | --- |
 | As shipped in main | 99 | 61 | 74 | 53 | 25 of 37 |
 | An agent from another folder weighs 0.75 unless the brief names that folder; a write to the file a brief names counts twice as much; the folder's own words are never task words | 99 | 61 | 74 | 54 | 25 of 37 |
+| Files written from the shell count as writes (`>`, `>>`, `tee`, `cp`/`mv` to a file, `sed -i`; 0.1.2) | 99 | 61 | 73 | 55 | 29 of 37 |
 
 The changes came from the live run below, where they mattered: an agent of another folder with
 alike words came before the one that wrote the very file in this folder, and two agents of one
 project looked like the same work because both briefs named the project's folder. Tests in
 `test/rank.test.mjs` hold both cases; on the real session nothing got worse.
+
+Counting shell writes (0.1.2) gave half the transcripts of the last 30 days writes they did not
+have (1,725 of 3,413; subagents with no write at all went from 1,354 to 781). On the replay it moved
+one hand-off out of the top two and one into first overall, and held four more fresh subagents. Read
+one by one, two of those four point at the agent that wrote the very file the task changes
+(`work.rs` for board fields on work tasks; `probe-link.ts` for bringing the page probe under
+checks), one at an agent that wrote the account build config for other work, and one at an agent
+that wrote `ui.md` for a task cleaning every guide. A wrong hold costs one repeated call. It came
+from a live run where the subagent that did the work wrote its file with `cat > file <<EOF`: the
+card had no write, its parent session came first, and the model woke the parent. Parsing the
+commands is about 5% of a cold index build (profiled; the build itself varied from 6.0 to 7.9 s
+between runs on the same transcripts).
 
 ## The whole chain in real sessions (`bench/live.mjs`)
 
@@ -104,3 +117,10 @@ Claude Code 2.1.347, Haiku, this working tree loaded with `--plugin-dir`, a new 
   fresh agent; the text now names the best agent first with the exact command;
 - past runs' agents (the same zebra file and codeword) were rightly named; the bench now gives each
   run its own word, and the folder-words fix came from the same run.
+
+Again for 0.1.2 (2026-12-15): 10 of 10, $0.24, after two runs that did not pass. In the first
+(9 of 10, on 0.1.1) the setup's subagent wrote its file with `cat > file <<EOF`, which the card did
+not count as a write, so the parent session came first and was woken: the fix is 0.1.2's shell
+writes. In the second (5 of 10) the setup step itself was held, rightly, by earlier runs' agents,
+and Haiku stopped instead of repeating the call; step A is setup, so its prompt now says to repeat a
+held call.

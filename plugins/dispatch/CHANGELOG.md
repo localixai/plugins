@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Files written from the shell count.** A file an agent wrote with `cat > file`, `>>`, `tee`,
+  `cp` or `mv` to a file, or `sed -i` is now its write, as one from Write or Edit was. Before, an
+  agent that wrote its code through Bash had no "wrote this file" on its card, so its parent
+  session could come first and be woken instead of it; and `wake` could not name such a file as
+  changed since. Heredoc bodies, quoted text, `2>`, `/dev/null` and paths with variables are left
+  out. The index is rebuilt once (version 10).
+
 ## 0.1.1
 
 - **Waking names what changed since.** `dispatch wake` lists the files the agent wrote or read

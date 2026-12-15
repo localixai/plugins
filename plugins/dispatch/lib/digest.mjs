@@ -1,6 +1,7 @@
 // What a transcript says about the work in it, built one row at a time so the index can feed it only
 // the rows appended since its last read (lib/index.mjs). Pure: rows in, a plain object out, nothing
 // read or written here.
+import { shellWrites } from './shell.mjs'
 import { addWords as addTo, clip, trimBag } from './text.mjs'
 
 const FIRST = 3 // the first tasks kept
@@ -125,6 +126,8 @@ function onTool(d, block) {
   } else if (name === 'Bash') {
     addWords(d.bag, input.description, 1)
     step(d, input.description)
+    // A file written by `cat >`, `tee`, `cp`, `sed -i` is as much the agent's as one from Write.
+    for (const path of shellWrites(input.command, d.cwd)) if (bump(d.writes, path)) addWords(d.bag, pathWords(path), 2)
   } else if (name === 'Agent' || name === 'Task') {
     addWords(d.bag, input.description, 1)
     addWords(d.bag, String(input.prompt || '').slice(0, 400), 1)

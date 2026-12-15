@@ -8,7 +8,7 @@ import { emptyDigest, feed, settle } from './digest.mjs'
 import { entries, statOf, subagentOf } from './paths.mjs'
 import { lines, parse, skippable } from './transcript.mjs'
 
-const VERSION = 9 // a change to the digest's shape rebuilds the index
+const VERSION = 10 // a change to the digest's shape or content rebuilds the index
 
 // A few lines appended to known transcripts are cheaper to read again than the whole index (megabytes)
 // to write, which a hook would otherwise do before every Agent call: what was read is saved when a

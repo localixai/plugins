@@ -45,6 +45,17 @@ test('tool calls give files, steps and the report; usage gives the context', () 
   assert.equal(d.model, 'claude-opus-5-5')
 })
 
+test('a file written from the shell is a write, relative to the folder the agent worked in', () => {
+  const d = digestOf('sub', [
+    said('Writing', [
+      ['Bash', { description: 'Write the limiter', command: "mkdir -p src && cat > src/limiter.ts <<'EOF'\nexport const limit = (n) => n > 0\nEOF" }],
+      ['Bash', { description: 'Log the run', command: 'bun test 2>&1 | tee /tmp/run.log' }],
+    ]),
+  ])
+  // said() rows are in /work/app.
+  assert.deepEqual(d.writes, { '/work/app/src/limiter.ts': 1, '/tmp/run.log': 1 })
+})
+
 test('compactions are counted; a main transcript skips side-chain rows', () => {
   const d = digestOf('main', [human('a', 0), compact(), { ...human('from a subagent', 3), isSidechain: true }])
   assert.equal(d.compactions, 1)
