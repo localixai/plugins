@@ -30,7 +30,7 @@ Claude Code you can run one yourself with `!`, as in `!dispatch config`.
 | `find <task> [--files a,b]` | The best five transcripts for a task, with the reasons |
 | `show <id>` | One transcript's card, and whether it is running |
 | `live` | Running sessions, and this session's subagents at work or idle |
-| `wake <id>` | Copies a past subagent or session into this session so it can be messaged |
+| `wake <id>` | Copies a past subagent or session into this session so it can be messaged, and names the files it worked with that changed since |
 | `wake <id> --bg "<task>"` | Lets a copy of a past session go on in the background instead |
 | `add <task> [-p P0-P3] [--files a,b] [--to <id>]` | Queues a task |
 | `queue`, `next` | The open tasks; what goes now, what waits and why |

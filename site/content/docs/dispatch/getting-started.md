@@ -26,7 +26,8 @@ Routing starts once it is ready.
    command that wakes it. `dispatch show <id>` prints that agent's card.
 3. Claude wakes that agent and sends it the task with what changed since its last work. An agent of
    this session gets it by SendMessage. A past one is first copied into this session with
-   `dispatch wake <id>`, and its original transcript is never changed.
+   `dispatch wake <id>`, and its original transcript is never changed. `wake` also names the files
+   the agent worked with that changed or went away since, so it reads them again first.
 4. When none of them fits, Claude repeats the same call and a fresh agent starts.
 
 Searches, plans, reviews, checks and forks always start fresh, and calls made by a subagent are
