@@ -12,7 +12,7 @@ card of a few kilobytes:
 - its title, folder, branch, model and when it ran;
 - the tasks it was given, the first and the latest;
 - its last report;
-- the files it wrote and read;
+- the files it wrote and read (a file written from the shell, with `>`, `tee`, `cp` or `sed -i`, counts as written);
 - its steps: the descriptions of its commands and of the agents it started.
 
 It reads each transcript once, then only what was appended since, so keeping the cards fresh takes
