@@ -73,7 +73,8 @@ skills' descriptions); the hooks add nothing to the context unless they hold a c
 
 ## The ranked shortlist, again (2026-12-15)
 
-The same session, by then 99 hand-offs and 37 fresh subagents:
+The same session, which by then had gone on, with breaks, for 28 hours (2026-12-12 20:27 to
+2026-12-14 00:14 UTC): 99 hand-offs to 23 subagents and 37 fresh subagents:
 
 | Version | Hand-offs | First among the session's agents | In its top two | First of all transcripts | Fresh subagents held |
 | --- | --- | --- | --- | --- | --- |

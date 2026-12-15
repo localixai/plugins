@@ -31,6 +31,10 @@
   <a href="https://plugins.localix.ai/dispatch">plugins.localix.ai/dispatch</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/demo.gif" width="860" alt="A real Claude Code session: asked to have a subagent add a per-user limit to the rate limiter, Claude goes to start a fresh one; dispatch holds the call and names the subagent that built the limiter in an earlier session; Claude wakes it with dispatch wake, the woken agent adds the limit in its own style, and the tests pass">
+</p>
+
 A subagent that spent an hour on your rate limiter knows the files, the decisions and what you
 told it. A fresh one starts from zero and asks you again. dispatch makes Claude check who already
 did the work before it starts anyone new.
@@ -72,7 +76,7 @@ own and makes no network calls.
 | First index of a month of transcripts (1,899 files, 7.3 GB) | 6 to 7 s |
 | The hook before a new subagent, on that index | 0.22 s |
 | Added to every session's context | about 235 tokens |
-| Hand-offs in a real six-hour session where the shortlist put the agent Claude chose first among the session's own | 61 of 99 (74 in its top two) |
+| Hand-offs in a real session (28 hours with breaks, 23 subagents) where the shortlist put the agent Claude chose first among the session's own | 61 of 99 (74 in its top two) |
 | The whole chain in real sessions on Haiku: held, woken, remembered, queued, closed | 10 of 10 checks |
 
 <sub>Source: [`bench/RESULTS.md`](bench/RESULTS.md), with the commands that measure each row.</sub>
