@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - **Waking names what changed since.** `dispatch wake` lists the files the agent wrote or read
   whose modification time is later than its last work, and those deleted since (their folder still
