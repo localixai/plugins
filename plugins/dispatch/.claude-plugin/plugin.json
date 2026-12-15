@@ -1,7 +1,7 @@
 {
   "name": "dispatch",
   "displayName": "dispatch",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.",
   "author": {
     "name": "Localix Lab"

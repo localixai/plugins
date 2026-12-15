@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - **Files written from the shell count.** A file an agent wrote with `cat > file`, `>>`, `tee`,
   `cp` or `mv` to a file, or `sed -i` is now its write, as one from Write or Edit was. Before, an
