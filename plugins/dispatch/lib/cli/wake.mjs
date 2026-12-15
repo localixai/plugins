@@ -3,6 +3,8 @@
 // subagent or session is adopted (copied into this session's subagents) or, with --bg, a past
 // session goes on by itself in the background.
 import { execFileSync } from 'node:child_process'
+import { existsSync, statSync } from 'node:fs'
+import { dirname, isAbsolute, relative, resolve as resolvePath } from 'node:path'
 import { adoptSession, adoptSubagent } from '../adopt.mjs'
 import { titleOf } from '../digest.mjs'
 import { whereOf } from '../rank.mjs'
@@ -13,6 +15,45 @@ const BIG = 150e3
 // With the running sessions unknown, a transcript written to this recently may be running: a copy
 // of it would split from it.
 const RECENT = 15 * 60e3
+// A write lands a moment after the row that asked for it: changes this close to the agent's last
+// row are its own.
+const SLACK = 5e3
+const SHOWN = 8
+
+/**
+ * The files the agent wrote or read that changed after it last worked, and those gone since (their
+ * folder still there, so the path was not a scratch one): what its memory of the code misses.
+ */
+export function changedSince(d, stat = statSync) {
+  const changed = []
+  const gone = []
+  for (const f of new Set([...Object.keys(d.writes || {}), ...Object.keys(d.reads || {})])) {
+    if (!isAbsolute(f) && !d.cwd) continue
+    const p = isAbsolute(f) ? f : resolvePath(d.cwd, f)
+    let st = null
+    try {
+      st = stat(p)
+    } catch {
+      if (existsSync(dirname(p))) gone.push(p)
+      continue
+    }
+    if (st.mtimeMs > d.last + SLACK) changed.push([p, st.mtimeMs])
+  }
+  changed.sort((a, b) => b[1] - a[1])
+  return { changed: changed.map(([p]) => p), gone }
+}
+
+function changedLine(d) {
+  const { changed, gone } = changedSince(d)
+  if (!changed.length && !gone.length) return []
+  const show = (p) => {
+    const r = d.cwd ? relative(d.cwd, p) : p
+    return r && !r.startsWith('..') ? r : p
+  }
+  const list = (ps) => ps.slice(0, SHOWN).map(show).join(', ') + (ps.length > SHOWN ? `, +${ps.length - SHOWN} more` : '')
+  const parts = [changed.length && `changed since it last worked (${changed.length}): ${list(changed)}`, gone.length && `gone since: ${list(gone)}`]
+  return [`${parts.filter(Boolean).join('; ')}. Tell it, so it reads them again before it acts on memory.`]
+}
 
 function needOwn(ctx) {
   if (!ctx.sid || !ctx.ownSubs) throw new Error('wake: this session is unknown (no CLAUDE_CODE_SESSION_ID, or its transcript is not written yet); pass --session')
@@ -25,7 +66,7 @@ function adopted(ctx, src, id) {
 }
 
 function sendLine(id, e) {
-  const lines = [`next: SendMessage to "${id}" with the task. It remembers its own work; tell it what is new since.`]
+  const lines = [`next: SendMessage to "${id}" with the task. It remembers its own work; tell it what is new since.`, ...changedLine(e.d)]
   if (e.d.context > BIG) lines.push(`note: its context is ${Math.round(e.d.context / 1000)}k tokens; the first message costs that much to read again.`)
   return lines
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Waking names what changed since.** `dispatch wake` lists the files the agent wrote or read
+  whose modification time is later than its last work, and those deleted since (their folder still
+  there), up to eight in one line. Claude passes them on, so the woken agent reads them again
+  instead of trusting a memory of code that has moved. No git, no network, under a millisecond on
+  a month of transcripts.
+
 ## 0.1.0
 
 - **First version.** The main session becomes a dispatcher.

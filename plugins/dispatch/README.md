@@ -60,8 +60,10 @@ time Claude starts a subagent, dispatch reads the last 30 days of transcripts in
   share the brief's rare words), the call is held once and Claude is told who it is and how to
   wake it. A search, plan or review agent is never held, and neither is a subagent's own call.
 - **Waking keeps the original.** A past subagent or session is copied into the current session
-  and messaged there with its memory. Its own transcript is never changed. When nothing fits,
-  Claude repeats the call and a fresh agent starts.
+  and messaged there with its memory. Its own transcript is never changed. Waking also names the
+  files the agent wrote or read that changed or went away after it last worked, so Claude tells it
+  to read them again before it acts on what it remembers. When nothing fits, Claude repeats the
+  call and a fresh agent starts.
 - **A queue with a limit.** As many agents work at once as you set in `max_agents` (2 unless you
   change it). The rest wait by priority, P0 to P3, and a queued task never goes to a second agent
   while another holds its files. After a compaction or a resume, Claude gets the queue back.

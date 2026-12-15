@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -52,6 +52,24 @@ test('wake adopts a past subagent and a past session into this session', () => {
   const main = run('wake', 'old')
   assert.match(main.out, /adopted session old .* as subagent (a[0-9a-f]{16})/)
   assert.equal(readdirSync(subs).filter((f) => f.endsWith('.jsonl')).length, 2)
+})
+
+test('wake names the files that changed or went away since the agent last worked', () => {
+  const { run, cfg } = world()
+  const dir = tmp()
+  const [fresh, stale, gone] = ['limiter.ts', 'routes.ts', 'old.ts'].map((f) => join(dir, f))
+  writeFileSync(fresh, 'x')
+  writeFileSync(stale, 'x')
+  // The agent's rows are at 2026-12-01 10:0x UTC: one file changed a day later, one before it.
+  utimesSync(fresh, new Date(Date.UTC(2026, 11, 2)), new Date(Date.UTC(2026, 11, 2)))
+  utimesSync(stale, new Date(Date.UTC(2026, 10, 30)), new Date(Date.UTC(2026, 10, 30)))
+  writeSub(cfg, '-w', 'old', 'b1', [brief('Build the limiter'), said('ok', [['Write', { file_path: fresh }], ['Edit', { file_path: stale }], ['Read', { file_path: gone }]]), said('done', [], { min: 3 })])
+  const r = run('wake', 'b1')
+  assert.equal(r.code, 0, r.err)
+  assert.match(r.out, /changed since it last worked \(1\): \S*limiter\.ts; gone since: \S*old\.ts\. Tell it/)
+  assert.doesNotMatch(r.out, /routes\.ts/)
+  // Paths in folders that are gone (scratch, another machine) say nothing.
+  assert.doesNotMatch(run('wake', 'a9').out, /changed since|gone since/)
 })
 
 test('a running session is messaged, not copied; a subagent at work there is not adopted', () => {
