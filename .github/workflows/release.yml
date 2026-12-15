@@ -1,7 +1,8 @@
 # Publishes a plugin's GitHub release when its tag is pushed. A tag is `<plugin>-v<version>`, made by
 # scripts/release.mjs on main: here it is checked again (the plugin's manifests say that version, its
 # changelog has a section for it), the plugin's own checks run, and the release takes the changelog's
-# section as its notes, titled "<plugin> <version>". Nothing else makes a release.
+# section and the install lines as its notes, titled "<plugin> <version>", with the plugin as a zip
+# (`claude --plugin-dir <zip>` runs it) and its SHA-256. Nothing else makes a release.
 name: release
 
 on:
@@ -47,6 +48,8 @@ jobs:
           echo "plugin=${TAG%-v*}" >> "$GITHUB_OUTPUT"
           echo "version=${TAG##*-v}" >> "$GITHUB_OUTPUT"
           node scripts/release.mjs notes "$TAG" > "$RUNNER_TEMP/notes.md"
+          mkdir "$RUNNER_TEMP/assets"
+          node scripts/release.mjs pack "$TAG" "$RUNNER_TEMP/assets"
       - name: The plugin's checks
         if: steps.due.outputs.go == 'yes'
         env:
@@ -59,4 +62,4 @@ jobs:
           TAG: ${{ github.ref_name }}
           PLUGIN: ${{ steps.tag.outputs.plugin }}
           VERSION: ${{ steps.tag.outputs.version }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$PLUGIN $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$PLUGIN $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/assets/*

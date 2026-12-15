@@ -121,6 +121,8 @@ jobs:
       - name: Manifests are valid JSON
         run: |
           node -e "for (const f of ['.claude-plugin/plugin.json', 'hooks/hooks.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
+      - name: The command on Claude's PATH runs on this Node
+        run: sh -n bin/dispatch && bin/dispatch help > /dev/null
 
   # test-anything's gates and unit tests (no browser, twin or claude); the browser end-to-end runs
   # locally with `plugins/test-anything/scripts/check --all`.

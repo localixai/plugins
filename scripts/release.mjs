@@ -6,12 +6,14 @@
 //   scripts/release.mjs <plugin> <version> --push   the same, then push main and the tag
 //   scripts/release.mjs <plugin> <version> --dry    say what it would do, change nothing
 //   scripts/release.mjs verify <tag>                the tag names a plugin at that version (CI)
-//   scripts/release.mjs notes <tag>                 the changelog's section for that version (CI)
+//   scripts/release.mjs notes <tag>                 the release's notes: the changelog's section, how to install (CI)
+//   scripts/release.mjs pack <tag> <dir>            the plugin as <name>-<version>.zip and its .sha256 in <dir> (CI)
 //
 // The version lives in a plugin's .claude-plugin/plugin.json and, if it has one, its package.json;
 // both move together. The changelog's `## Unreleased` becomes `## <version>`: what is released is
 // what was written down, and a release with nothing written down is refused.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +73,44 @@ function verify(tag) {
   return { name, version, notes };
 }
 
+// What a person runs the plugin with: its folder less what only working on it needs.
+const DEV_ONLY = ['test', 'bench', 'e2e', 'evals', 'docs/assets', 'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', '.gitignore'];
+
+/** The tag's plugin folder as `<name>-<version>.zip` (one `<name>/` folder inside) and its SHA-256. */
+function pack(tag, dir) {
+  const { name, version } = verify(tag);
+  const zip = join(dir, `${name}-${version}.zip`);
+  const exclude = DEV_ONLY.map((path) => `:(exclude)${path}`);
+  // In CI the checkout is the tag's commit, and the tag itself may not have been fetched.
+  let ref = 'HEAD';
+  try {
+    ref = git('rev-parse', '--verify', '-q', `${tag}^{commit}`);
+  } catch {
+    // not here: HEAD is the tag's commit
+  }
+  git('archive', '--format=zip', `--prefix=${name}/`, '-o', zip, `${ref}:plugins/${name}`, '--', '.', ...exclude);
+  const sum = createHash('sha256').update(readFileSync(zip)).digest('hex');
+  writeFileSync(`${zip}.sha256`, `${sum}  ${name}-${version}.zip\n`);
+  return zip;
+}
+
+/** The release's notes: what changed, then the two ways in. */
+function notes(tag) {
+  const { name, version, notes: changes } = verify(tag);
+  return `${changes}
+
+## Install
+
+\`\`\`sh
+claude plugin marketplace add localixai/plugins
+claude plugin install ${name}@localix-lab
+\`\`\`
+
+Or try this release without installing it: download \`${name}-${version}.zip\` below and run
+\`claude --plugin-dir ${name}-${version}.zip\`.
+`;
+}
+
 function newer(a, b) {
   const [x, y] = [a, b].map((v) => v.split('.').map(Number));
   for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] > y[i];
@@ -84,7 +124,9 @@ function release(name, version, flags) {
   const current = manifests(name);
   const was = current[0].version;
   if (current.some((m) => m.version !== was)) fail(`plugins/${name}: its manifests disagree on the version now`);
-  if (!newer(version, was)) fail(`${version} is not after ${name}'s ${was}`);
+  // A plugin's first release may carry the version its manifests started with (dispatch 0.1.0).
+  const first = !git('tag', '-l', `${name}-v*`);
+  if (!newer(version, was) && !(first && version === was)) fail(`${version} is not after ${name}'s ${was}`);
   if (git('tag', '-l', tag)) fail(`${tag} exists already`);
   if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main' && !flags.dry) fail('release from main');
   if (git('status', '--porcelain') && !flags.dry) fail('the working tree has changes: commit or set them aside first');
@@ -119,12 +161,14 @@ function release(name, version, flags) {
 
 const [first, second, ...rest] = process.argv.slice(2);
 if (!first || first === '-h' || first === '--help') {
-  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 13).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
 } else if (first === 'verify') {
   const { name, version } = verify(second);
   console.log(`${second}: ${name} ${version}, manifests and changelog agree`);
 } else if (first === 'notes') {
-  process.stdout.write(`${verify(second).notes}\n`);
+  process.stdout.write(notes(second));
+} else if (first === 'pack') {
+  console.log(pack(second, rest[0] ?? '.'));
 } else {
   release(first, second, { push: rest.includes('--push'), dry: rest.includes('--dry') });
 }
