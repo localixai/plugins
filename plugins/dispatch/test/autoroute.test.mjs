@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { callKey, decide, pathsIn } from '../lib/autoroute.mjs'
 import { indexed } from '../lib/cli/context.mjs'
@@ -7,15 +8,23 @@ import { readState } from '../lib/state.mjs'
 import { brief, said, tmp, writeSession, writeSub } from './helpers.mjs'
 
 const call = { subagent_type: 'general-purpose', description: 'Phone drawer', prompt: 'Make packages/ui/src/drawer.tsx open full screen' }
-const cand = (extra = {}) => ({ id: 'a9', kind: 'sub', agentType: 'general-purpose', where: 'past-sub', busy: '', title: 'Build the phone drawer', score: 12, terms: ['drawer', 'phone', 'full'], tasks: ['drawer', 'phone', 'full'], files: ['wrote drawer.tsx'], fileStrong: true, age: '2d ago', context: 90000, card: '/c/a9.md', ...extra })
+const cand = (extra = {}) => ({ id: 'a9', kind: 'sub', agentType: 'general-purpose', where: 'past-sub', busy: '', title: 'Build the phone drawer', score: 12, terms: ['drawer', 'phone', 'full'], tasks: ['drawer', 'phone', 'full'], files: ['wrote drawer.tsx'], fileStrong: true, age: '2d ago', context: 90000, ...extra })
 const base = { input: call, inSubagent: false, state: { max: 2, passed: [] }, busy: new Set(), cmd: 'D' }
 
 test('a warm agent stops the call, with its card and how to wake it', () => {
   const d = decide({ ...base, candidates: [cand()] })
   assert.equal(d.decision, 'deny')
-  assert.match(d.reason, /1\. a9 \(past subagent, 2d ago, 90k ctx\) "Build the phone drawer": its tasks: drawer, phone, full; wrote drawer.tsx/)
-  assert.match(d.reason, /D wake <id>/)
+  assert.match(d.reason, /1\. a9: a general-purpose subagent of a past session, 2d ago, 90k context, "Build the phone drawer"\. wrote drawer.tsx; its tasks: drawer, phone, full\./)
+  assert.match(d.reason, /Hand the task to 1 instead of a fresh agent: run `D wake a9`, then SendMessage/)
   assert.match(d.reason, /repeat this same Agent call/)
+})
+
+test("the stop says how to reach this session's own agent, idle or at work", () => {
+  const idle = decide({ ...base, candidates: [cand({ where: 'sub' })] })
+  assert.match(idle.reason, /a9: this session's general-purpose subagent, idle/)
+  assert.match(idle.reason, /Hand the task to 1 instead of a fresh agent: SendMessage to a9 with this same brief/)
+  const busy = decide({ ...base, candidates: [cand({ where: 'sub', busy: 'busy' })] })
+  assert.match(busy.reason, /a9 is at work now: `D add "<the task in a line>" --to a9` queues the task for it/)
 })
 
 test('the same call repeated goes through: the model chose a fresh agent', () => {
@@ -67,4 +76,20 @@ test('the hook end to end: no index yet builds one and lets the call through; th
   assert.deepEqual(readState(data, 'me').passed, [callKey(call)])
   assert.equal(handle('agent', input, data, env, deps), '', 'the repeat goes through')
   assert.equal(handle('agent', { ...input, agent_id: 'sub1' }, data, env, deps), '')
+})
+
+test("the stop's command is `dispatch`, with --data only for a folder other than the marketplace install's", () => {
+  const cfg = tmp()
+  const own = writeSession(cfg, '-w', 'me', [brief('lead'), said('ok')])
+  writeSub(cfg, '-w', 'old', 'a9', [brief('Build the phone drawer full screen'), said('ok', [['Write', { file_path: '/w/packages/ui/src/drawer.tsx' }]]), said('done')])
+  const deps = { live: () => new Map(), paths: pathsIn, buildIndex: () => {} }
+  const env = { CLAUDE_CONFIG_DIR: cfg, CLAUDE_PLUGIN_ROOT: '/plugin' }
+  const input = { session_id: 'me', transcript_path: own, cwd: '/w', tool_name: 'Agent', tool_input: call }
+  const reason = (data) => {
+    indexed({ cfg, data, days: 0, now: Date.now() })
+    return JSON.parse(handle('agent', input, data, env, deps)).hookSpecificOutput.permissionDecisionReason
+  }
+  assert.match(reason(join(cfg, 'plugins', 'data', 'dispatch-localix-lab')), /run `dispatch wake a9`/)
+  const other = join(cfg, 'plugins', 'data', 'dispatch-inline')
+  assert.match(reason(other), new RegExp(`run \`dispatch --data "${other}" wake a9\``))
 })

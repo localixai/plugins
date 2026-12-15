@@ -40,16 +40,29 @@ function fits(c, type) {
  */
 const strong = (c) => c.fileStrong || (c.tasks?.length ?? 0) >= MIN_TASK_WORDS
 
+function who(c) {
+  const type = c.agentType || 'general-purpose'
+  if (c.where === 'sub') return `this session's ${type} subagent, ${c.busy ? 'at work now' : 'idle'}`
+  if (c.kind === 'main') return `a past session, ${c.age}`
+  return `a ${type} subagent of a past session, ${c.age}`
+}
+
 function candidateLine(c, i) {
-  const status = c.where === 'sub' ? (c.busy ? 'this session, at work now' : 'this session, idle') : `${c.where === 'past' ? 'past session' : 'past subagent'}, ${c.age}`
-  const why = [c.tasks?.length && `its tasks: ${c.tasks.slice(0, 5).join(', ')}`, ...c.files.filter((f) => !f.endsWith('(common)'))].filter(Boolean).join('; ')
-  return `${i + 1}. ${c.id} (${status}, ${Math.round(c.context / 1000)}k ctx) "${clip(c.title, 70)}": ${why}\n   card: ${c.card}`
+  const why = [...c.files.filter((f) => !f.endsWith('(common)')), c.tasks?.length && `its tasks: ${c.tasks.slice(0, 5).join(', ')}`].filter(Boolean).join('; ')
+  return `${i + 1}. ${c.id}: ${who(c)}, ${Math.round(c.context / 1000)}k context, "${clip(c.title, 70)}". ${why}.`
+}
+
+// How to give the best candidate the task, in one line the model can follow as it is.
+function handOver(c, cmd) {
+  if (c.where === 'sub' && c.busy) return `${c.id} is at work now: \`${cmd} add "<the task in a line>" --to ${c.id}\` queues the task for it.`
+  if (c.where === 'sub') return `SendMessage to ${c.id} with this same brief and what changed since.`
+  return `run \`${cmd} wake ${c.id}\`, then SendMessage to the id it prints with this same brief and what changed since.`
 }
 
 /**
  * The decision for an Agent call: { decision: 'allow' } or { decision: 'deny', reason, key }.
- * Takes { input (tool_input), inSubagent, state, candidates (rank()'s list, each with `card`,
- * `kind`, `agentType`), busy (Set), cmd (the command line to print), max, route, limit }, where
+ * Takes { input (tool_input), inSubagent, state, candidates (rank()'s list, each with `kind` and
+ * `agentType`), busy (Set), cmd (the command line to print), max, route, limit }, where
  * `route` and `limit` are the route_agents and limit_agents settings.
  */
 export function decide({ input, inSubagent, state, candidates, busy, cmd, max = 2, route = true, limit = true }) {
@@ -63,7 +76,7 @@ export function decide({ input, inSubagent, state, candidates, busy, cmd, max = 
       decision: 'deny',
       key,
       reason: [
-        `dispatch: ${busy.size} agents are at work (${[...busy].join(', ')}), the most this session runs at once (${max}).`,
+        `dispatch held this Agent call on purpose: ${busy.size === 1 ? '1 agent is' : `${busy.size} agents are`} at work (${[...busy].join(', ')}), the most this session runs at once (${max}).`,
         `Queue this task instead: ${cmd} add "<the task in a line>" -p <P0-P3> --files <paths it touches>`,
         `It goes when an agent is free (\`${cmd} next\`). If it truly cannot wait, repeat this same Agent call and it will start.`,
       ].join('\n'),
@@ -73,12 +86,12 @@ export function decide({ input, inSubagent, state, candidates, busy, cmd, max = 
   const warm = candidates.filter((c) => fits(c, type) && strong(c)).slice(0, 3)
   if (!warm.length) return { decision: 'allow', key }
   const lines = [
-    'dispatch: before starting a fresh agent, these already did this work and remember it:',
+    `dispatch held this Agent call on purpose: ${warm.length > 1 ? 'these agents' : 'an agent'} already did this work and remember${warm.length > 1 ? '' : 's'} it (the files, the decisions, what it was told).`,
     ...warm.map(candidateLine),
-    'Read a card if unsure. To hand the task to one:',
-    `- this session's subagent: SendMessage to its id; if it is at work, \`${cmd} add "<task>" --to <id>\` queues it for that agent;`,
-    `- a past one: \`${cmd} wake <id>\` copies it into this session, then SendMessage to the id it prints, with the task and what is new since.`,
-    'If none of them fits, repeat this same Agent call and it will start fresh.',
+    `\`${cmd} show <id>\` prints one's card: its tasks, last report and files.`,
+    `Hand the task to 1 instead of a fresh agent: ${handOver(warm[0], cmd)}`,
+    "It is the kind of agent you asked for, and its report comes back to you here. A past one is copied into this session; its own transcript is not changed.",
+    'Only if the cards show other work: repeat this same Agent call, and a fresh agent starts.',
   ]
   return { decision: 'deny', key, reason: lines.join('\n') }
 }

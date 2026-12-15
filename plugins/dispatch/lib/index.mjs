@@ -8,7 +8,12 @@ import { emptyDigest, feed, settle } from './digest.mjs'
 import { entries, statOf, subagentOf } from './paths.mjs'
 import { lines, parse, skippable } from './transcript.mjs'
 
-const VERSION = 8 // a change to the digest's shape rebuilds the index
+const VERSION = 9 // a change to the digest's shape rebuilds the index
+
+// A few lines appended to known transcripts are cheaper to read again than the whole index (megabytes)
+// to write, which a hook would otherwise do before every Agent call: what was read is saved when a
+// transcript came or went, when more than this was read, or when the caller asks.
+const SAVE_READ = 8e6
 
 /** Every transcript under <config>/projects written to since `since` (ms; 0 for all). */
 export function transcripts(cfg, since = 0) {
@@ -44,7 +49,7 @@ function readMeta(path) {
 /** Reads a transcript from `offset` into digest `d`; the offset after the last complete line. */
 export function readInto(path, d, offset = 0) {
   let end = offset
-  for (const line of lines(path, { start: offset })) {
+  for (const line of lines(path, { start: offset, skip: skippable })) {
     end = line.end
     if (!skippable(line.text)) feed(d, parse(line.text))
   }
@@ -71,8 +76,9 @@ function save(file, idx) {
 /**
  * The index brought up to date: every transcript since `since`, each entry
  * { path, kind, session, agent, project, size, mtime, meta, d }. `stats` counts what was read.
+ * `save` writes the index even when only a little was appended (SAVE_READ).
  */
-export function refresh(cfg, data, { since = 0, stats = {}, maxBytes = Infinity } = {}) {
+export function refresh(cfg, data, { since = 0, stats = {}, maxBytes = Infinity, save: always = false } = {}) {
   const file = join(data, 'index.json')
   const idx = load(file)
   const list = transcripts(cfg)
@@ -88,7 +94,7 @@ export function refresh(cfg, data, { since = 0, stats = {}, maxBytes = Infinity 
   if (pending > maxBytes) return null
   const files = {}
   const out = []
-  let changed = false
+  let added = false
   stats.read = 0
   stats.bytes = 0
   stats.fresh = new Set() // the paths read this time
@@ -101,7 +107,7 @@ export function refresh(cfg, data, { since = 0, stats = {}, maxBytes = Infinity 
       if (fresh && t.mtime >= since) out.push(e)
       continue
     }
-    changed = true
+    added ||= !e
     const grew = e && t.size >= e.offset
     const d = grew ? e.d : emptyDigest(t.kind)
     const from = grew ? e.offset : 0
@@ -114,6 +120,7 @@ export function refresh(cfg, data, { since = 0, stats = {}, maxBytes = Infinity 
     out.push(e)
   }
   // Entries of files that are gone are dropped.
-  if (changed || Object.keys(idx.files).length !== Object.keys(files).length) save(file, { version: VERSION, files })
+  const gone = Object.keys(idx.files).some((path) => !files[path])
+  if (added || gone || stats.bytes > SAVE_READ || (always && stats.read)) save(file, { version: VERSION, files })
   return out
 }

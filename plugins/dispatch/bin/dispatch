@@ -1,5 +1,6 @@
-#!/usr/bin/env node
-// `dispatch` on the agent's PATH while the plugin is enabled (Claude Code adds a plugin's bin/).
-// The command itself is scripts/dispatch.mjs; without --data it uses the folder an install from
-// the marketplace gets (lib/paths.mjs dataDir).
-import '../scripts/dispatch.mjs'
+#!/bin/sh
+# `dispatch` on the agent's PATH while the plugin is enabled (Claude Code adds a plugin's bin/).
+# The command itself is scripts/dispatch.mjs; without --data it uses the folder an install from
+# the marketplace gets (lib/paths.mjs dataDir). A shell script, so any Node 20 runs it: an
+# extensionless ES module needs Node 20.10 or newer.
+exec node "$(dirname "$0")/../scripts/dispatch.mjs" "$@"

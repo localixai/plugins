@@ -12,7 +12,7 @@ const mb = (n) => `${(n / 1e6).toFixed(1)} MB`
 export function cmdIndex(ctx, _opts, out) {
   const t0 = Date.now()
   try {
-    indexed(ctx)
+    indexed(ctx, { save: true })
   } finally {
     // The hook's mark that a background build runs (hooks.mjs buildIndex).
     rmSync(join(ctx.data, 'index.building'), { force: true })

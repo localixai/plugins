@@ -2,7 +2,7 @@
 name: route
 description: Before handing a task to a subagent, or when the person asks to carry on work done in an earlier session, find the subagent or session that already did this work, wake it and send the task there instead of starting a cold agent. Also queues tasks by priority (P0-P3), with as many agents at work as the max_agents setting allows. Use when you dispatch work, balance subagents, or hear "continue what we did", "the agent that did X", "give it to the one who knows".
 argument-hint: "[task] [P0-P3]"
-allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.mjs *), Grep, Read
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.mjs" *), Bash(dispatch *), Grep, Read
 ---
 
 # Route a task to the agent that already knows it
@@ -19,7 +19,7 @@ A fresh agent learns all of that again. So look for the warm one first, and star
 when none fits. The command below is `D`:
 
 ```
-node ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.mjs <command> --data ${CLAUDE_PLUGIN_DATA} --session ${CLAUDE_SESSION_ID}
+node "${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.mjs" <command> --data "${CLAUDE_PLUGIN_DATA}" --session ${CLAUDE_SESSION_ID}
 ```
 
 ## 1. Bring the catalog up to date

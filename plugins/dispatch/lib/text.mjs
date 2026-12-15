@@ -26,10 +26,13 @@ const ABS_PATH = /(?<![\w.@+-])(?:~|\/)(?:[\w.@+-]+\/)+[\w.@+-]*/g
 const lastParts = (path) => ` ${path.split('/').filter(Boolean).slice(-3).join('/')}`
 
 /** A text with the home folder dropped and each absolute path cut to its last three parts. */
-export const plainPaths = (text) => String(text).split(HOME).join('~').replace(ABS_PATH, lastParts)
+export const plainPaths = (text) => (HOME.length > 1 ? String(text).split(HOME).join('~') : String(text)).replace(ABS_PATH, lastParts)
 
-/** The words of a text, in order, repeats kept. */
-export function words(text) {
+/**
+ * The words of a text, in order, repeats kept. `surface`, a Map, gets each word's first whole form
+ * ("typesc" → "typescript"), so what a person or a model reads is a word, not a stem.
+ */
+export function words(text, surface = null) {
   if (!text) return []
   const out = []
   const spaced = plainPaths(text)
@@ -38,15 +41,22 @@ export function words(text) {
     .toLowerCase()
   for (const w of spaced.split(/[^\p{L}\p{N}]+/u)) {
     if (w.length < 3 || /^\d+$/.test(w) || STOP.has(w)) continue
-    out.push(w.length > STEM ? w.slice(0, STEM) : w)
+    const stem = w.length > STEM ? w.slice(0, STEM) : w
+    if (surface && !surface.has(stem)) surface.set(stem, w)
+    out.push(stem)
   }
   return out
 }
 
-/** Adds each word of `text` to `bag` with weight `weight`. */
+/** Adds each word of `text` to `bag` with weight `weight`; returns how many of them were new to it. */
 export function addWords(bag, text, weight = 1) {
-  for (const w of words(text)) bag[w] = (bag[w] || 0) + weight
-  return bag
+  let added = 0
+  for (const w of words(text)) {
+    const had = bag[w]
+    if (had === undefined) added++
+    bag[w] = (had || 0) + weight
+  }
+  return added
 }
 
 /** Keeps the `keep` heaviest entries of a bag, so a long session's vocabulary stays bounded. */

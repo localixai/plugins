@@ -69,3 +69,30 @@ test('subagents are indexed with their meta; the catalog has a card each and dro
   syncCatalog(data, entries.filter((e) => e.kind === 'main'), new Set())
   assert.equal(existsSync(join(dir, 's1--a1.md')), false)
 })
+
+test('a few appended lines are read again rather than the index written; a new transcript or `save` writes it', () => {
+  const cfg = tmp()
+  const data = tmp()
+  const file = join(data, 'index.json')
+  const path = writeSession(cfg, '-work-app', 's1', [human('first task')])
+  refresh(cfg, data)
+  const saved = readFileSync(file, 'utf8')
+  append(path, [human('second task', 5)])
+  const s1 = {}
+  let [e] = refresh(cfg, data, { stats: s1 })
+  assert.deepEqual(e.d.first, ['first task', 'second task'], 'the entry is up to date')
+  assert.equal(readFileSync(file, 'utf8'), saved, 'the index is not written for a small append')
+  const s2 = {}
+  ;[e] = refresh(cfg, data, { stats: s2 })
+  assert.equal(s2.bytes, s1.bytes, 'the same lines are read again')
+  assert.deepEqual(e.d.first, ['first task', 'second task'], 'and counted once')
+
+  refresh(cfg, data, { save: true })
+  const s3 = {}
+  refresh(cfg, data, { stats: s3 })
+  assert.equal(s3.read, 0, 'once saved, nothing is read again')
+
+  writeSession(cfg, '-work-app', 's2', [human('other task')])
+  refresh(cfg, data)
+  assert.equal(Object.keys(JSON.parse(readFileSync(file, 'utf8')).files).length, 2, 'a new transcript is saved')
+})

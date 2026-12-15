@@ -8,10 +8,9 @@ import { closeSync, existsSync, mkdirSync, openSync, rmSync, statSync } from 'no
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decide, pathsIn } from './autoroute.mjs'
-import { cardName } from './card.mjs'
 import { indexed, viewOf } from './cli/context.mjs'
 import { liveSessions, ownSubagents } from './live.mjs'
-import { configDir, subagentsDir } from './paths.mjs'
+import { configDir, dataDir, subagentsDir } from './paths.mjs'
 import { PRIORITIES, plan } from './queue.mjs'
 import { rank } from './rank.mjs'
 import { loadSettings, maxOf } from './settings.mjs'
@@ -42,7 +41,9 @@ function onWorker(event, input, data) {
   if (!agent || !input.agent_type) return ''
   const now = Date.now()
   updateState(data, input.session_id, (s) => {
-    s.workers[agent] = { busy: event === 'start', type: input.agent_type, since: now }
+    // `started` and `stopped` apart: `dispatch start` tells a stop of this task from an earlier one.
+    const was = s.workers[agent] || {}
+    s.workers[agent] = { ...was, busy: event === 'start', type: input.agent_type, since: now, [event === 'start' ? 'started' : 'stopped']: now }
     if (event === 'stop')
       for (const t of s.tasks) if (t.state === 'running' && t.worker === agent) Object.assign(t, { state: 'reported', ended: now })
   })
@@ -55,7 +56,10 @@ function onAgent(input, data, env, deps, settings) {
   const { routeAgents, limitAgents, days } = settings.values
   if (!routeAgents && !limitAgents) return ''
   const root = env.CLAUDE_PLUGIN_ROOT || fileURLToPath(new URL('..', import.meta.url))
-  const cmd = `node ${root}/scripts/dispatch.mjs`
+  // The command as the model runs it: `dispatch` is on the PATH of Claude's shell (bin/), and with
+  // no --data it reads the marketplace install's folder; any other folder (a --plugin-dir session,
+  // another marketplace) is named.
+  const cmd = data === dataDir('', { ...env, CLAUDE_PLUGIN_DATA: '' }) ? 'dispatch' : `dispatch --data "${data}"`
   const state = readState(data, sid)
   const ctx = { cfg: configDir(env), sid, data, days, settings, now: Date.now(), ownSubs: input.transcript_path ? subagentsDir(input.transcript_path) : null }
   const view = viewOf(ctx, deps.live())
@@ -65,10 +69,7 @@ function onAgent(input, data, env, deps, settings) {
   } else if (existsSync(join(data, 'index.json')) && indexed(ctx, { maxBytes: HOOK_READ }).entries) {
     const text = `${input.tool_input?.description || ''}\n${String(input.tool_input?.prompt || '').slice(0, 4000)}`
     const files = deps.paths(text)
-    candidates = rank(ctx.entries, { text, files, cwd: input.cwd }, view, { limit: 8 }).map((c) => ({
-      ...c,
-      card: join(ctx.catalog, cardName({ kind: c.kind, session: c.session, agent: c.id })),
-    }))
+    candidates = rank(ctx.entries, { text, files, cwd: input.cwd }, view, { limit: 8 })
   } else deps.buildIndex(root, data) // no index yet, or more to read than the budget
   const d = decide({
     input: input.tool_input || {},
@@ -76,7 +77,7 @@ function onAgent(input, data, env, deps, settings) {
     state,
     candidates,
     busy: view.busy,
-    cmd: `${cmd} --data ${data}`,
+    cmd,
     max: maxOf(state, settings),
     route: routeAgents,
     limit: limitAgents,
@@ -115,6 +116,12 @@ export function handle(event, input, data, env = process.env, deps = DEPS) {
   const settings = loadSettings(env, configDir(env))
   if (event === 'start' || event === 'stop') return settings.values.trackAgents ? onWorker(event, input, data) : ''
   if (event === 'agent') return onAgent(input, data, env, deps, settings)
+  // A resumed session runs in a new process: the subagents of the one before are gone, finished or
+  // not (busyOf). Recorded even with no queue, so a killed agent never holds the limit.
+  if (event === 'session' && input.source === 'resume' && settings.values.trackAgents)
+    updateState(data, sid, (s) => {
+      s.resumed = Date.now()
+    })
   if (event === 'session' && settings.values.restoreQueue && hasState(data, sid)) {
     const subs = input.transcript_path ? ownSubagents(subagentsDir(input.transcript_path)) : null
     const text = brief(readState(data, sid), settings, subs)

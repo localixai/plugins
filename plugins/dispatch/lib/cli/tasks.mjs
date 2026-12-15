@@ -26,7 +26,9 @@ function printPlan(ctx, state, out) {
     out(`go: ${task.id} ${PRIORITIES[task.priority]} → ${how}; then dispatch start ${task.id} <agent id>`)
   }
   for (const { task, why } of p.wait) out(`wait: ${task.id} ${PRIORITIES[task.priority]} — ${why}`)
-  if (!p.go.length && !p.wait.length) out('the queue is empty')
+  const reported = state.tasks.filter((t) => t.state === 'reported')
+  for (const t of reported) out(`check: ${t.id} ${PRIORITIES[t.priority]} reported by ${t.worker}: check its work, then dispatch done ${t.id}, or send it back to ${t.worker}`)
+  if (!p.go.length && !p.wait.length && !reported.length) out('the queue is empty')
 }
 
 export function cmdAdd(ctx, opts, out) {
@@ -66,10 +68,11 @@ export function cmdStart(ctx, opts, out) {
   const state = updateState(ctx.data, ctx.sid, (s) => {
     const t = find(s, id)
     if (t.state !== 'queued') throw new Error(`${id} is ${t.state}, not queued`)
-    // A foreground agent has stopped before its Agent call returns, so before this runs: its stop,
-    // recorded after the task was queued, means the task is already reported.
+    // A foreground agent has started and stopped before its Agent call returns, so before this
+    // runs: a stop after a start that came after the task was queued means it is reported. A worker
+    // woken by SendMessage may not have started again yet; its stop from before is not this task's.
     const w = s.workers[worker]
-    const stopped = w && !w.busy && w.since >= t.added
+    const stopped = w && !w.busy && w.started >= t.added && w.stopped >= w.started
     Object.assign(t, { state: stopped ? 'reported' : 'running', worker, started: ctx.now, ...(stopped ? { ended: w.since } : {}) })
     if (!t.route) t.route = worker
     return s

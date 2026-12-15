@@ -38,15 +38,34 @@ export function readState(data, sid) {
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 // A lock left by a killed process: moved aside by rename, which only one waiter wins, so two
-// waiters that both find it stale do not both go on; the loser retries.
-function takeOver(path) {
+// waiters that both find it stale do not both go on; the loser retries. A waiter that saw the stale
+// lock but moved a fresh one (another waiter took over in between) puts that one back.
+function takeOver(path, stale) {
   const aside = `${path}.stale.${process.pid}.${Date.now()}`
   try {
     renameSync(path, aside)
   } catch {
     return
   }
+  if (statSync(aside, { throwIfNoEntry: false })?.ino !== stale.ino) {
+    try {
+      renameSync(aside, path)
+      return
+    } catch {
+      // the path was taken again meanwhile: the moved lock's holder finds it gone and goes on
+    }
+  }
   rmSync(aside, { recursive: true, force: true })
+}
+
+// Unlocking a lock another process took over (this one was held past LOCK_STALE) is not an error:
+// the state was saved before.
+function unlock(path) {
+  try {
+    rmdirSync(path)
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e
+  }
 }
 
 function lock(dir) {
@@ -55,11 +74,12 @@ function lock(dir) {
   for (;;) {
     try {
       mkdirSync(path)
-      return () => rmdirSync(path)
+      return () => unlock(path)
     } catch (e) {
       if (e.code !== 'EEXIST') throw e
-      const age = Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Date.now())
-      if (age > LOCK_STALE) takeOver(path)
+      const st = statSync(path, { throwIfNoEntry: false })
+      const age = Date.now() - (st?.mtimeMs ?? Date.now())
+      if (age > LOCK_STALE) takeOver(path, st)
       else if (Date.now() > until) throw new Error(`dispatch: ${path} is held; another dispatch command is writing`)
       else pause(25)
     }
@@ -90,16 +110,19 @@ export function updateState(data, sid, change) {
  * - a recorded worker is busy while its meta file exists and does not say finished, or says so
  *   from before the worker last started;
  * - a subagent the hooks never saw (started before dispatch was installed) is busy while its meta
- *   file does not say finished.
+ *   file does not say finished;
+ * - nothing that started before the session was last resumed (`state.resumed`) is busy: it ran in
+ *   the process before, and a subagent killed with it never says finished.
  */
 export function busyOf(state, subs = null) {
   const busy = new Set()
+  const after = state?.resumed || 0
   const meta = subs ? new Map(subs.map((s) => [s.id, s])) : null
   for (const [id, w] of Object.entries(state?.workers || {})) {
-    if (!w.busy) continue
+    if (!w.busy || w.since < after) continue
     const m = meta?.get(id)
     if (!meta || (m && (!m.finished || w.since > m.mtime))) busy.add(id)
   }
-  for (const s of subs || []) if (!state?.workers?.[s.id] && !s.finished) busy.add(s.id)
+  for (const s of subs || []) if (!state?.workers?.[s.id] && !s.finished && s.mtime >= after) busy.add(s.id)
   return busy
 }

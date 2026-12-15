@@ -43,3 +43,63 @@ at each moment and named an agent or NEW. 30 moments, $0.60.
 Searching 1,800 cards by Grep alone, a small model often ran out of steps before it found the
 session's own agents. So the skill and the hook start from the shortlist and use Grep and Read to
 check it and to find what it missed.
+
+## Speed (`bench/same-digests.mjs`, `dispatch index`, the hook)
+
+Measured 2026-12-15 on the author's laptop (Apple silicon, Node 25.6.1), the last 30 days: about
+1,900 transcripts, 7.3 GB. Before is the first version as it was in main (e122822…1bd68ec).
+
+| | Before | Now |
+| --- | ---: | ---: |
+| Reading every transcript into its digest (`same-digests.mjs … 30`) | 23.5 s | 5.0 s |
+| The first `dispatch index` (digests, cards, the index file) | 25.8 s, 545 MB | 6.0 to 7.3 s, 483 MB |
+| `rank()` over the index, per brief (141 briefs) | 44 ms | 5.3 ms |
+| The hook before an Agent call, end to end (`node scripts/hook.mjs agent`) | 0.26 to 0.32 s | 0.22 s |
+
+`same-digests.mjs` read the same 1,874 transcripts with both versions and found no digest that
+differs, so the speed changed nothing the search sees. What made the difference:
+- a word bag's size was counted on every row (`Object.keys` over up to 4,000 words); it is kept as
+  words are added;
+- rows the index never reads (tool output, recorded requests) are told by their first bytes and
+  never decoded;
+- the ranking summed every transcript's word weights on every search; the sum is stored with the
+  digest;
+- the hook wrote the 14 MB index after every call, since the session it runs in always grew; a few
+  appended lines are now read again instead, and the index is written when a transcript comes or
+  goes or 8 MB were read.
+
+`claude plugin details` puts the plugin's cost in every session at about 235 tokens (the two
+skills' descriptions); the hooks add nothing to the context unless they hold a call.
+
+## The ranked shortlist, again (2026-12-15)
+
+The same session, by then 99 hand-offs and 37 fresh subagents:
+
+| Version | Hand-offs | First among the session's agents | In its top two | First of all transcripts | Fresh subagents held |
+| --- | --- | --- | --- | --- | --- |
+| As shipped in main | 99 | 61 | 74 | 53 | 25 of 37 |
+| An agent from another folder weighs 0.75 unless the brief names that folder; a write to the file a brief names counts twice as much; the folder's own words are never task words | 99 | 61 | 74 | 54 | 25 of 37 |
+
+The changes came from the live run below, where they mattered: an agent of another folder with
+alike words came before the one that wrote the very file in this folder, and two agents of one
+project looked like the same work because both briefs named the project's folder. Tests in
+`test/rank.test.mjs` hold both cases; on the real session nothing got worse.
+
+## The whole chain in real sessions (`bench/live.mjs`)
+
+Claude Code 2.1.347, Haiku, this working tree loaded with `--plugin-dir`, a new project folder:
+
+| Step | Result |
+| --- | --- |
+| A subagent writes a file and is told a codeword | pass |
+| A new session asks a fresh subagent for more of that work: the hook holds the call and names the agent that did it | pass |
+| The model runs `dispatch wake` and sends the task by SendMessage | pass |
+| The woken agent answers with the codeword it was told in the other session | pass |
+| The change is made, and the original transcript is byte for byte the same | pass |
+| With a limit of one, the second of two agents is held for the queue; it goes out later and is closed | pass |
+
+10 of 10 checks, $0.23. Two earlier runs failed and changed the plugin:
+- with the stop text listing every way to hand over evenly, Haiku repeated the call and started a
+  fresh agent; the text now names the best agent first with the exact command;
+- past runs' agents (the same zebra file and codeword) were rightly named; the bench now gives each
+  run its own word, and the folder-words fix came from the same run.

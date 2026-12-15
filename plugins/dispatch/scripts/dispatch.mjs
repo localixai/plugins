@@ -48,9 +48,13 @@ const COMMANDS = {
 const opts = parseArgs(process.argv.slice(2))
 const name = opts._.shift()
 const command = COMMANDS[name]
+if (!command && name && name !== 'help' && name !== '--help') {
+  console.error(`dispatch: no command "${name}". Commands: ${Object.keys(COMMANDS).join(', ')}; \`dispatch help\` says what each does.`)
+  process.exit(2)
+}
 if (!command) {
   console.log(HELP)
-  process.exit(name && name !== 'help' && name !== '--help' ? 2 : 0)
+  process.exit(0)
 }
 try {
   command(contextOf(opts), opts, (line) => console.log(line))

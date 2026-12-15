@@ -1,7 +1,7 @@
 // What a transcript says about the work in it, built one row at a time so the index can feed it only
 // the rows appended since its last read (lib/index.mjs). Pure: rows in, a plain object out, nothing
 // read or written here.
-import { addWords, clip, trimBag } from './text.mjs'
+import { addWords as addTo, clip, trimBag } from './text.mjs'
 
 const FIRST = 3 // the first tasks kept
 const RECENT = 6 // the latest tasks kept
@@ -59,6 +59,18 @@ function textOf(content) {
     .filter((b) => b?.type === 'text')
     .map((b) => b.text)
     .join('\n')
+}
+
+// How many words each bag holds, kept up to date as words are added. Counting a bag's keys on every
+// row (it holds up to BAG_SOFT) was most of an index build's time.
+const sizes = new WeakMap()
+function sizeOf(bag) {
+  let n = sizes.get(bag)
+  if (n === undefined) sizes.set(bag, (n = Object.keys(bag).length))
+  return n
+}
+function addWords(bag, text, weight) {
+  sizes.set(bag, sizeOf(bag) + addTo(bag, text, weight))
 }
 
 const bump = (map, key) => {
@@ -172,16 +184,28 @@ export function feed(d, row) {
   if (row.type === 'user') onUser(d, row)
   else if (row.type === 'assistant') onAssistant(d, row)
   else if (row.type === 'system' && row.subtype === 'compact_boundary') d.compactions++
-  if (Object.keys(d.bag).length > BAG_SOFT) d.bag = trimBag(d.bag, BAG_KEEP * 2)
-  if (Object.keys(d.tbag).length > BAG_SOFT) d.tbag = trimBag(d.tbag, TBAG_KEEP * 2)
+  if (sizeOf(d.bag) > BAG_SOFT) d.bag = trimBag(d.bag, BAG_KEEP * 2)
+  if (sizeOf(d.tbag) > BAG_SOFT) d.tbag = trimBag(d.tbag, TBAG_KEEP * 2)
   return d
 }
 
-/** The digest as it is stored: bags and path lists bounded. */
+/** The sum of a bag's weights: a transcript's length for the ranking. */
+export function weightOf(bag) {
+  let n = 0
+  for (const v of Object.values(bag)) n += v
+  return n
+}
+
+/**
+ * The digest as it is stored: bags and path lists bounded, and the bag's weight, which the ranking
+ * would otherwise sum on every search (most of its time).
+ */
 export function settle(d) {
+  const bag = trimBag(d.bag, BAG_KEEP)
   return {
     ...d,
-    bag: trimBag(d.bag, BAG_KEEP),
+    bag,
+    weight: weightOf(bag),
     tbag: trimBag(d.tbag, TBAG_KEEP),
     writes: trimBag(d.writes, PATHS_KEEP),
     reads: trimBag(d.reads, PATHS_KEEP),

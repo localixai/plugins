@@ -42,13 +42,14 @@ export function contextOf(opts, env = process.env) {
 
 /**
  * The index and the catalog brought up to date; `ctx.entries`, `ctx.catalog`, `ctx.stats`. With
- * `maxBytes`, nothing is read when more than that waits, and `ctx.entries` stays null.
+ * `maxBytes`, nothing is read when more than that waits, and `ctx.entries` stays null; `save`
+ * writes the index whatever was read (lib/index.mjs refresh).
  */
-export function indexed(ctx, { maxBytes } = {}) {
+export function indexed(ctx, { maxBytes, save } = {}) {
   if (ctx.entries) return ctx
   const stats = {}
   const since = ctx.days > 0 ? ctx.now - ctx.days * DAY : 0
-  ctx.entries = refresh(ctx.cfg, ctx.data, { since, stats, maxBytes })
+  ctx.entries = refresh(ctx.cfg, ctx.data, { since, stats, maxBytes, save })
   ctx.stats = stats
   if (!ctx.entries) return ctx
   ctx.catalog = syncCatalog(ctx.data, ctx.entries, stats.fresh)

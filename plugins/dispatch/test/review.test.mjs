@@ -1,7 +1,7 @@
 // The cases an independent review of the first version found untested (2026-12-13).
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, utimesSync } from 'node:fs'
+import { existsSync, mkdirSync, rmdirSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import { decide } from '../lib/autoroute.mjs'
 import { indexed } from '../lib/cli/context.mjs'
 import { cmdStart } from '../lib/cli/tasks.mjs'
 import { cmdWake } from '../lib/cli/wake.mjs'
-import { buildIndex } from '../lib/hooks.mjs'
+import { buildIndex, handle } from '../lib/hooks.mjs'
 import { refresh } from '../lib/index.mjs'
 import { sessionDir } from '../lib/paths.mjs'
 import { loadSettings } from '../lib/settings.mjs'
@@ -74,14 +74,57 @@ test('a task started after its foreground agent stopped is reported at once', ()
   updateState(data, 's', (st) => {
     st.tasks.push({ id: 't1', text: 'x', priority: 2, files: [], route: '', state: 'queued', worker: '', seq: 1, added })
     st.tasks.push({ id: 't2', text: 'y', priority: 2, files: [], route: '', state: 'queued', worker: '', seq: 2, added })
-    st.workers = { fg: { busy: false, since: added + 5000 }, old: { busy: false, since: added - 5000 } }
+    st.tasks.push({ id: 't3', text: 'z', priority: 2, files: [], route: 'woken', state: 'queued', worker: '', seq: 3, added })
+    st.workers = {
+      fg: { busy: false, since: added + 5000, started: added + 1000, stopped: added + 5000 },
+      old: { busy: false, since: added - 5000, started: added - 9000, stopped: added - 5000 },
+      // Busy when t3 was queued for it, stopped after: woken by SendMessage, its new start not seen yet.
+      woken: { busy: false, since: added + 3000, started: added - 9000, stopped: added + 3000 },
+    }
   })
   const ctx = { sid: 's', data, now: Date.now(), settings: loadSettings({}, tmp()) }
   cmdStart(ctx, { _: ['t1', 'fg'] }, () => {})
   cmdStart(ctx, { _: ['t2', 'old'] }, () => {})
-  const [t1, t2] = readState(data, 's').tasks
+  cmdStart(ctx, { _: ['t3', 'woken'] }, () => {})
+  const [t1, t2, t3] = readState(data, 's').tasks
   assert.equal(t1.state, 'reported')
   assert.equal(t2.state, 'running', 'an agent idle from earlier work starts it now')
+  assert.equal(t3.state, 'running', "a stop from before the task's own start is not its report")
+})
+
+test('after a resume, a subagent killed with the process before is not busy', () => {
+  const data = tmp()
+  const before = Date.now() - 60e3
+  updateState(data, 's', (st) => {
+    st.workers = { killed: { busy: true, since: before, started: before } }
+  })
+  const subs = [
+    { id: 'killed', finished: false, mtime: before },
+    { id: 'unseen', finished: false, mtime: before },
+  ]
+  assert.deepEqual([...busyOf(readState(data, 's'), subs)].sort(), ['killed', 'unseen'])
+  handle('session', { session_id: 's', source: 'resume' }, data)
+  const st = readState(data, 's')
+  assert.ok(st.resumed > before)
+  assert.deepEqual([...busyOf(st, subs)], [])
+  handle('start', { session_id: 's', agent_id: 'killed', agent_type: 'general-purpose' }, data)
+  assert.deepEqual([...busyOf(readState(data, 's'), [{ ...subs[0], mtime: Date.now() }])], ['killed'], 'woken again, it is busy again')
+  // A compaction is the same process: nothing is forgotten.
+  const other = tmp()
+  handle('session', { session_id: 's', source: 'compact' }, other)
+  assert.equal(readState(other, 's').resumed, undefined)
+})
+
+test('a lock held past its time and taken over: the late unlock is quiet, the state saved', () => {
+  const data = tmp()
+  const out = updateState(data, 's', (st) => {
+    st.seq = 7
+    // Another process takes the lock over while this one still holds it.
+    rmdirSync(join(sessionDir(data, 's'), 'lock'))
+    return 'ok'
+  })
+  assert.equal(out, 'ok')
+  assert.equal(readState(data, 's').seq, 7)
 })
 
 test('a narrow search period does not delete queues', () => {
@@ -118,4 +161,25 @@ test('wake --bg forks the past session, so its transcript is not written', () =>
   })
   delete process.env.DISPATCH_LIVE
   assert.deepEqual(argv, ['--bg', '--resume', 'past', '--fork-session', 'go on'])
+})
+
+test('with the running sessions unknown, wake will not copy a transcript at work minutes ago', () => {
+  const cfg = tmp()
+  const data = tmp()
+  writeSession(cfg, '-w', 'me', [human('lead'), said('ok')])
+  writeSession(cfg, '-w', 'past', [human('old work'), said('ok'), said('done', [], { min: 2 })])
+  const ctx = (now) => ({ cfg, sid: 'me', data, days: 0, now, ownSubs: join(cfg, 'projects', '-w', 'me', 'subagents'), settings: loadSettings({}, cfg) })
+  const recent = Date.UTC(2026, 11, 1, 10, 7) // five minutes after its last row
+  process.env.DISPATCH_LIVE = 'not a list'
+  try {
+    assert.throws(() => cmdWake(ctx(recent), { _: ['past'] }, () => {}), /live sessions unknown.*was at work 5m ago.*--force/)
+    const said = []
+    cmdWake(ctx(recent), { _: ['past'], force: true }, (l) => said.push(l))
+    assert.match(said[0], /adopted session past/)
+    const later = []
+    cmdWake(ctx(recent + 864e5), { _: ['past'] }, (l) => later.push(l))
+    assert.match(later[0], /already adopted here/, 'a day later it is not refused')
+  } finally {
+    delete process.env.DISPATCH_LIVE
+  }
 })

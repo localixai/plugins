@@ -1,7 +1,7 @@
 // Who already did work like this task: every indexed transcript scored against it, with the reasons.
 // Pure: digests, a query and a view of what is alive in, a sorted list out. The score is a shortlist
 // for the model, which makes the choice (D3): it reads the reasons and `dispatch show`.
-import { titleOf } from './digest.mjs'
+import { titleOf, weightOf } from './digest.mjs'
 import { words } from './text.mjs'
 
 const K1 = 1.2
@@ -13,6 +13,7 @@ const MIN_TURNS = 2
 const TERMS = 24 // the rarest words of a task that make the query
 const TASK_WEIGHT = 3 // each of them found in the transcript's own tasks
 const RARE = 0.03 // a task word counts when at most this share of transcripts have it
+const AWAY = 0.75 // the weight of a transcript from a folder that is neither this one nor inside or above it
 
 // At equal relevance: an agent of this session first, then a live session, then the past.
 const KIND_WEIGHT = { sub: 1.15, peer: 1.05, 'past-sub': 1, past: 0.95 }
@@ -38,30 +39,44 @@ function busyOf(e, where, view) {
   return ''
 }
 
-const pathWords = (p) => words(p.split('/').slice(-3).join(' '))
+const pathWords = (p, surface) => words(p.split('/').slice(-3).join(' '), surface)
 
 const matcher = (f) => (f.startsWith('/') ? (p) => p === f : (p) => p === f || p.endsWith(`/${f}`))
 
 /** For each file a task names, how many transcripts wrote it: a file many wrote says little. */
 function writersOf(pool, files) {
   const count = new Map(files.map((f) => [f, 0]))
-  for (const e of pool) for (const f of files) if (Object.keys(e.d.writes).some(matcher(f))) count.set(f, count.get(f) + 1)
+  if (!files.length) return count
+  const match = files.map(matcher)
+  for (const e of pool) {
+    const written = Object.keys(e.d.writes)
+    files.forEach((f, i) => {
+      if (written.some(match[i])) count.set(f, count.get(f) + 1)
+    })
+  }
   return count
 }
 
 const SPECIFIC = 3 // a file at most this many transcripts wrote is evidence of the same work
 
+const NONE = { score: 0, hits: [], strong: false }
+
 function fileScore(d, files, writers) {
+  if (!files.length) return NONE
   let score = 0
   let strong = false
   const hits = []
+  const written = Object.keys(d.writes)
+  const read = Object.keys(d.reads)
   for (const f of files) {
     const match = matcher(f)
     const specific = writers.get(f) <= SPECIFIC
-    const w = Object.keys(d.writes).find(match)
-    const r = !w && Object.keys(d.reads).find(match)
+    const w = written.find(match)
+    const r = !w && read.find(match)
     if (w) {
-      score += specific ? 3 : 0.5
+      // Writing the very file a task names, when few others did, is the surest sign of the same
+      // work: it outweighs a few shared words from elsewhere (test/rank.test.mjs).
+      score += specific ? 6 : 0.5
       strong ||= specific
       hits.push(`wrote ${w.split('/').pop()}${specific ? '' : ' (common)'}`)
     } else if (r) {
@@ -69,7 +84,7 @@ function fileScore(d, files, writers) {
       hits.push(`read ${r.split('/').pop()}`)
     } else {
       const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/') + 1) : ''
-      const near = dir && Object.keys(d.writes).find((p) => p.startsWith(dir) || p.includes(`/${dir}`))
+      const near = dir && written.find((p) => p.startsWith(dir) || p.includes(`/${dir}`))
       if (near) {
         score += 0.5
         hits.push(`wrote in ${dir.split('/').filter(Boolean).pop()}/`)
@@ -117,15 +132,16 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
   // A long brief shares common words with every session; the words it repeats that few sessions
   // have name its work. The query is the TERMS heaviest by that weight (log of the brief's count
   // times the rarity), among words some transcript has. Measured with bench/replay.mjs.
-  const said = [...words(query.text), ...(query.files || []).flatMap(pathWords)]
+  const surface = new Map() // stem → the word as the task wrote it, for the reasons
+  const said = [...words(query.text, surface), ...(query.files || []).flatMap((f) => pathWords(f, surface))]
+  const shown = (w) => surface.get(w) || w
   const qtf = new Map()
   for (const w of said) qtf.set(w, (qtf.get(w) || 0) + 1)
   const all = [...qtf.keys()]
   const df = new Map(all.map((w) => [w, 0]))
   let total = 0
   for (const e of pool) {
-    let len = 0
-    for (const v of Object.values(e.d.bag)) len += v
+    const len = e.d.weight ?? weightOf(e.d.bag)
     e.len = len
     total += len
     for (const w of all) if (e.d.bag[w]) df.set(w, df.get(w) + 1)
@@ -136,6 +152,16 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
   const qWords = all.filter((w) => df.get(w) > 0).sort((a, b) => weight(b) - weight(a)).slice(0, TERMS)
   const avg = total / (n || 1) || 1
   const writers = writersOf(pool, query.files || [])
+  // The words of the folder the work happens in are on every brief made there: they say where, not
+  // what, so they are never the brief's task words (a folder named "shop-QkeZ94" made two agents
+  // of one project look like the same work).
+  const here = new Set(words(String(query.cwd || '').split('/').join(' ')))
+  const rare = qWords.filter((w) => df.get(w) <= Math.max(1, RARE * n) && !here.has(w))
+  const brief = String(query.text || '').toLowerCase()
+  const namesFolder = (cwd) => {
+    const name = cwd.slice(cwd.lastIndexOf('/') + 1).toLowerCase()
+    return name.length > 2 && brief.includes(name)
+  }
   const out = []
   for (const e of pool) {
     const terms = []
@@ -147,19 +173,24 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
       text += s
       terms.push([w, s])
     }
+    const files = fileScore(e.d, query.files || [], writers)
+    if (text === 0 && files.score === 0) continue
     // The task words: what it was asked and reported, and the name it was given. Only rare ones
     // count: a word in many sessions' tasks ("queue", "json") says nothing about this one.
-    const asked = new Set([...Object.keys(e.d.tbag || {}), ...words(e.meta?.description)])
-    const tasks = qWords.filter((w) => asked.has(w) && df.get(w) <= Math.max(1, RARE * n))
-    const files = fileScore(e.d, query.files || [], writers)
+    const tbag = e.d.tbag || {}
+    let named = null
+    const asked = (w) => tbag[w] !== undefined || (named ??= new Set(words(e.meta?.description))).has(w)
+    const tasks = rare.filter(asked)
     const place = placeScore(e.d.cwd, query.cwd)
-    if (text === 0 && files.score === 0) continue
     const busy = busyOf(e, e.where, view)
     const live = e.where === 'sub' || e.where === 'peer'
     const age = view.now - e.d.last
     const recency = live ? 1 : Math.max(FLOOR, 0.5 ** (age / DAY / HALF_LIFE))
     const cost = e.d.context > 300e3 ? 0.7 : e.d.context > 150e3 ? 0.85 : 1
-    const score = (text + 2 * files.score + place + TASK_WEIGHT * tasks.length) * recency * cost * KIND_WEIGHT[e.where]
+    // Work in another folder is other code, however alike its words: an agent that worked here
+    // first, at equal words, unless the task names that folder (measured with bench/replay.mjs).
+    const away = e.d.cwd && query.cwd && place === 0 && !namesFolder(e.d.cwd) ? AWAY : 1
+    const score = (text + 2 * files.score + place + TASK_WEIGHT * tasks.length) * recency * cost * away * KIND_WEIGHT[e.where]
     terms.sort((a, b) => b[1] - a[1])
     out.push({
       id: e.kind === 'sub' ? e.agent : e.session,
@@ -170,8 +201,8 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
       name: view.live.get(e.session)?.name || '',
       title: titleOf(e.d, e.meta),
       score: Math.round(score * 100) / 100,
-      terms: terms.slice(0, 5).map(([w]) => w),
-      tasks, // the brief's rare words found in what it was asked or reported
+      terms: terms.slice(0, 5).map(([w]) => shown(w)),
+      tasks: tasks.map(shown), // the brief's rare words found in what it was asked or reported
       files: files.hits.slice(0, 4),
       fileStrong: files.strong, // it wrote a file the brief names that few others wrote
       age: ageText(age),

@@ -7,7 +7,8 @@ for what it does; this file is how it is built and the rules for changing it.
 
 ## How waking works
 
-These facts were checked on Claude Code 2.1.346. The code stands on them:
+These facts were checked on Claude Code 2.1.346, and the whole chain again on 2.1.347
+(`bench/live.mjs`). The code stands on them:
 
 - SendMessage resumes a subagent from a transcript in the session's own
   `<session>/subagents/agent-<id>.jsonl`. An id from another session fails with "No transcript
@@ -23,14 +24,23 @@ These facts were checked on Claude Code 2.1.346. The code stands on them:
   loses it while it works.
 - The Bash tool's environment has `CLAUDE_CODE_SESSION_ID`. `${CLAUDE_PLUGIN_DATA}` and
   `${CLAUDE_SESSION_ID}` resolve in a skill's body, but not in Bash.
+- The plugin's `bin/` is on the Bash tool's PATH, not on the hooks'. So the hook's stop tells the
+  model to run `dispatch …`, with `--data` only when the plugin's folder is not the marketplace
+  install's (a `--plugin-dir` session gets `dispatch-inline`).
+- A PreToolUse deny reaches the model as `PreToolUse:Agent hook error: <reason>`. The reason says
+  the hold is on purpose, names the best agent first with the exact command, and keeps "repeat the
+  call" for when the cards show other work: an earlier text that listed the ways evenly let a small
+  model take the repeat.
+- A resumed session runs in a new process. Its subagents from before are gone, and one killed with
+  the process never gets `finished: true` in its meta file.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `lib/transcript.mjs` | Reading a transcript a line at a time from a byte offset; telling rows to skip by their start |
+| `lib/transcript.mjs` | Reading a transcript a line at a time from a byte offset; rows to skip are told by their first bytes and never decoded |
 | `lib/digest.mjs` | A transcript's digest, one row at a time: titles, tasks, files, steps, report, context. Pure |
-| `lib/index.mjs` | `<data>/index.json`: a digest per transcript and the offset it was read to; reads only what was appended |
+| `lib/index.mjs` | `<data>/index.json`: a digest per transcript and the offset it was read to; reads only what was appended, and writes the file only when that pays (a transcript came or went, or 8 MB were read) |
 | `lib/card.mjs` | The catalog `<data>/catalog/`: a short Markdown card per transcript, for the agent's own Grep and Read |
 | `lib/rank.mjs` | The scored shortlist (BM25 over the digest, files, folder, freshness, context size) with reasons. Pure |
 | `lib/queue.mjs` | `plan()`: what goes now and what waits, and why. Pure |
@@ -42,11 +52,11 @@ These facts were checked on Claude Code 2.1.346. The code stands on them:
 | `lib/hooks.mjs` | What each hook does: PreToolUse on Agent, SubagentStart, SubagentStop, SessionStart (`compact\|resume`) |
 | `lib/cli/` | The commands: `look.mjs` (index, find, show, live), `wake.mjs`, `tasks.mjs` (the queue), `config.mjs` |
 | `scripts/dispatch.mjs` | The command line the skills and the hook's messages run |
-| `bin/dispatch` | The same command on the PATH of Claude's shell while the plugin is enabled |
+| `bin/dispatch` | The same command on the PATH of Claude's shell while the plugin is enabled (a shell script, so any Node 20 runs it) |
 | `scripts/hook.mjs` | The hooks' entry: reads the event, prints what `lib/hooks.mjs` says, swallows failures |
 | `skills/route/`, `skills/queue/` | `/dispatch:route` (search, choose, wake, queue) and `/dispatch:queue` |
 | `test/` | `node --test`, on throwaway configuration folders (`test/helpers.mjs`) |
-| `bench/` | The search measured on a real past session: `replay.mjs` (the ranked search and the hook), `organic.mjs` (a model with Grep and Read on the cards), `history.mjs` (the session as of each moment). Results in `bench/RESULTS.md` |
+| `bench/` | The search measured on a real past session: `replay.mjs` (the ranked search and the hook), `organic.mjs` (a model with Grep and Read on the cards), `history.mjs` (the session as of each moment); `live.mjs`, the whole chain in real sessions. Results in `bench/RESULTS.md` |
 
 ## Rules
 
@@ -80,7 +90,7 @@ These facts were checked on Claude Code 2.1.346. The code stands on them:
   - The hook reads at most 200 MB before a call. The first index, or a bigger catch-up, is built
     in the background, one build at a time, and calls pass until it is ready.
   - A worker whose stop never came does not count as busy: the hooks' record is checked against
-    the subagents' meta files.
+    the subagents' meta files, and nothing that started before the session's last resume counts.
 - **D5 Hooks fail open.** A hook that fails swallows the error and exits 0. A queue one event
   behind is better than a session that stops.
 - **D6 No timers, no polling.** State changes on an event (a hook, a command) or not at all.
@@ -109,7 +119,10 @@ npm test && npm run validate
 
 A change to the digest, the ranking or the hook's notion of "warm" is measured before and after
 with `node bench/replay.mjs <session id> --summary` on a session that dispatched work (see
-`bench/RESULTS.md`), and a change to the cards or the skill with `bench/organic.mjs`.
+`bench/RESULTS.md`), and a change to the cards or the skill with `bench/organic.mjs`. A change to
+what the hooks print, the skills or the commands they name runs `node bench/live.mjs` (real
+sessions on Haiku, about $0.20). A change to how the index is read keeps every digest the same: build
+one with the old code and one with the new on the same transcripts and compare.
 
 After a change to the digest's shape, raise `VERSION` in `lib/index.mjs` so every index is
 rebuilt. To try a change on real sessions without installing it:

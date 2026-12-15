@@ -10,6 +10,9 @@ import { updateState } from '../state.mjs'
 import { resolve, viewOf } from './context.mjs'
 
 const BIG = 150e3
+// With the running sessions unknown, a transcript written to this recently may be running: a copy
+// of it would split from it.
+const RECENT = 15 * 60e3
 
 function needOwn(ctx) {
   if (!ctx.sid || !ctx.ownSubs) throw new Error('wake: this session is unknown (no CLAUDE_CODE_SESSION_ID, or its transcript is not written yet); pass --session')
@@ -52,6 +55,8 @@ export function cmdWake(ctx, opts, out, run = execFileSync) {
     return
   }
   needOwn(ctx)
+  if (view.live.note && ctx.now - e.d.last < RECENT && !opts.force)
+    throw new Error(`wake: ${view.live.note}, and ${e.kind === 'sub' ? e.agent : e.session} was at work ${Math.round((ctx.now - e.d.last) / 60e3)}m ago; if it is still running, a copy would split from it. Check \`claude agents\`, or --force`)
   const had = view.state?.adopted[e.path]
   if (had) return [`already adopted here as ${had}.`, ...sendLine(had, e)].forEach(out)
   if (e.kind === 'sub') {

@@ -94,3 +94,30 @@ test("a session that talked about everything loses to the agent whose task it wa
   // The hub has the words too, but not in its tasks.
   assert.deepEqual(got.find((c) => c.id === 'hub').tasks, [])
 })
+
+test('the agent that wrote the file here outranks one that did alike-sounding work in another folder', () => {
+  const at = (cwd) => (r) => ({ ...r, cwd })
+  const elsewhere = [brief('Zebra stripe counter: count stripes, negative widths, the codeword'), said('ok', [['Write', { file_path: '/other/zebra/stripes.ts' }]]), said('negative widths return 0; codeword kept', [], { min: 2 })].map(at('/other'))
+  const here = [brief('Zebra stripe counter'), said('ok', [['Write', { file_path: '/w/zebra/stripes.ts' }]]), said('done', [], { min: 2 })].map(at('/w'))
+  const query = { text: 'Make countStripes in /w/zebra/stripes.ts return 0 for negative widths; say the codeword', files: ['/w/zebra/stripes.ts'], cwd: '/w' }
+  const got = rank([entry('sub', 'o1', 'elsewhere', elsewhere), entry('sub', 'o2', 'here', here)], query, view())
+  assert.deepEqual(got.map((c) => c.id), ['here', 'elsewhere'])
+})
+
+test('a folder the task names by name is not held against its agent', () => {
+  const at = (cwd) => (r) => ({ ...r, cwd })
+  const there = [brief('Collect the spring and blur durations'), said('ok', [['Write', { file_path: '/code/motion-kit/specs.ts' }]]), said('done', [], { min: 2 })].map(at('/code/motion-kit'))
+  const query = (text) => ({ text, files: [], cwd: '/w' })
+  const away = rank([entry('sub', 'o', 'there', there)], query('the spring and blur durations'), view())[0].score
+  const named = rank([entry('sub', 'o', 'there', there)], query('the spring and blur durations from motion-kit'), view())[0].score
+  assert.ok(named > away, `${named} > ${away}`)
+})
+
+test("the words of the work's own folder are never its task words", () => {
+  const at = (r) => ({ ...r, cwd: '/w/shop-QkeZ94' })
+  const zebra = [brief('Zebra stripes: write /w/shop-QkeZ94/zebra/stripes.ts'), said('ok', [['Write', { file_path: '/w/shop-QkeZ94/zebra/stripes.ts' }]]), said('done', [], { min: 2 })].map(at)
+  const query = { text: 'Giraffe neck: write /w/shop-QkeZ94/giraffe/neck.ts', files: ['/w/shop-QkeZ94/giraffe/neck.ts'], cwd: '/w/shop-QkeZ94' }
+  const [c] = rank([entry('sub', 'o', 'zebra', zebra), entry('sub', 'o2', 'other', otherWork)], query, view())
+  assert.equal(c.id, 'zebra')
+  for (const w of ['shop', 'qke', 'z94']) assert.ok(!c.tasks.includes(w), `${w} says where, not what: ${c.tasks}`)
+})

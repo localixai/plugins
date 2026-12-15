@@ -28,9 +28,9 @@ for (const ev of events) {
     const ownOnly = found.filter((c) => c.where === 'sub')
     row.amongOwn = ownOnly.findIndex((c) => c.id === ev.to) + 1 || '-'
   } else {
-    const cands = found.map((c) => ({ ...c, card: '' }))
+    const cands = found
     const d = decide({ input: ev.input, inSubagent: false, state: { passed: [] }, candidates: cands, busy: new Set(), cmd: 'D' })
-    const first = found.find((c) => c.id.startsWith((d.reason?.match(/^1\. (\S+)/m) || [])[1] || '-'))
+    const first = found.find((c) => c.id.startsWith((d.reason?.match(/^1\. ([^\s:]+)/m) || [])[1] || '-'))
     row.hook = d.decision === 'deny' ? `stop → ${first.id.slice(0, 8)} [tasks: ${first.tasks.join(',')}; ${first.files.join(',')}]` : 'allow'
   }
   out.push(row)
