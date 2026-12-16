@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch or pull request takes the runners: the run it replaces would
+# only say what the newer one says of a later commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 # The hub's marketplace, then each plugin by its own checks: the same commands as scripts/check by
 # hand and in the git hooks (LS-GATE-1). Actions are pinned by commit, as in site.yml. The site is
 # built here for a pull request only: on a push to main site.yml builds it once and publishes it.

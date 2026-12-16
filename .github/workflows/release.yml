@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# One release of a tag at a time, never cancelled: a re-run finishes what is left.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-24.04
