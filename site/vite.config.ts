@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { siteData } from './scripts/site-data.mjs';
+import site from './content/site.ts';
 
 const dir = (path: string) => decodeURIComponent(new URL(path, import.meta.url).pathname);
 const ENTRY = '/src/app/entry-server.tsx';
+const BASE = new URL(site.url).pathname.replace(/\/+$/, '');
 
 /** The site in dev: the landing's head filled from content/site.ts, and /docs and /docs/<slug>
  *  and /kit rendered on each request, as scripts/prerender.mjs writes them at build time; any other
@@ -16,7 +18,9 @@ function pages(): Plugin {
       server.middlewares.use((req, res, next) => {
         // originalUrl: Connect sets it, and the site's types know it without Node's.
         const url: string = req.originalUrl ?? '';
-        const route = url.split(/[?#]/)[0]?.replace(/(.)\/$/, '$1') ?? '';
+        const path = url.split(/[?#]/)[0] ?? '';
+        if (BASE && path !== BASE && !path.startsWith(`${BASE}/`)) return next();
+        const route = (path.slice(BASE.length) || '/').replace(/(.)\/$/, '$1');
         // The landing, and every file (a module, an asset, a picture), are Vite's own to serve.
         // (but the search's index and a docs page's markdown, which the build writes and the dev
         // server makes on request).
@@ -64,7 +68,8 @@ function pages(): Plugin {
     async transformIndexHtml(html, ctx) {
       if (!ctx.server || !html.includes('<!--app:head-->')) return html;
       const entry = await ctx.server.ssrLoadModule(ENTRY);
-      const route = (ctx.originalUrl ?? ctx.path).split(/[?#]/)[0]?.replace(/(.)\/$/, '$1') ?? '/';
+      const raw = (ctx.originalUrl ?? ctx.path).split(/[?#]/)[0] ?? '/';
+      const route = (BASE && (raw === BASE || raw.startsWith(`${BASE}/`)) ? raw.slice(BASE.length) || '/' : raw).replace(/(.)\/$/, '$1');
       const known = (entry.LANDING_ROUTES as string[]).includes(route);
       return html.replace('<!--app:head-->', () => entry.landingHead(known ? route : '/') as string);
     },
@@ -94,7 +99,7 @@ function data(): Plugin {
 // and kit.html, the UI kit's.
 export default defineConfig({
   plugins: [react(), data(), pages()],
-  base: '/',
+  base: BASE ? `${BASE}/` : '/',
   resolve: {
     alias: { '@content': dir('./content'), '@': dir('./src') },
   },

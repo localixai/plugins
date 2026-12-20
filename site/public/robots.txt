@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
-Sitemap: https://plugins.localix.ai/sitemap.xml
+Disallow: /plugins/kit
+Disallow: /plugins/og-card.html
+Sitemap: https://localix.ai/plugins/sitemap.xml

@@ -3,9 +3,9 @@ import type { SiteConfig } from '@/shared/config';
 // What the site knows about itself: the hub's name, where it is published, the repository, how
 // the marketplace is added. Each plugin's own page is content/products/<plugin>.ts.
 const GITHUB = 'https://github.com/localixai/plugins';
-const URL = 'https://plugins.localix.ai';
+const URL = 'https://localix.ai/plugins';
 const DESCRIPTION =
-  'Localix Lab’s plugins for Claude Code in one marketplace: tokendoctor, awake, localix-loop and dispatch. Add it once, then install the ones you want.';
+  'Localix Lab’s plugins for Claude Code in one marketplace: tokendoctor, dispatch, test-anything, demo-anything, localix-loop and awake. Add it once, then install the ones you want.';
 
 const site: SiteConfig = {
   name: 'Localix Lab plugins',
@@ -23,6 +23,7 @@ const site: SiteConfig = {
     alt: 'Plugins for Claude Code: the localix-lab marketplace added and tokendoctor, awake and localix-loop installed from it in a terminal',
   },
   bar: {
+    brand: { parent: { label: 'Localix', href: 'https://localix.ai' }, label: 'Plugins' },
     links: [
       { label: 'Plugins', href: '/#products' },
       { label: 'Docs', href: '/docs' },
@@ -36,12 +37,30 @@ const site: SiteConfig = {
     note: 'Every plugin here is MIT-licensed and open source.',
     links: [
       { label: 'tokendoctor', href: '/tokendoctor' },
-      { label: 'awake', href: '/awake' },
-      { label: 'localix-loop', href: '/localix-loop' },
       { label: 'dispatch', href: '/dispatch' },
+      { label: 'test-anything', href: '/test-anything' },
+      { label: 'demo-anything', href: '/demo-anything' },
+      { label: 'localix-loop', href: '/localix-loop' },
+      { label: 'awake', href: '/awake' },
       { label: 'Docs', href: '/docs' },
       { label: 'GitHub', href: GITHUB },
     ],
+    ecosystem: {
+      label: 'Localix Lab',
+      links: [
+        { label: 'All projects', href: 'https://localix.ai' },
+        { label: 'Code', href: 'https://localix.ai/code' },
+        { label: 'CLI', href: 'https://localix.ai/cli' },
+        { label: 'Twin', href: 'https://localix.ai/twin' },
+        { label: 'Plugins', href: 'https://localix.ai/plugins' },
+        { label: 'flowdown', href: 'https://localix.ai/flowdown' },
+        { label: 'flowschema', href: 'https://localix.ai/flowschema' },
+        { label: 'flowapi', href: 'https://localix.ai/flowapi' },
+        { label: 'Grammar', href: 'https://localix.ai/grammar' },
+        { label: 'Privacy', href: 'https://localix.ai/privacy' },
+        { label: 'X', href: 'https://x.com/localixai' },
+      ],
+    },
   },
   // The landing's WebSite gets these: who makes it, in what language.
   jsonLd: {

@@ -26,12 +26,21 @@ const landing: LandingContent = {
     },
   },
   products: { title: 'The plugins', aside: 'Each one on its own page' },
+  related: {
+    title: 'Part of Localix Lab',
+    aside: 'Tools that pair with our Claude Code plugins',
+    items: [
+      { name: 'Localix Code', text: 'Run Claude Code and Codex on your computers and continue from any device.', href: 'https://localix.ai/code' },
+      { name: 'localix-twin', text: 'Isolated macOS, Linux, Android and iOS screens for test-anything and demo-anything.', href: 'https://localix.ai/twin' },
+      { name: 'Localix CLI', text: 'Lightweight coding agent for terminal scripts and CI pipelines.', href: 'https://localix.ai/cli' },
+    ],
+  },
   closing: {
     title: 'Start in a minute',
     aside: 'Free · MIT license',
     steps: [
       { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install a plugin', text: '`claude plugin install <name>@localix-lab`: `tokendoctor`, `awake`, `localix-loop` or `dispatch`. Then restart Claude Code.' },
+      { title: 'Install a plugin', text: '`claude plugin install <name>@localix-lab`: `tokendoctor`, `dispatch`, `test-anything`, `demo-anything`, `localix-loop` or `awake`. Then restart Claude Code.' },
       { title: 'Keep them current', text: '`claude plugin marketplace update localix-lab` brings every plugin’s new version.' },
     ],
     links: [

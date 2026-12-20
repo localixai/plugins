@@ -29,9 +29,10 @@ export type SiteConfig = {
   image: { path: string; alt: string; width?: number; height?: number };
   /** The bar over every page: its links, on the right, and the one action after them, a filled
    *  pill. On a phone only the first link and the action show. */
-  bar: { links: NavLink[]; action?: NavLink };
-  /** Under every page: one line, and links. */
-  footer: { note: string; links: NavLink[] };
+  bar: { brand?: { parent?: NavLink; label: string }; links: NavLink[]; action?: NavLink };
+  /** Under every page: one line, links, and an optional ecosystem strip. */
+  footer: { note: string; links: NavLink[]; ecosystem?: { label?: string; links: NavLink[] } };
+  sitemaps?: string[];
   /** Who makes the product, and the page of everything they make: signed first in the footer,
    *  before its line, and the way there from every page. */
   maker?: NavLink;
@@ -116,6 +117,7 @@ export type LandingContent = {
   products?: { title: string; aside?: string };
   /** The latest releases, read from CHANGELOG.md; `more` is the link at the heading's right. */
   releases?: { title: string; more?: NavLink };
+  related?: { title: string; aside?: string; items: RelatedItem[] };
   /** The page's end: how to start, in numbered steps, and where to go; the first link is the
    *  filled action. Its address on the page is `#start`. */
   closing: { title: string; aside?: string; steps: { title: string; text: string }[]; links: NavLink[] };
@@ -146,3 +148,6 @@ export type ProductPage = {
   /** schema.org data for its page. */
   jsonLd?: Record<string, unknown>;
 };
+
+/** A related product or library linked from the landing. */
+export type RelatedItem = { name: string; text: string; href: string; label?: string };

@@ -5,7 +5,7 @@ import products from '@content/products';
 import site from '@content/site';
 
 export type { Block, Cell, Line, Tone } from '@/shared/ui';
-export type { Card, DocsConfig, LandingContent, Media, NavLink, ProductPage, SiteConfig } from './types';
+export type { Card, DocsConfig, LandingContent, Media, NavLink, ProductPage, RelatedItem, SiteConfig } from './types';
 export { PageProvider, usePage } from './page';
 export type { Page } from './page';
 import type { Page } from './page';
@@ -30,3 +30,11 @@ export function sourceUrl(kind: 'blob' | 'edit', path: string): string {
 }
 /** Where the docs live on the site. */
 export const DOCS = '/docs';
+
+/** The path the site is published under (`''` at root, `'/plugins'` under a path). */
+export const BASE = new URL(SITE.url).pathname.replace(/\/+$/, '');
+
+/** Prefix internal routes with the site's subpath. */
+export function onSite(href: string): string {
+  return href.startsWith('/') && !href.startsWith('//') ? `${BASE}${href}` : href;
+}

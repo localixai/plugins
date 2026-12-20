@@ -24,9 +24,10 @@ for (const mark of [mount, head]) {
 }
 // The landing's few kilobytes of style go into the page itself: one round trip less before its
 // first paint. The docs keep their stylesheets as files, cached from one page to the next.
-const sheet = /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
+const base = ssr.BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const sheet = new RegExp(`<link rel="stylesheet" crossorigin href="(${base}/assets/[^"]+\\.css)">`, 'g');
 const styles = new Map();
-for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(1)}`, 'utf8'));
+for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(ssr.BASE.length + 1)}`, 'utf8'));
 if (styles.size === 0) throw new Error('dist/index.html links no stylesheet to inline');
 // Every landing from the one built page: the site's into index.html, a product's into
 // <product>.html, which Pages serves at /<product>.
@@ -82,10 +83,11 @@ const headers = [
 const own = existsSync(`${dist}_headers`) ? `${(await readFile(`${dist}_headers`, 'utf8')).trimEnd()}\n` : '';
 await writeFile(`${dist}_headers`, `${own}${headers.join('\n')}\n`);
 await writeFile(`${dist}llms-full.txt`, ssr.llmsFull());
-// public/llms.txt is the site's own words; the docs' list follows them.
+// public/llms.txt is the site's own words; the docs' list and hub link follow them.
 if (!existsSync(`${dist}llms.txt`)) throw new Error('public/llms.txt is missing');
 const llms = await readFile(`${dist}llms.txt`, 'utf8');
-await writeFile(`${dist}llms.txt`, `${llms.trimEnd()}\n\n${ssr.llmsDocs()}`);
+const parts = [llms.trimEnd(), ssr.llmsDocs().trimEnd(), ssr.llmsMaker().trimEnd()].filter(Boolean);
+await writeFile(`${dist}llms.txt`, `${parts.join('\n\n')}\n`);
 
 await rm(server, { recursive: true, force: true });
 console.log(`prerendered dist/index.html, ${ssr.DOCS_ROUTES.length} docs pages and ${ssr.SOLO_ROUTES.length} pages of their own`);

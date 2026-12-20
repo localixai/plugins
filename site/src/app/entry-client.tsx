@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { startConsent } from '@/features/consent';
 import { LandingPage } from '@/pages/landing';
-import { PageProvider, pageAt } from '@/shared/config';
+import { BASE, PageProvider, pageAt } from '@/shared/config';
 import '@/shared/styles/global.css';
 import '@/features/consent/Consent.css';
 // The site's own tokens, last: they win over the template's.
@@ -12,7 +12,8 @@ const container = document.getElementById('root');
 if (!container) throw new Error('#root is missing from index.html');
 
 // The page this is: the landing, or a product's, by the address it was served at.
-const route = location.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+const raw = location.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+const route = BASE && (raw === BASE || raw.startsWith(`${BASE}/`)) ? raw.slice(BASE.length) || '/' : raw;
 const page = pageAt(route) ?? pageAt('/');
 if (!page) throw new Error('The site has no landing');
 

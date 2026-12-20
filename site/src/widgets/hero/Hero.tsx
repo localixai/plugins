@@ -1,6 +1,6 @@
 import { Film, MediaView } from '@/features/media';
 import { InstallCommand } from '@/features/install-command';
-import { SITE, usePage } from '@/shared/config';
+import { SITE, onSite, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action } from '@/shared/ui';
 import './Hero.css';
@@ -29,7 +29,7 @@ export function Hero() {
         {links?.length ? (
           <p className="hero-links">
             {links.map((link, at) => (
-              <Action key={link.href} href={link.href} filled={at === 0}>
+              <Action key={link.href} href={onSite(link.href)} filled={at === 0}>
                 {link.label}
               </Action>
             ))}
@@ -41,7 +41,7 @@ export function Hero() {
       </div>
       {film ? (
         <figure className="hero-demo">
-          <Film src={film.src} label={film.label} />
+          <Film src={onSite(film.src)} label={film.label} />
         </figure>
       ) : (
         media && (

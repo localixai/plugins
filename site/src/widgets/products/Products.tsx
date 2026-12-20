@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { MediaView } from '@/features/media';
-import { PRODUCTS, type ProductPage, usePage } from '@/shared/config';
+import { PRODUCTS, onSite, type ProductPage, usePage } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action, ChevronRight, SectionHead } from '@/shared/ui';
 import './Products.css';
@@ -151,7 +151,7 @@ export function ProductCard({ product, at = 0 }: { product: ProductPage; at?: nu
         <p className="product-title">{line}</p>
         <p className="product-text">{rich(text ?? description)}</p>
         <p className="product-go">
-          <Action href={route}>
+          <Action href={onSite(route)}>
             {name}
             <ChevronRight />
           </Action>

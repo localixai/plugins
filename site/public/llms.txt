@@ -1,10 +1,10 @@
 # Localix Lab plugins
 
-> Localix Lab's plugins for Claude Code in one marketplace, `localix-lab`: tokendoctor, awake, localix-loop and dispatch. Add it once with `claude plugin marketplace add localixai/plugins`, then install any of them with `claude plugin install <name>@localix-lab`. Free and MIT-licensed; each runs on the person's machine.
+> Localix Lab's plugins for Claude Code in one marketplace, `localix-lab`: tokendoctor, dispatch, test-anything, demo-anything, localix-loop and awake. Add it once with `claude plugin marketplace add localixai/plugins`, then install any of them with `claude plugin install <name>@localix-lab`. Free and MIT-licensed; each runs on the person's machine.
 
 ## tokendoctor
 
-The same Claude Code for up to 38% less. A Claude Code plugin: it replays your own sessions to show what they overpay, applies the fixes you pick (`/tokendoctor undo` puts any back), and can slide the context window instead of summarizing it. Everything runs locally; it reads usage figures and file paths, never message text. The audit fetches two public pages of Claude Code's docs once a day to check settings against the current release. Page: https://plugins.localix.ai/tokendoctor
+The same Claude Code for up to 38% less. A Claude Code plugin: it replays your own sessions to show what they overpay, applies the fixes you pick (`/tokendoctor undo` puts any back), and can slide the context window instead of summarizing it. Everything runs locally; it reads usage figures and file paths, never message text. The audit fetches two public pages of Claude Code's docs once a day to check settings against the current release. Page: https://localix.ai/plugins/tokendoctor
 
 - Install: `claude plugin install tokendoctor@localix-lab`
 - `/tokendoctor` shows the main settings and the audit's fixes; `/tokendoctor <name> <value>` sets one, `/tokendoctor fix <id>` applies a fix, `/tokendoctor undo` lists every change and puts one back.
@@ -18,22 +18,34 @@ The same Claude Code for up to 38% less. A Claude Code plugin: it replays your o
 
 ## awake
 
-Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet: 15 minutes after the last prompt, tool call, answer or background task. One keeper process per user holds the computer with `caffeinate` on macOS and `systemd-inhibit` on Linux; the status line under the prompt shows the hold, `awake status` says why when nothing holds. Also an Agent Plugins core package. Page: https://plugins.localix.ai/awake
+Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet: 15 minutes after the last prompt, tool call, answer or background task. One keeper process per user holds the computer with `caffeinate` on macOS and `systemd-inhibit` on Linux; the status line under the prompt shows the hold, `awake status` says why when nothing holds. Also an Agent Plugins core package. Page: https://localix.ai/plugins/awake
 
 - Install: `claude plugin install awake@localix-lab`
 
 ## localix-loop
 
-An agent loop for Claude Code where done means proven. A Stop hook with no model in it judges every turn; a guard keeps the tests and the scorekeeper unchanged; hidden checks reject overfitting; when the score stalls, three designs from scratch run in parallel worktrees; in a project with no tests an examiner subagent writes them from the goal, and a next goal extends them instead of replacing them. Page: https://plugins.localix.ai/localix-loop
+An agent loop for Claude Code where done means proven. A Stop hook with no model in it judges every turn; a guard keeps the tests and the scorekeeper unchanged; hidden checks reject overfitting; when the score stalls, three designs from scratch run in parallel worktrees; in a project with no tests an examiner subagent writes them from the goal, and a next goal extends them instead of replacing them. Page: https://localix.ai/plugins/localix-loop
 
 - Install: `claude plugin install localix-loop@localix-lab`, then `/localix-loop:start <goal>` in a git repository.
 
 ## dispatch
 
-Sends each task to the agent that already did the work. A Claude Code plugin: it keeps a short card for every session and subagent of the last 30 days (tasks, last report, files, steps). Before Claude starts a subagent, a hook checks them; when an agent of the same kind already did the work, Claude wakes it with its memory (a past one is copied into the current session, its original transcript unchanged) instead of starting cold. As many agents work at once as the `max_agents` setting allows (2 by default); the rest wait in a queue by priority, P0 to P3, and get back to Claude after a compaction. Settings in `/config`. Everything runs locally, with no network calls and no model of its own. Page: https://plugins.localix.ai/dispatch
+Sends each task to the agent that already did the work. A Claude Code plugin: it keeps a short card for every session and subagent of the last 30 days (tasks, last report, files, steps). Before Claude starts a subagent, a hook checks them; when an agent of the same kind already did the work, Claude wakes it with its memory (a past one is copied into the current session, its original transcript unchanged) instead of starting cold. As many agents work at once as the `max_agents` setting allows (2 by default); the rest wait in a queue by priority, P0 to P3, and get back to Claude after a compaction. Settings in `/config`. Everything runs locally, with no network calls and no model of its own. Page: https://localix.ai/plugins/dispatch
 
 - Install: `claude plugin install dispatch@localix-lab`
 - `/dispatch:route <task>` finds and wakes the agent that knows a task; `/dispatch:queue` shows what is at work and what waits.
+
+## test-anything
+
+Your agent explores any web or native app (macOS, Linux, Android or iOS via localix-twin), reports bugs with video and screenshots, and replays recorded paths with no model. Page: https://localix.ai/plugins/test-anything
+
+- Install: `claude plugin install test-anything@localix-lab`
+
+## demo-anything
+
+Your coding agent films a polished demo of your app from a short scenario: smooth pointer movement, 2x capture, tight cuts, captions, MP4, README GIF and poster. Page: https://localix.ai/plugins/demo-anything
+
+- Install: `claude plugin install demo-anything@localix-lab`
 
 ## Links
 

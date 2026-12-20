@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Film } from './Film';
-import type { Media } from '@/shared/config';
+import { onSite, type Media } from '@/shared/config';
 import { Panel } from '@/shared/ui';
 import './Media.css';
 
@@ -14,16 +14,16 @@ export function MediaView({ media, title, link = true }: { media: Media; title: 
     case 'image':
       // The picture itself is the link to it whole: a screenshot is read at its own size.
       return link ? (
-        <a className="media-shot" href={media.src} aria-label={`${media.alt} (open the picture)`}>
-          <img src={media.src} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
+        <a className="media-shot" href={onSite(media.src)} aria-label={`${media.alt} (open the picture)`}>
+          <img src={onSite(media.src)} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
         </a>
       ) : (
-        <img className="media-shot" src={media.src} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
+        <img className="media-shot" src={onSite(media.src)} alt={media.alt} width={media.width} height={media.height} loading="lazy" decoding="async" />
       );
     case 'video':
       return <Clip media={media} />;
     case 'film':
-      return <Film src={media.src} label={media.label} />;
+      return <Film src={onSite(media.src)} label={media.label} />;
   }
 }
 
@@ -48,8 +48,8 @@ function Clip({ media }: { media: Extract<Media, { kind: 'video' }> }) {
     <video
       ref={video}
       className="media-shot"
-      src={media.src}
-      poster={media.poster}
+      src={onSite(media.src)}
+      poster={media.poster ? onSite(media.poster) : undefined}
       width={media.width}
       height={media.height}
       aria-label={media.label}
