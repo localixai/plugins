@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **No limit on agents unless you set one.** dispatch held the third subagent of a session and sent
   it to the queue. Claude Code runs many at once and starts the rest itself as others finish, so
