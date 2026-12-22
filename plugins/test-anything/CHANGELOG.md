@@ -4,7 +4,7 @@ What changes in test-anything, newest first, in the words of the person who uses
 its line under "Unreleased" in the same commit; `scripts/release.mjs` at the hub's root turns that
 section into the version it releases.
 
-## Unreleased
+## 0.2.0
 
 - Your agent is the tester: the plugin gives it MCP tools to drive a web app in Chromium or a
   native app in a twin, in any order. On macOS, Linux and Android it reads the app as an

@@ -27967,7 +27967,7 @@ function webTarget(choice) {
 var plugin_default = {
   name: "test-anything",
   displayName: "test-anything",
-  version: "0.1.0",
+  version: "0.2.0",
   description: "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model.",
   author: {
     name: "Localix Lab"
