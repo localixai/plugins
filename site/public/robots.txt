@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /plugins/kit
-Disallow: /plugins/og-card.html
 Sitemap: https://localix.ai/plugins/sitemap.xml

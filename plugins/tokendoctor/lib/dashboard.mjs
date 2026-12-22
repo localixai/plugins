@@ -71,11 +71,18 @@ const contextBucket = (u) => {
   return CONTEXT.filter(([lo]) => n >= lo).at(-1)[1]
 }
 
+/** What the page says of models the price table does not have: priced as an older version, or left out. */
+function priceNotes(unpriced, assumed) {
+  const guessed = Object.entries(assumed).map(([as, n]) => `${n} responses are priced by a guess, ${as}: this tokendoctor is older than the model.`)
+  return [...guessed, unpriced ? `${unpriced} responses from models without a known price are left out.` : ''].filter(Boolean).map((t) => ` ${t}`).join('')
+}
+
 /**
  * Rows keyed by day|project|model|effort|thread|context, each with requests, tokens by kind, thinking,
  * web searches, estimated summary requests, and dollars by kind at the model's list price; plus
  * dollars by day and hour, and one line per session. `days` limits by file age. Responses from a model
- * lib/prices.mjs does not have are counted in `unpriced` and left out of the cost.
+ * lib/prices.mjs cannot price are counted in `unpriced` and left out of the cost; `assumed` counts the
+ * ones priced as an older version of their model.
  */
 export function collect(configDir, { days } = {}) {
   const home = homedir().replace(/[^A-Za-z0-9]/g, '-') + '-'
@@ -84,6 +91,7 @@ export function collect(configDir, { days } = {}) {
   const sessions = []
   let runs = 0
   let unpriced = 0
+  const assumed = {}
   let own = 0
   const since = days ? localDayBack(days - 1) : ''
 
@@ -107,6 +115,10 @@ export function collect(configDir, { days } = {}) {
     if (!price) {
       unpriced++
       return null
+    }
+    if (price.assumed) {
+      const as = `${r.message.model} as ${price.assumed}`
+      assumed[as] = (assumed[as] ?? 0) + 1
     }
     const t = tokens(u)
     const ctx = thread === 'main' ? contextBucket(u) : ''
@@ -198,10 +210,11 @@ export function collect(configDir, { days } = {}) {
   return {
     generated: new Date().toISOString(),
     days: days ?? null,
-    units: `Dollars at the Claude API's list price of each model (${PRICES.source}, read ${PRICES.checked}); on a Pro or Max plan, what the same work would cost on the API, not what it took from the plan's limits. Requests Claude Code makes that its transcripts leave out (a summary compaction's own request, titles, page reads for WebFetch) are taken from its own session total where it holds, else estimated`,
+    units: `Dollars at the Claude API's list price of each model (${PRICES.source}, read ${PRICES.checked}); on a Pro or Max plan, what the same work would cost on the API, not what it took from the plan's limits. Requests Claude Code makes that its transcripts leave out (a summary compaction's own request, titles, page reads for WebFetch) are taken from its own session total where it holds, else estimated.${priceNotes(unpriced, assumed)}`,
     ownTotals: own,
     prices: PRICES,
     unpriced,
+    assumed,
     fields: ['day', 'project', 'model', 'effort', 'thread', 'context'],
     rows: [...rows].map(([k, v]) => [...k.split('|'), v]),
     hours,

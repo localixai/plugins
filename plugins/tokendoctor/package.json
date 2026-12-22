@@ -2,7 +2,7 @@
   "name": "tokendoctor",
   "version": "0.8.0",
   "private": true,
-  "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
+  "description": "See where your Claude Code tokens go. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
   "type": "module",
   "license": "MIT",
   "scripts": {

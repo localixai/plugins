@@ -1,0 +1,150 @@
+{
+ "when": "2026-12-22 04:42",
+ "task": "workday",
+ "tests": 307,
+ "steps": 7,
+ "model": "claude-haiku-5-5",
+ "window": null,
+ "effort": null,
+ "timeout_s": 1800,
+ "repeat": 2,
+ "note": "Claude Code 2.1.354 with no compaction in the day: what tokendoctor-replay's estimate for a 100K window is checked against",
+ "machine": "Darwin arm64 26.6.2",
+ "claude": "2.1.354 (Claude Code)",
+ "load": 43.4,
+ "arms": [
+  {
+   "label": "factory",
+   "profile": "factory",
+   "slide": false,
+   "slideTo": null,
+   "reads": false,
+   "plugin": null,
+   "version": null
+  }
+ ],
+ "runs": [
+  {
+   "status": "success",
+   "cost_usd": 0.7143,
+   "requests": 45,
+   "input_tokens": 90,
+   "cache_read": 5782037,
+   "cache_write": 250105,
+   "output_tokens": 170904,
+   "max_context": 260356,
+   "avg_context": 134050,
+   "compactions": 0,
+   "summaries": 0,
+   "slides": 0,
+   "compact_s": 0,
+   "reads": 0,
+   "rereads": 0,
+   "edits": 14,
+   "bash": 43,
+   "failed_tools": 0,
+   "label": "factory",
+   "run": 0,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 799.7,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 96,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 57.2
+    },
+    {
+     "pass": 69,
+     "wall_s": 98.8
+    },
+    {
+     "pass": 141,
+     "wall_s": 216.8
+    },
+    {
+     "pass": 214,
+     "wall_s": 229
+    },
+    {
+     "pass": 261,
+     "wall_s": 89.8
+    },
+    {
+     "pass": 307,
+     "wall_s": 93.7
+    },
+    {
+     "pass": 307,
+     "wall_s": 14.3
+    }
+   ]
+  },
+  {
+   "status": "success",
+   "cost_usd": 0.6,
+   "requests": 25,
+   "input_tokens": 50,
+   "cache_read": 3258461,
+   "cache_write": 244929,
+   "output_tokens": 171370,
+   "max_context": 255180,
+   "avg_context": 140138,
+   "compactions": 0,
+   "summaries": 0,
+   "slides": 0,
+   "compact_s": 0,
+   "reads": 1,
+   "rereads": 0,
+   "edits": 12,
+   "bash": 18,
+   "failed_tools": 0,
+   "label": "factory",
+   "run": 1,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 742.6,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 93,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 53.3
+    },
+    {
+     "pass": 69,
+     "wall_s": 96.7
+    },
+    {
+     "pass": 141,
+     "wall_s": 192.1
+    },
+    {
+     "pass": 214,
+     "wall_s": 234
+    },
+    {
+     "pass": 261,
+     "wall_s": 86
+    },
+    {
+     "pass": 307,
+     "wall_s": 65.8
+    },
+    {
+     "pass": 307,
+     "wall_s": 14.7
+    }
+   ]
+  }
+ ]
+}

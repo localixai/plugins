@@ -17,7 +17,6 @@
 
 export const ORG_MARKETPLACE = 'tokendoctor-org'
 export const ORG_ID = `tokendoctor@${ORG_MARKETPLACE}`
-export const USER_ID = 'tokendoctor@tokendoctor'
 export const DROP_IN = '50-tokendoctor.json'
 
 /** The system folder Claude Code reads managed settings files from (managed-settings.md). */

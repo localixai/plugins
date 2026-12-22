@@ -21,6 +21,19 @@ function config() {
   return dir
 }
 
+test('the page says which responses are priced by a guess and which are left out', () => {
+  const dir = config()
+  const file = join(dir, 'projects', '-x-proj', 's2.jsonl')
+  const resp = (id, model) => JSON.stringify({ type: 'assistant', timestamp: '2026-10-01T10:00:00Z', message: { id, model, usage: { input_tokens: 10, output_tokens: 20 } } })
+  writeFileSync(file, [resp('n1', 'claude-opus-7-1'), resp('n2', 'claude-opus-3')].join('\n'))
+  const d = collect(dir)
+  assert.deepEqual(d.assumed, { 'claude-opus-7-1 as opus-5.6': 1 })
+  assert.equal(d.unpriced, 1)
+  assert.match(d.units, /1 responses are priced by a guess, claude-opus-7-1 as opus-5\.6/)
+  assert.match(d.units, /1 responses from models without a known price are left out\./)
+  rmSync(dir, { recursive: true })
+})
+
 test('collect counts each response once, splits main thread from subagent types, and keeps no text', () => {
   const dir = config()
   const d = collect(dir)

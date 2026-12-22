@@ -1,9 +1,53 @@
 # Search results
 
-Measured 2026-12-13 on the history of one real session of the author's: a main session that
-handed work to two subagents for six hours, plus about 1,800 other transcripts of the month before.
-At each moment the catalog was rebuilt as it was then (`bench/history.mjs`), so no later word
-leaks in. The session's titles and ids stay out of this file.
+## What waking is worth (`bench/value.mjs`)
+
+Measured 2026-12-22 on Claude Code 2.1.354, Haiku 5.5. A subagent adds a command to a small real
+project (awake 0.3.0). A new session then asks a subagent for two options of that command, once with
+dispatch, which wakes the agent that wrote it, and once without the plugin in a copy of the project,
+where a fresh agent starts from the code. The same words, 3 repetitions; afterwards the command is run
+to see that it does what was asked.
+
+| | Woken | Fresh | |
+| --- | ---: | ---: | ---: |
+| Cost of the session | $0.0254 | $0.0461 | −45% |
+| The same with the woken agent's cache gone cold | $0.0320 | $0.0461 | −31% |
+| Time | 141 s | 323 s | −56% |
+| The agent's own requests | 10.7 | 32.0 | −67% |
+| What was asked works | 9 of 9 | 9 of 9 | |
+
+The woken agent was cheaper and faster in every repetition ($0.023 to $0.028 against $0.044 to $0.050,
+132 to 155 s against 301 to 342 s). dispatch named it and the model woke it in 3 of 3. This is its best
+case, a follow-up on the same code minutes later. A brief that only looks alike costs a repeated call
+instead (below), and one task on one small project says nothing of large ones.
+
+Two earlier passes changed the plugin and count for nothing here. In the first the hook named no one:
+the brief had no file and no rare word in it, though the agent that wrote the command stood first by
+72 to 15. In the second it named agents of another copy of the project, and the model stopped to ask
+the person which one to take.
+
+## The hold, on 15 sessions (`bench/holds.mjs`)
+
+Measured 2026-12-22 on the 15 sessions of the author's last 30 days with the most hand-offs. Each task
+a session sent to a subagent it had chosen (233 of them) is given to the hook as if it had been a call
+for a new agent of that type, with the catalog as it was at that moment. The agent it really went to is
+the right answer.
+
+| Rule | Held | The right agent first | Named at all | New agents held |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.2: three rare words of the brief or a rare file, the first two of the list | 96 of 233 | 49 (51%) | 60 (63%) | 111 of 184 |
+| Now: never one of another folder; also one far ahead of every other and called alike | 80 of 233 | 42 (53%) | 50 (63%) | 93 of 184 |
+
+For a new agent no right answer is known: the person started a fresh one, without dispatch to tell them
+of another. A wrong hold costs one repeated call.
+
+So on a long history the new rule names the right agent as often as the old one and holds fewer new
+agents, 51% against 60%. "Far ahead" decides next to nothing there. It is for a small project, where a
+follow-up names no file and no rare word: that is the task above, which 0.1.2 let through. Standing far
+ahead is not enough by itself, since in a new folder the one agent that worked there is far ahead for
+any task, by the folder's words alone. `live.mjs` showed it, naming the agent of a zebra task for two
+giraffe tasks. So the call's title and the agent's must share two words, those with a digit aside, and
+such an agent is offered once a session.
 
 ## The ranked shortlist (`bench/replay.mjs`)
 
@@ -101,7 +145,8 @@ between runs on the same transcripts).
 
 ## The whole chain in real sessions (`bench/live.mjs`)
 
-Claude Code 2.1.347, Haiku, this working tree loaded with `--plugin-dir`, a new project folder:
+Claude Code 2.1.354, Haiku, 2026-12-22, this working tree loaded with `--plugin-dir`, a new project
+folder:
 
 | Step | Result |
 | --- | --- |
@@ -112,7 +157,9 @@ Claude Code 2.1.347, Haiku, this working tree loaded with `--plugin-dir`, a new 
 | The change is made, and the original transcript is byte for byte the same | pass |
 | With a limit of one, the second of two agents is held for the queue; it goes out later and is closed | pass |
 
-10 of 10 checks, $0.23. Two earlier runs failed and changed the plugin:
+10 of 10 checks, $0.45. Runs that failed changed the plugin:
+- two agents started in one message both passed a limit of one (2026-12-22): the second was looked at
+  before the first counted as at work. A call let through takes its place at once now;
 - with the stop text listing every way to hand over evenly, Haiku repeated the call and started a
   fresh agent; the text now names the best agent first with the exact command;
 - past runs' agents (the same zebra file and codeword) were rightly named; the bench now gives each

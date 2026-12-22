@@ -8,10 +8,12 @@ import { join } from 'node:path'
 import { collect, configDir } from '../lib/collect.mjs'
 import { debugFindings, parseDebugLog } from '../lib/debuglog.mjs'
 import { docsIndex, loadDocs } from '../lib/docs.mjs'
+import { commandArgs } from '../lib/options.mjs'
+import { ownOptions } from '../lib/own-options.mjs'
 import { runRules } from '../lib/rules.mjs'
 import { lines, readOr } from '../lib/transcript.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const flag = (name) => args.includes(name)
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 
@@ -24,7 +26,7 @@ const findings = runRules(snapshot)
 // tokendoctor-selfcheck makes one on purpose.
 const debug = recentDebugLog(join(configDir(), 'debug'))
 if (debug) {
-  const slideOn = ['user', 'project', 'local'].some((sc) => snapshot.settings[sc].pluginConfigs?.['tokendoctor@tokendoctor']?.options?.slide === true)
+  const slideOn = ['user', 'project', 'local'].some((sc) => ownOptions(snapshot.settings[sc]).slide === true)
   const seen = new Set(findings.map((f) => f.id))
   // A line at a time: a long session's debug log can be larger than one string can hold.
   const log = readOr(debug.path, (p) => parseDebugLog(lines(p)))

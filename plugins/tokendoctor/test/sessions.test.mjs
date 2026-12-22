@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { analyzeSession, cost, loadSessions, loadUsage, summarize } from '../lib/sessions.mjs'
+import { priceRow, usd } from '../lib/prices.mjs'
+import { analyzeSession, cost, loadSessions, loadUsage, summarize, usageOf } from '../lib/sessions.mjs'
 
 let n = 0
 const turn = (minute, usage, { model = 'claude-opus-5-5', id } = {}) => ({
@@ -42,6 +43,25 @@ test('fast mode is priced where the pricing page lists it: Fable 5.2, Mythos 5.2
   near(cost(fast, 'claude-opus-5-5'), (10 * 8 + 2 * 40) / 1e6)
   near(cost(fast, 'claude-opus-5'), (10 * 10 + 2 * 50) / 1e6)
   near(cost(fast, 'claude-opus-4-8'), cost(slow, 'claude-opus-4-8'))
+})
+
+test('Opus 5.6 and Sonnet 5.6 have their own rows; a model newer than the table is priced as its family’s newest, and says so', () => {
+  const used = { input_tokens: 10, cache_read_input_tokens: 1000, output_tokens: 2 }
+  near(cost(used, 'claude-opus-5-6'), (10 * 4 + 1000 * 0.2 + 2 * 20) / 1e6)
+  near(cost(used, 'claude-sonnet-5-6'), (10 * 2 + 1000 * 0.1 + 2 * 10) / 1e6)
+  assert.deepEqual(priceRow('claude-opus-5-6'), { key: 'opus-5.6', assumed: false })
+  // Counted as free, a new model would hide most of a month's cost until the next release.
+  assert.deepEqual(priceRow('claude-opus-7-1-20270301'), { key: 'opus-5.6', assumed: true })
+  assert.deepEqual(priceRow('claude-sonnet-5-10'), { key: 'sonnet-5.6', assumed: true })
+  assert.equal(usd(used, 'claude-opus-7-1').assumed, 'opus-5.6')
+  assert.equal(usd(used, 'claude-opus-5-6').assumed, undefined)
+  // Older than anything in the table, or of no known family: no price.
+  assert.equal(priceRow('claude-opus-3'), null)
+  assert.equal(priceRow('gpt-9'), null)
+  const s = analyzeSession([turn(0, used, { model: 'claude-opus-7-1' }), turn(1, used, { model: 'claude-opus-5-6' })])
+  assert.equal(s.unpriced, 0)
+  assert.deepEqual(s.assumed, { 'claude-opus-7-1 as opus-5.6': 1 })
+  assert.deepEqual(summarize([s, s]).totals.assumed, { 'claude-opus-7-1 as opus-5.6': 2 })
 })
 
 test('a summary compaction adds an estimate of its own request, which the transcript leaves out', () => {
@@ -191,6 +211,39 @@ test('files read before a compaction and read again right after are counted, by 
   const t = summarize([s, session(true), session(true)])
   const f = t.findings.find((x) => x.id === 'rereads-after-compaction')
   assert.match(f.title, /2\.0 files again/)
+})
+
+test('the replay learns what a summary leaves from the first request after each, and nothing from a slide', () => {
+  const at = (minute) => new Date(Date.UTC(2026, 9, 1, 0, minute)).toISOString()
+  const ask = (minute, context, more = {}) => ({ type: 'assistant', timestamp: at(minute), message: { id: `m-${minute}`, model: 'claude-opus-5-5', usage: { cache_read_input_tokens: context, output_tokens: 10 } }, ...more })
+  const boundary = (minute) => ({ type: 'system', subtype: 'compact_boundary', timestamp: at(minute), compactMetadata: { trigger: 'auto', preTokens: 300_000 } })
+  const summary = (minute) => ({ type: 'user', isCompactSummary: true, timestamp: at(minute), message: { content: 'summary' } })
+  const s = usageOf([
+    ask(0, 300_000), boundary(1), summary(1), ask(2, 9_000, { isSidechain: true }), ask(3, 50_000), ask(4, 60_000),
+    ask(5, 300_000), boundary(6), ask(7, 160_000),
+    ask(8, 300_000), boundary(9), summary(9),
+  ])
+  // The slide's 160K is not a summary's, a subagent's request is not the conversation's, and the last summary has no request after it.
+  assert.deepEqual(s.left, [50_000])
+  assert.equal(s.usage.length, 6)
+  assert.deepEqual(s.models, ['opus'])
+})
+
+test('what a slide writes into the transcript again counts once: tool calls, reads, reads after a compaction', () => {
+  const at = (minute) => new Date(Date.UTC(2026, 9, 1, 0, minute)).toISOString()
+  const pair = (minute, id, path, model = 'claude-opus-5-5') => [
+    { type: 'assistant', timestamp: at(minute), message: { id: `m-${minute}-${id}`, model, usage: u(1000, 10), content: [{ type: 'tool_use', id, name: 'Read', input: { file_path: path } }] } },
+    { type: 'user', timestamp: at(minute), message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'x'.repeat(1000) }] } },
+  ]
+  const boundary = { type: 'system', subtype: 'compact_boundary', timestamp: at(2), compactMetadata: { trigger: 'auto', preTokens: 300_000 } }
+  // The slide hands the conversation back: the same calls as new rows of no model, then the work goes on.
+  const again = [...pair(3, 't1', '/p/a.png', '<synthetic>'), ...pair(3, 't2', '/p/b.ts', '<synthetic>')]
+  const s = analyzeSession([...pair(0, 't1', '/p/a.png'), ...pair(1, 't2', '/p/b.ts'), boundary, ...again, ...pair(4, 't3', '/p/b.ts')])
+  assert.equal(s.turns, 3)
+  assert.equal(s.compactions[0].summary, false)
+  assert.equal(s.compactions[0].rereads, 1, 'b.ts was read again, a.png only written again')
+  assert.deepEqual(s.tools.main.byTool.Read, { calls: 3, chars: 3000 })
+  assert.deepEqual(s.reads, { '/p/a.png': 1, '/p/b.ts': 2 })
 })
 
 // A forked or resumed session's transcript starts with a copy of the one it came from: the same

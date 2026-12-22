@@ -53,8 +53,8 @@ const landing: LandingContent = {
     title: 'Give it a goal and a scorekeeper',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install the plugin', text: '`claude plugin install localix-loop@localix-lab`, then restart Claude Code.' },
+      { title: 'Install the plugin', text: '`claude plugin install localix-loop --marketplace localixai/plugins` in a terminal.' },
+      { title: 'Restart Claude Code', text: 'A session that is open already does not have the plugin; a new one does.' },
       { title: 'Start a loop', text: '`/localix-loop:start` with your goal: it asks for the scorekeeper, the protected paths and a budget, then works until the score says done.' },
     ],
     links: [
@@ -73,7 +73,7 @@ const product: ProductPage = {
   line: 'The agent loop where done means proven',
   description: DESCRIPTION,
   text: 'Claude does the work; a hook with no model in it runs your tests after every change, keeps only what improves the score, rolls back the rest, and checks hidden tests before it calls the work done.',
-  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins\nclaude plugin install localix-loop@localix-lab']],
+  install: [['Claude Code', 'claude plugin install localix-loop --marketplace localixai/plugins']],
   image: {
     path: '/og-localix-loop.png',
     width: 2400,
@@ -89,7 +89,6 @@ const product: ProductPage = {
     applicationSubCategory: 'Claude Code plugin',
     operatingSystem: 'macOS, Linux',
     description: DESCRIPTION,
-  text: 'Claude does the work; a hook with no model in it runs your tests after every change, keeps only what improves the score, rolls back the rest, and checks hidden tests before it calls the work done.',
     license: 'https://opensource.org/licenses/MIT',
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },

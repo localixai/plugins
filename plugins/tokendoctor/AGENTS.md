@@ -2,7 +2,7 @@
 
 A Claude Code plugin from Localix Lab: it replays a person's past sessions to show what each change
 would have saved, applies only what they pick with a diff they approve, and puts any change back. Everything runs on their machine; the plugin
-sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`), page https://plugins.localix.ai/tokendoctor.
+sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`), page https://localix.ai/plugins/tokendoctor.
 
 ## Layout
 
@@ -20,7 +20,7 @@ sends nothing anywhere. GitHub `localixai/plugins` (folder `plugins/tokendoctor`
 | `config/` | Data the checks read: `layers.json`, `size-baseline.json`, `periodic-timers.json` |
 | `../../.githooks/` | The hub's hooks: pre-commit and pre-push run the hub's `scripts/check`, which runs this one; wired by `scripts/setup` |
 | `bench/` | The benchmark: real Claude Code on fixed tasks, scored by acceptance tests |
-| `../../site/` | The hub's site, plugins.localix.ai: this plugin's page and docs are there |
+| `../../site/` | The hub's site, localix.ai/plugins: this plugin's page and docs are there |
 | `llx/` | Not this repository: an ignored clone of another one, kept beside the work |
 
 ## Commands
@@ -48,7 +48,7 @@ checks it; "review" means nothing does yet.
 
 | Id | Rule | Checked by |
 | --- | --- | --- |
-| T1 (LS-EVID-1) | **Numbers come from measurement.** Every figure on the README and the site is from a real run (`bench/`, or `tokendoctor-replay` over real sessions), and the README's table says which. Change a number only with the run that supports it. The headline is "up to 38% less"; the same words are in `package.json`, `.claude-plugin/plugin.json`, `marketplace.json`, the README and the site. | review; the manifests' copies: `scripts/check-manifests.mjs` |
+| T1 (LS-EVID-1) | **Numbers come from measurement.** Every figure on the README and the site is from a real run (`bench/`, or `tokendoctor-replay` over real sessions), and the README's table says which. Change a number only with the run that supports it. The line is "See where your Claude Code tokens go"; the same words are in `package.json`, `.claude-plugin/plugin.json`, `marketplace.json`, the README and the site. (It was "up to 38% less" until Claude Code made the 400K window its own default, 2.1.334: a saving a person already has is not ours to promise.) | review; the manifests' copies: `scripts/check-manifests.mjs` |
 | T2 (LS-EVID-1) | **Every benchmark run is recorded,** stopped and failed ones too: keep `bench/results/<run>/run.json` (with a note on what was stopped and why), then regenerate `bench/HISTORY.md` (`bun bench/run.ts --history`). Never delete a result folder. | review |
 | T3 | **The baselines are fixed.** Claude Code without tokendoctor is measured once, in `bench/baselines.json`. `run.ts` runs only tokendoctor's arm by default; run `--arm factory` or `--arm advised` again only when Claude Code or the model changes, and only when asked. | review |
 | T4 | **Few model runs, never in bulk.** No loops of model evaluations to tune a rule: read transcripts deterministically. At most 3 `claude -p` at once, with `--strict-mcp-config --no-session-persistence` (ten at once froze a 24 GB laptop). Ask before a run that starts Claude processes. | review |

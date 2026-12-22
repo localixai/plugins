@@ -5,8 +5,8 @@ import type { LandingContent } from '@/shared/config';
 const landing: LandingContent = {
   hero: {
     title: { before: 'Plugins for', chip: 'Claude Code', rest: 'from Localix Lab' },
-    lede: 'Spend less on the same work, keep the computer awake while the agent runs, call a change done only when it is checked, and send each task to the agent that already knows it.',
-    under: 'Then `claude plugin install <name>@localix-lab`. Free and MIT-licensed.',
+    lede: 'See where your tokens go, send each task to the agent that already knows it, loop until the tests prove it, test and film your app, and keep the computer awake while the agent works.',
+    under: 'Then `claude plugin install <name>@localix-lab`, or both in one line: `claude plugin install <name> --marketplace localixai/plugins`. Free and MIT-licensed.',
     // What Claude Code 2.1.334 printed, adding the marketplace and installing the three from it in
     // a fresh configuration (2026-12-03). Left out: the cache line before the first, each install's
     // "Installing plugin" prefix, and tokendoctor's note that its three settings are not set yet.

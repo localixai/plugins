@@ -20,9 +20,10 @@ if (!index) {
 const settings = new Set()
 const env = new Set()
 for (const [key, t] of Object.entries(TUNABLES)) {
+  if (t.option) continue // tokendoctor's own: its manifest declares it, not Claude Code's docs
   const path = t.path ?? key
   if (path.startsWith('env.')) env.add(path.slice(4))
-  else if (!path.startsWith('pluginConfigs.')) settings.add(path.split('.')[0])
+  else settings.add(path.split('.')[0])
 }
 // Every file that may name a setting or a variable: all of lib/ (the rules live in lib/rules/), and the status line.
 const libFiles = (dir) => readdirSync(join(root, dir), { withFileTypes: true })

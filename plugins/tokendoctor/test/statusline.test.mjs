@@ -49,6 +49,29 @@ test('the compaction point follows the env, then per-model settings, then the mo
   assert.match(render(payload({ context_window: { total_input_tokens: 100000, context_window_size: 200000 } })), / 100k\/167k /)
 })
 
+test('with no window set, a 1M model compacts at Claude Code’s own 400K since 2.1.334', { skip: !hasJq }, () => {
+  rmSync(join(dir, 'config', 'settings.json'), { force: true })
+  const opus = (over = {}) => payload({ version: '2.1.354', model: { id: 'claude-opus-5-6', display_name: 'Opus 5.6' }, ...over })
+  assert.match(render(opus()), / 150k\/367k /)
+  assert.match(render(opus({ version: '2.1.333' })), / 150k\/967k /, 'before it, the whole window')
+  assert.match(render(opus({ version: undefined })), / 150k\/367k /, 'no version reads as the current one')
+  assert.match(render(opus({ model: { id: 'claude-sonnet-4-6[1m]', display_name: 'Sonnet 4.6' } })), / 150k\/967k /, 'not a native 1M window')
+  // The share of the window used says which window `auto` is here: 1M in a session resumed past 400K, and on a
+  // model or an account the 400K has not reached.
+  const at = (tokens, used) => opus({ context_window: { total_input_tokens: tokens, context_window_size: 1000000, used_percentage: used } })
+  assert.match(render(at(520000, 52)), / 520k\/967k /)
+  assert.match(render(at(150000, 15)), / 150k\/967k /)
+  assert.match(render(at(150000, 37)), / 150k\/367k /)
+  assert.match(render(at(30000, 7.5)), / 30k\/367k /)
+  assert.match(render(at(8000, 0)), / 8k\/367k /)
+  // /autocompact saves under the plain name, and "auto" in a nearer file is not looked past.
+  writeFileSync(join(dir, 'config', 'settings.json'), JSON.stringify({ modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 1000000 } } }))
+  assert.match(render(opus({ model: { id: 'claude-opus-5-6[1m]', display_name: 'Opus 5.6' } })), / 150k\/967k /)
+  writeFileSync(join(dir, 'config', 'settings.json'), JSON.stringify({ autoCompactWindow: 600000, modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 'auto' } } }))
+  assert.match(render(opus()), / 150k\/367k /)
+  rmSync(join(dir, 'config', 'settings.json'))
+})
+
 test('right after /compact the count shows -- instead of a stale number', { skip: !hasJq }, () => {
   const out = render(payload({ context_window: { total_input_tokens: 300000, context_window_size: 1000000, current_usage: null } }), { CLAUDE_STATUSLINE_COMPACT_AT: '367000' })
   assert.match(out, / --\/367k /)

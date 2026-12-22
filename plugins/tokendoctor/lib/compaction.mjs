@@ -13,13 +13,17 @@ export function compactedBetween(times, a, b) {
   return i < times.length && times[i] <= b
 }
 
-/** The main thread's Read calls in time order: { at, path }. */
+/** The main thread's Read calls in time order: { at, path }. A call counts once: a slide writes the calls it keeps again. */
 function mainReads(rows) {
   const out = []
+  const seen = new Set()
   for (const r of rows) {
     if (r.type !== 'assistant' || r.isSidechain || !hasTime(r.timestamp)) continue
     for (const c of r.message?.content ?? []) {
-      if (c.type === 'tool_use' && c.name === 'Read' && typeof c.input?.file_path === 'string') out.push({ at: r.timestamp, path: c.input.file_path })
+      if (c.type !== 'tool_use' || c.name !== 'Read' || typeof c.input?.file_path !== 'string') continue
+      if (c.id && seen.has(c.id)) continue
+      seen.add(c.id)
+      out.push({ at: r.timestamp, path: c.input.file_path })
     }
   }
   return out.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
@@ -32,6 +36,11 @@ function summaryAfter(rows, i) {
     if (rows[j].isCompactSummary) return rows[j]
   }
   return undefined
+}
+
+/** The times of the summary compactions in `rows`, sorted. */
+export function summaryTimes(rows) {
+  return rows.flatMap((r, i) => (r.subtype === 'compact_boundary' && hasTime(r.timestamp) && summaryAfter(rows, i) ? [r.timestamp] : [])).sort()
 }
 
 /**

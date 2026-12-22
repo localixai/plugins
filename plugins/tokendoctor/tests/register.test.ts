@@ -169,6 +169,13 @@ test('/tokendoctor <name> <value> writes what was typed, with no dialog', async 
   expect(asked).toBe(0)
 })
 
+test('a window for every model says which models keep the one /autocompact saved for them', async ($, on) => {
+  console_(on, { modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 1000000 }, 'claude-sonnet-5-6': { effortLevel: 'high' } } })
+  const r = await $.command.run(typed('window 400k'))
+  expect(r.text).toContain('But claude-opus-5-6 (1M) keeps its own window, saved by /autocompact')
+  expect(r.text).not.toContain('sonnet')
+})
+
 test('a bad value or name is answered without writing', async ($, on) => {
   const runs = console_(on, {})
   expect((await $.command.run(typed('cache 2h'))).text).toContain('Try: 5m, 1h')

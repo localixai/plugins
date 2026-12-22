@@ -26,7 +26,7 @@ export function Related() {
   const related = usePage().landing.related;
   if (!related || related.items.length === 0) return null;
   return (
-    <section className="section wrap reveal" aria-labelledby="related-title">
+    <section className="related wrap reveal" aria-labelledby="related-title">
       <SectionHead id="related-title" title={related.title} aside={related.aside && <p className="label">{related.aside}</p>} />
       <RelatedRow items={related.items} />
     </section>

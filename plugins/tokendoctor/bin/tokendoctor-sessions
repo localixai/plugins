@@ -3,11 +3,11 @@
 // Usage: tokendoctor-sessions [--days <n>] [--project <dir>] [--by day|week] [--json]
 import { configDir } from '../lib/collect.mjs'
 import { trend } from '../lib/history.mjs'
-import { daysOption, optionValue } from '../lib/options.mjs'
+import { commandArgs, daysOption, optionValue } from '../lib/options.mjs'
 import { TOP_FAMILIES } from '../lib/requests.mjs'
 import { loadSessions, localDay, summarize } from '../lib/sessions.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 let days
 let by
 let project
@@ -67,6 +67,7 @@ if (args.includes('--json')) {
   console.log(`${t.sessions} sessions in the last ${days} days, $${t.cost.toFixed(2)} at API list prices (on a plan: what the same work would cost on the API).`)
   if (t.hiddenCost) console.log(`Of it, $${t.hiddenCost.toFixed(2)} is requests the transcripts leave out (summary compactions, titles, WebFetch page reads), from Claude Code's own session totals where they hold, else estimated.`)
   if (t.unpriced) console.log(`${t.unpriced} responses from models without a known price are left out.`)
+  for (const [k, n] of Object.entries(t.assumed)) console.log(`${n} responses are priced by a guess, ${k}: this tokendoctor is older than the model.`)
   console.log(`Main thread ${pct(t.mainCost)}, subagents ${pct(t.cost - t.mainCost)}; with ${'>'}400K in context ${pct(t.bigContextCost, t.mainCost)} of main.`)
   console.log(`Main thread by model: ${byCost(t.byModel).map(([m, c]) => `${m} ${pct(c)}`).join(', ')}`)
   console.log(`Subagents: ${byCost(t.agents, (a) => a.cost).slice(0, 5).map(([k, a]) => `${k} ${a.runs} runs ${pct(a.cost)}`).join(', ') || 'none'}`)

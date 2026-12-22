@@ -2,8 +2,35 @@
 
 ## Unreleased
 
+### Changed
+
+- **The display sleeps and locks as your system is set.** awake used to keep it on (`caffeinate
+  -dims`), which also kept an unattended computer from locking. Turn on "Keep the display on too" in
+  `/config`, or set `AWAKE_DISPLAY=on`, to have it back.
+- **No tool call waits for the hook.** It ran before and after every call and took 28 ms each time on
+  a Mac; it runs in the background now.
+
+### Added
+
+- **Two settings in Claude Code's `/config`:** the minutes awake after the last activity, and whether
+  the display stays on. The `AWAKE_*` variables stand over them.
+- **Background work holds the computer on Team and Enterprise logins too.** There Claude Code's own
+  guard keeps plugins from hearing the answer that says what still runs; the hook now reads it.
+- The README says what Claude Code already does by itself on a Mac, measured, and what is left for
+  this plugin.
 - **`awake status` ends with one quiet line about buying the lab a coffee.** Not in the hook, which
   still prints nothing, nor in the status line, nor when the hold was refused.
+
+### Fixed
+
+- **It works from a folder behind a link.** With `~/.claude` linked from a dotfiles repository, no
+  hold ever started, and nothing said so.
+- **The status line no longer promises a hold that is not there.** It counted minutes from the last
+  activity alone; work with nothing holding the computer now reads `awake: not held`.
+- **A keeper stopped in its first moment gives its place up.** It listened for signals only once its
+  hold was granted, so one stopped before that left its process id behind.
+- **A refusal that comes late says why.** On a busy machine the system's program could answer after
+  the keeper stopped listening, and the log said only that it had ended.
 
 ## 0.3.0
 

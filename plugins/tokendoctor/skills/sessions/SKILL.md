@@ -21,11 +21,14 @@ none given).
    would have saved, from the replay (the 400K row, and 200K or 300K where they save much more).
    Call it an upper bound: the replay cannot see the work a model does again after a summary. If
    the window is already at or under 400K, or almost no session passed it, say the window would
-   change little for them, rather than leading with a small number.
+   change little for them, rather than leading with a small number. Claude Code 2.1.334 and later
+   compacts near 400K by itself on most models with a 1M window: a period that began on an older
+   version shows a saving the person has by now.
    Then lead with the two or three largest shares: main thread against subagents, the share spent with
    more than 400K tokens in context, and the subagent types that cost the most. Then present each
    finding in one or two plain sentences with its doc link.
-4. Connect findings to settings where they apply: `late-compaction` to `autoCompactWindow`,
+4. Connect findings to settings where they apply: `late-compaction` to the window (`/autocompact`
+   shows it; a larger one saved for a model stands over Claude Code's default of 400K),
    `subagents-on-top-model` to `CLAUDE_CODE_SUBAGENT_MODEL` and the Explore override. Offer
    `/tokendoctor:audit` to check and fix them. Never edit files from this skill.
 5. Then read `usage` and draw your own conclusions from it: which tools fill the context (calls and
@@ -45,5 +48,5 @@ none given).
 6. When asked about a trend or whether a change helped, run `tokendoctor-sessions --by day` (or
    `--by week`, with `--days <n>`) and compare the periods before and after. Days older than the
    transcripts come from the history the plugin's SessionStart hook records.
-7. Say what this cannot see: per-model prices, sessions on other machines, and transcripts Claude
-   Code has already cleaned up.
+7. Say what this cannot see: sessions on other machines, and transcripts Claude Code has already
+   cleaned up.

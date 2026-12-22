@@ -2,9 +2,9 @@
   "name": "tokendoctor",
   "displayName": "tokendoctor",
   "version": "0.8.0",
-  "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
+  "description": "See where your Claude Code tokens go. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
   "author": {
-    "name": "rsaryev"
+    "name": "Localix Lab"
   },
   "license": "MIT",
   "keywords": [
@@ -15,7 +15,7 @@
     "audit"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "homepage": "https://plugins.localix.ai/tokendoctor",
+  "homepage": "https://localix.ai/plugins/tokendoctor",
   "repository": "https://github.com/localixai/plugins",
   "userConfig": {
     "slide": {

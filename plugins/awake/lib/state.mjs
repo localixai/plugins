@@ -1,6 +1,7 @@
 // The folder the hook and the keeper share, one per user (`bin/awake` names it):
 //
 //   activity     touched by the hook on every sign of work; its time is the last activity
+//   waiting.<pid>  left at an answer by a client whose agent has work in the background; <pid> is the client
 //   keeper.pid   the running keeper's process id; replaced only under `claim.lock`, so one runs
 //   failed       why the last keeper could not hold the computer awake; the hook waits it out
 //   awake.log    what went wrong, kept short
@@ -8,6 +9,7 @@
 import {
   appendFileSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -39,6 +41,25 @@ export function lastActivity(dir) {
   } catch {
     return 0
   }
+}
+
+/**
+ * Whether an agent still waits on work in the background: a client that said so at its last answer
+ * and is still running. The marks of clients that are gone are cleared away.
+ */
+export function waiting(dir) {
+  let names = []
+  try {
+    names = readdirSync(dir)
+  } catch {}
+  let any = false
+  for (const name of names) {
+    const pid = Number(/^waiting\.(\d+)$/.exec(name)?.[1] ?? 0)
+    if (!pid) continue
+    if (alive(pid)) any = true
+    else rmSync(join(dir, name), { force: true })
+  }
+  return any
 }
 
 /**

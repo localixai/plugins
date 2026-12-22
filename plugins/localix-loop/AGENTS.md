@@ -16,7 +16,7 @@ how it is built and the rules for changing it.
 | `lib/score.mjs` | Running the scorekeeper, parsing, comparing, excerpts |
 | `lib/state.mjs`, `lib/persist.mjs` | The loop's files under `<git common dir>/localix-loop/` |
 | `lib/text.mjs` | The brief, `NOTES.md`, `REPORT.md` |
-| `scripts/` | Entry points: `stop.mjs`, `guard.mjs`, `session.mjs` (hooks), `loop.mjs` (the skills' command) |
+| `scripts/` | Entry points: `gate` (the PreToolUse hook, a shell script that starts `guard.mjs` where a loop runs), `stop.mjs`, `session.mjs` (hooks), `loop.mjs` (the skills' command) |
 | `hooks/hooks.json` | The three command hooks and the mod module |
 | `hooks/ui.tsx`, `types/index.d.ts` | The mod: status line, the panel on request, a notification at the end. Draws only |
 | `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the read-only `checker` and the `examiner`, who writes and extends the scorekeeper |
@@ -35,8 +35,8 @@ how it is built and the rules for changing it.
   guard that fails lets the call through, because the judge rolls back anything protected anyway,
   and a guard that blocked on its own failure would freeze every session.
 - **L3 Silent without a loop.** Every hook exits with no output in a session that runs no active
-  loop. The guard runs on every tool call, so it stays cheap: no git call before it knows a loop is
-  active.
+  loop. The guard's hook runs on every tool call, so it stays cheap: `scripts/gate` starts neither
+  Node nor git before it knows the session runs a loop.
 - **L4 Never commit, never touch the person's index.** Snapshots go through a temporary index;
   refs live under `refs/localix-loop/`. Signing and pre-commit hooks stay the person's.
 - **L5 The mod only draws, and quietly.** It reads `ui.json` when the loop's script ran, on the

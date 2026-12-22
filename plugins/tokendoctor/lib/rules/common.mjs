@@ -13,6 +13,9 @@ export const DOCS = {
   caching: 'https://code.claude.com/docs/en/prompt-caching.md',
   permissions: 'https://code.claude.com/docs/en/permissions.md',
   tools: 'https://code.claude.com/docs/en/tools-reference.md',
+  commands: 'https://code.claude.com/docs/en/commands.md',
+  // Anthropic's guidance on instructions written for older models (2026-12-08).
+  harness: 'https://claude.dev/blog/unhobbling-agent-harnesses/',
 }
 
 /** Every scope a rule reads, in the order findings name them. */
@@ -61,13 +64,9 @@ export function modelFamily(name) {
 }
 
 // The version each alias resolves to on the current release, per provider (model-config.md#model-aliases).
-const ALIAS = {
-  anthropic: { opus: 505, sonnet: 505, haiku: 505, fable: 502 },
-  aws: { opus: 505, sonnet: 406, haiku: 405, fable: 502 },
-  bedrock: { opus: 505, sonnet: 405, haiku: 405, fable: 502 },
-  mantle: { opus: 505, sonnet: 500, haiku: 405, fable: 502 },
-  other: { opus: 505, sonnet: 505, haiku: 405, fable: 502 },
-}
+// An older release, a Bedrock region or an organization's list can give an earlier one.
+const CLOUD = { opus: 506, sonnet: 506, haiku: 405, fable: 502 }
+const ALIAS = { anthropic: { ...CLOUD, haiku: 505 }, aws: CLOUD, bedrock: CLOUD, mantle: CLOUD, other: CLOUD }
 const PINS = { opus: 'ANTHROPIC_DEFAULT_OPUS_MODEL', sonnet: 'ANTHROPIC_DEFAULT_SONNET_MODEL', haiku: 'ANTHROPIC_DEFAULT_HAIKU_MODEL', fable: 'ANTHROPIC_DEFAULT_FABLE_MODEL' }
 
 export function provider(env) {

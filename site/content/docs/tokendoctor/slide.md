@@ -16,8 +16,9 @@ Or `tokendoctor-set tokendoctor.slide true --write`, or pick it in `/tokendoctor
 
 - **What goes first.** Reads made stale by a later read or edit of the same file, then what edits wrote (it is on disk), then the oldest outputs. The recent tail, outputs the model has not answered yet and Agent results stay.
 - **How far.** It frees down to `slide-to` percent (default 25) of where Claude Code compacts, so slides are rare. Each one re-sends the context once, as a summary does; a pointer is never touched again.
+- **What a pointer says.** That the output was elided and how long it was; the call right before it says what it was. What all of them mean is said once, on the first.
 - **When it summarizes after all.** `/compact` still summarizes, and so does a slide that cannot free enough, and a plugin's `$.session.compact`.
-- **The window.** Set a smaller window with `autoCompactWindow` (for example 400000, or `/tokendoctor window 400k`) and the slide works from it.
+- **The window.** It works from wherever Claude Code compacts: near 400K tokens by itself on most models with a 1M window, or the window you set.
 - **Idle compaction.** It takes the compaction Claude Code starts before the hour's cache expires too.
 
 ## Team and Enterprise logins
@@ -34,32 +35,23 @@ Where your organization delivers its own managed settings, files are ignored and
 
 ## Slide against summary
 
-In one real session, at the same size: Claude Code's summary took 367K to 35K in **65.3 s**; the slide took 368K to 36K in **0.04 s**. Summaries in the author's real sessions take 79 s on average (109 of them, 22 September to 1 November).
+Measured on Claude Code 2.1.354 on 22 December 2026, Haiku 5.5, a 100K window so that it compacts several times. The first two tasks are [bench](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/README.md)'s: Claude Code does a TypeScript project against acceptance tests it cannot change.
 
-On [bench](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/README.md), Claude Code doing a TypeScript project against fixed acceptance tests, Haiku 5.5, a 100K window so that it compacts several times (medians). A short task with one compaction gains time but not money; the longer the work, the more the slide saves:
+| Task | With summaries | With slides | Waiting on them |
+| --- | --- | --- | --- |
+| a day of work in 7 requests, 2 runs each | $0.260, 1108 s | $0.156 (**−40%**), 790 s (**−29%**) | 94–117 s, under 1 s |
+| four libraries from their stubs in one request, 2 runs each | $0.128, 685 s | $0.078 (**−39%**), 417 s (**−39%**) | 48–71 s, under 1 s |
+| 40 files read one by one, then questions about early ones, 3 runs each | $0.076, 107 s | $0.087 (+15%), 91 s (−15%) | |
+| the same, then the files deleted and questions from memory, 3 runs each | $0.076, 103 s | $0.085 (+12%), 97 s (−6%) | |
 
-| Task | Arm | Tests passed | Cost | Time | Waiting on compactions |
-| --- | --- | --- | --- | --- | --- |
-| a day of work (7 requests, 307 tests), 2 runs | summary | 307/307 | $0.186 | 1141 s | 103–137 s |
-| | slide | 307/307 | $0.151 (**−19%**) | 763 s (**−33%**) | under 1 s |
-| evalkit (an eval harness, 238 tests), 5 and 3 runs | summary | 238/238 | $0.149 | 656 s | about 50 s |
-| | slide | 238/238 | $0.096 (**−35%**) | 472 s (**−28%**) | under 1 s |
-| fixkit (12 bugs to find, 238 tests), 5 runs | summary | 238/238 | $0.037 | 154 s | about 16 s |
-| | slide | 238/238 | $0.039 (+6%) | 128 s (**−17%**) | under 1 s |
+Every run of the first two passed all its tests (307 and 238). After its summaries Claude read 4 and 5 files again in the day of work, 1 and 10 in the libraries, and none after the slides. On the reading tasks the slide costs more, since it leaves more in context than a summary does.
 
-### Smaller runs
+In the author's own sessions of the last 45 days, on Opus 5.5, a slide took the context from 319K to 165K with no pause, and a summary from 567K to 112K. On Opus 5.6, 35 summaries paused the work for 54 s each (medians).
 
-The earlier, smaller runs of `node bench/window.mjs` (60 files of 300 lines read one by one, then a follow-up in the same session, 200K window) cost the same both ways:
-
-| Model | Arm | Cost | Compactions | Answers right |
-| --- | --- | --- | --- | --- |
-| Haiku 5.5 (3 runs) | summary | $0.581 | 3 | 5/5 |
-| Haiku 5.5 (3 runs) | slide to 25% | $0.580 | 3.7 | 5/5 |
-| Sonnet 5.5 (1 run) | summary | $2.93 | 3 | 5/5 |
-| Sonnet 5.5 (1 run) | slide to 25% | $2.99 | 3 | 5/5 |
+Every run since November, on earlier versions of Claude Code too, is in [HISTORY.md](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/HISTORY.md).
 
 ### What a summary loses
 
-Measured with `--task recall`: the session starts with five decisions from the person, the files are deleted after reading, and the follow-up asks for the decisions and eight KEYs the model noted. Claude Code's summary kept them all: 6/6 and 8/8 in every run on both models. The slide did the same on Haiku 5.5 (3 runs, 2% dearer); on Sonnet 5.5 (1 run) it missed one KEY, which the model skipped noting in its first reply after a slide.
+Measured with `--task recall`: the session starts with five decisions from the person, the files are deleted after reading, and the follow-up asks for the decisions and eight KEYs the model noted. In December (Claude Code 2.1.354, Haiku 5.5, 3 runs each) both kept every decision. The summary kept 8 of 8 KEYs in every run; the slide kept 8, 8 and 6. In the run with 6 the model had never written one of the two down, and it overlooked the other, which still stood word for word in the conversation. A slide keeps what was said, so a fact that stood only in a tool's output goes with that output, where a summary can carry it.
 
-So far no test shows the slide answering better, or worse: it saves time and money, not quality.
+So the slide has not been shown to answer better than a summary. What it saves is the pause, and on coding work the money.

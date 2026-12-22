@@ -4,22 +4,42 @@ const GITHUB = 'https://github.com/localixai/plugins/tree/main/plugins/demo-anyt
 const DESCRIPTION =
   'Your coding agent films a polished product demo from a short scenario: smooth pointer movement, 2x capture, tight cuts, captions, MP4, README GIF and poster.';
 
-const FILM_OUTPUT: Media = {
-  kind: 'terminal',
-  label: 'demo-anything inspecting a page, recording a 2x walkthrough, trimming waits and rendering an MP4, a README GIF and a poster',
-  blocks: [
-    { lang: 'shell', text: '› Make a 20-second demo of http://localhost:5173 for the README' },
-    { ui: [[['ok', '✓'], ['', ' inspected page and checked 8 scenario steps']]] },
-    { ui: [[['ok', '✓'], ['', ' recorded at 2x, trimmed idle waits, zoomed on actions']]] },
-    { ui: [[['ok', '→'], ['', ' demo.mp4 (2.1 MB) · demo.gif (1.4 MB) · poster.png']]] },
-  ],
+/** The plugin's own film of its example app (plugins/demo-anything/examples/notes), 2026-12-22. */
+const FILM: Media = {
+  kind: 'video',
+  src: '/films/demo-anything.mp4',
+  poster: '/films/demo-anything.webp',
+  width: 1728,
+  height: 1080,
+  label:
+    'A notes app filmed by demo-anything: a title card, the pointer gliding to New note, a title and a note typed at a human pace with a caption under them, the note pinned, then a search for Lisbon',
 };
 
 const CARDS: Card[] = [
   {
     tag: 'Scenario',
     title: 'Short JSON scenarios your agent writes',
-    text: 'Your agent inspects the app, writes a declarative step list (`click`, `type`, `hover`, `caption`, `scroll`) and verifies selectors before recording.',
+    text: 'Your agent reads the page, writes the steps (`click`, `type`, `hover`, `caption`, `scroll`) and tries them before it films. Here are four steps of the film above.',
+    media: {
+      kind: 'terminal',
+      label: 'Four steps of the scenario the film above was made from: a click on New note, a title typed into it, a caption and a click on Pin',
+      blocks: [
+        {
+          lang: 'json',
+          text: [
+            '{',
+            '  "title": "Notes, in twenty seconds",',
+            '  "steps": [',
+            '    { "click": { "role": "button", "name": "New note" } },',
+            '    { "type": "Groceries for Sunday", "into": { "label": "Title" } },',
+            '    { "caption": "Every note saves as you type" },',
+            '    { "click": { "role": "button", "name": "Pin" } }',
+            '  ]',
+            '}',
+          ].join('\n'),
+        },
+      ],
+    },
   },
   {
     tag: 'Capture',
@@ -29,7 +49,22 @@ const CARDS: Card[] = [
   {
     tag: 'Export',
     title: 'MP4, README GIF and poster in one pass',
-    text: 'Renders web-ready MP4, optimized README GIF and poster stills; supports web apps on any OS and native desktop/mobile apps through [localix-twin](https://localix.ai/twin).',
+    text: 'Web apps on any system, desktop and phone apps through [localix-twin](https://localix.ai/twin). Cut the take again with another edit and it renders without filming anew.',
+    media: {
+      kind: 'terminal',
+      label: 'What the film above came out as: an MP4 of 23 seconds, 1728 by 1080 at 60 frames a second, 1.8 MB; a GIF; a poster and a sheet of frames',
+      blocks: [
+        { lang: 'shell', text: '$ demo-anything record demo.json' },
+        {
+          grid: [
+            [['hi', 'demo.mp4'], ['', '1728×1080, 60 fps, 23.2 s'], ['dim', '1.8 MB']],
+            [['hi', 'demo.gif'], ['', '1024 wide, 24 fps'], ['dim', '6.8 MB']],
+            [['hi', 'poster.png'], ['', 'a still for the README'], ['dim', '0.2 MB']],
+            [['hi', 'sheet.png'], ['', 'frames, for the agent to look at'], ['dim', '0.5 MB']],
+          ],
+        },
+      ],
+    },
   },
 ];
 
@@ -42,7 +77,7 @@ const landing: LandingContent = {
       { label: 'Get localix-twin', href: 'https://localix.ai/twin' },
     ],
     under: 'Needs Node 20.6+ and ffmpeg on PATH. Web apps on any OS; native apps via localix-twin on macOS.',
-    media: FILM_OUTPUT,
+    media: FILM,
   },
   loop: { title: 'How it works', aside: 'Inspect, record, render', cards: CARDS },
   releases: { title: 'Releases', more: { label: 'Full changelog', href: 'https://github.com/localixai/plugins/blob/main/plugins/demo-anything/CHANGELOG.md' } },
@@ -59,8 +94,8 @@ const landing: LandingContent = {
     title: 'Film your next release',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install the plugin', text: '`claude plugin install demo-anything@localix-lab`, then restart Claude Code.' },
+      { title: 'Install the plugin', text: '`claude plugin install demo-anything --marketplace localixai/plugins` in a terminal.' },
+      { title: 'Restart Claude Code', text: 'A session that is open already does not have the plugin; a new one does.' },
       { title: 'Ask for a walkthrough', text: 'Describe the flow you want to show and let your agent record and render it.' },
     ],
     links: [
@@ -78,8 +113,20 @@ const product: ProductPage = {
   title: 'demo-anything: turn an app walkthrough into an MP4, README GIF and poster',
   line: 'Turn an app walkthrough into an MP4, README GIF and poster',
   description: DESCRIPTION,
-  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins\nclaude plugin install demo-anything@localix-lab']],
-  shot: FILM_OUTPUT,
+  install: [['Claude Code', 'claude plugin install demo-anything --marketplace localixai/plugins']],
+  image: {
+    path: '/og-demo-anything.png',
+    width: 2400,
+    height: 1260,
+    alt: 'demo-anything: your agent films the demo; a frame of its film of a notes app',
+  },
+  shot: {
+    kind: 'image',
+    src: '/films/demo-anything.webp',
+    alt: 'A frame of a film by demo-anything: a note typed into a notes app, the caption “Every note saves as you type” under it',
+    width: 1728,
+    height: 1080,
+  },
   landing,
   jsonLd: {
     '@type': 'SoftwareApplication',

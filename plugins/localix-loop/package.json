@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "An agent loop for Claude Code where \"done\" means proven.",
+  "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -16,6 +16,6 @@
     "check": "npm test && npm run test:mod && npm run validate",
     "sim": "node bench/sim/run.mjs"
   },
-  "homepage": "https://plugins.localix.ai/localix-loop",
+  "homepage": "https://localix.ai/plugins/localix-loop",
   "repository": "github:localixai/plugins"
 }

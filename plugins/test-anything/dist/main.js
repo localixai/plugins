@@ -27963,7 +27963,7 @@ function webTarget(choice) {
     ...choice.colorScheme === undefined ? {} : { colorScheme: choice.colorScheme }
   };
 }
-// .claude-plugin/plugin.json
+// ../.claude-plugin/plugin.json
 var plugin_default = {
   name: "test-anything",
   displayName: "test-anything",
@@ -27972,10 +27972,26 @@ var plugin_default = {
   author: {
     name: "Localix Lab"
   },
-  homepage: "https://plugins.localix.ai/test-anything",
+  homepage: "https://localix.ai/plugins/test-anything",
   repository: "https://github.com/localixai/plugins",
   license: "MIT",
-  keywords: ["testing", "qa", "playwright", "accessibility", "regression", "mcp", "agents"]
+  keywords: [
+    "testing",
+    "qa",
+    "playwright",
+    "accessibility",
+    "regression",
+    "mcp",
+    "agents"
+  ],
+  icon: "./.claude-plugin/icon.png",
+  network: {
+    hosts: [
+      "registry.npmjs.org",
+      "cdn.playwright.dev",
+      "playwright.download.prss.microsoft.com"
+    ]
+  }
 };
 
 // apps/cli/src/version.ts

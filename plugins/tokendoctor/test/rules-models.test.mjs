@@ -135,7 +135,7 @@ test('an advisor that cannot run is reported with the reason', () => {
   const below = clean()
   below.settings.user.model = 'opus'
   below.settings.user.advisorModel = 'sonnet'
-  assert.match(only(below, 'advisor-inactive').detail, /Sonnet 5\.5 is not an accepted advisor for Opus 5\.5/)
+  assert.match(only(below, 'advisor-inactive').detail, /Sonnet 5\.6 is not an accepted advisor for Opus 5\.6/)
   const ok = clean()
   ok.settings.user.advisorModel = 'opus'
   assert.ok(!ids(ok).includes('advisor-inactive'))
@@ -147,6 +147,8 @@ test('the advisor pairing follows the docs’ table per version, not family rank
   assert.match(p('claude-opus-4-7', 'claude-sonnet-5-5', '2.1.280'), /2\.1\.287/)
   assert.equal(p('claude-sonnet-4-6', 'claude-haiku-5-5'), null, 'Haiku 5.5 may advise Sonnet 4.6')
   assert.match(p('claude-opus-5', 'claude-sonnet-5-5'), /not an accepted advisor/)
+  assert.equal(p('claude-sonnet-5-5', 'claude-sonnet-5-6'), null)
+  assert.match(p('claude-sonnet-5-6', 'claude-sonnet-5-5'), /Sonnet 5\.5 is not an accepted advisor for Sonnet 5\.6/)
   assert.match(p('claude-fable-5-2', 'claude-opus-5-5'), /not an accepted advisor/)
   assert.equal(p('claude-fable-5', 'claude-fable-5-1'), null)
   assert.equal(p('claude-haiku-4-5', 'fable'), null)

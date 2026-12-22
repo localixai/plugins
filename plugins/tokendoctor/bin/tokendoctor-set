@@ -3,12 +3,14 @@
 // Usage: tokendoctor-set <key> [<value>|--unset] [--scope user|project|local] [--project <dir>] [--write]
 //        tokendoctor-set --list [--json]
 import { describePlan, planFix, writePlan } from '../lib/apply.mjs'
-import { parseValue, TUNABLES, tunableOp } from '../lib/tunables.mjs'
+import { installedId, settingsOf } from '../lib/installed.mjs'
+import { commandArgs } from '../lib/options.mjs'
+import { parseValue, TUNABLES, tunableOps } from '../lib/tunables.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 if (args.includes('--list') && args.includes('--json')) {
-  console.log(JSON.stringify(Object.entries(TUNABLES).map(([key, t]) => ({ key, path: t.path ?? key, live: t.live, about: t.about }))))
+  console.log(JSON.stringify(Object.entries(TUNABLES).map(([key, t]) => ({ key, live: t.live, about: t.about }))))
   process.exit(0)
 }
 if (args.includes('--list')) {
@@ -22,17 +24,18 @@ if (!['user', 'project', 'local'].includes(scope)) {
   console.error('--scope must be user, project or local')
   process.exit(2)
 }
-let op
+const project = value('--project') ?? process.cwd()
+let ops
 try {
   if (!key || (raw === undefined && !args.includes('--unset'))) throw new Error('Usage: tokendoctor-set <key> <value>|--unset [--scope ...] [--write]')
-  op = tunableOp(key, args.includes('--unset') ? undefined : parseValue(raw))
+  ops = tunableOps(key, args.includes('--unset') ? undefined : parseValue(raw), { id: installedId(project), settings: settingsOf(scope, project) })
 } catch (e) {
   console.error(e.message)
   process.exit(2)
 }
 
 const write = args.includes('--write')
-const plan = planFix({ scope, ops: [op] }, value('--project') ?? process.cwd())
+const plan = planFix({ scope, ops }, project)
 console.log(`${write ? 'Applying' : 'Would change'} (${plan.scope}): ${describePlan(plan)}`)
 if (write) {
   const result = writePlan(plan)

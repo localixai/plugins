@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { keepaliveCompact, keepaliveForget, registerKeepalive } from './keepalive'
 import { calibrate, chars, dedupe, IMAGE_TOKENS, imagesIn, slide } from './window'
 import * as menu from '../lib/console.mjs'
+import { ownOptions, pluginId } from '../lib/own-options.mjs'
 
 // Tools for /tokendoctor:optimize. Reading tools run without a prompt. A change runs only after the
 // person picks "Apply" in a dialog that shows it: a permission `ask` can be settled by the mode
@@ -9,7 +10,6 @@ import * as menu from '../lib/console.mjs'
 // ($.ui.ask rejects in -p) nothing changes. The tools wait behind ToolSearch, so they add nothing
 // to context until the optimize skill loads them.
 const PLUGIN = 'tokendoctor'
-const USER_ID = 'tokendoctor@tokendoctor'
 const tool = <N extends string>(name: N) => `mcp__${PLUGIN}__${name}` as const
 const READS: string[] = [tool('metrics'), tool('settings'), tool('config_list')]
 const WRITES: string[] = [tool('config_set'), tool('set_setting')]
@@ -19,9 +19,9 @@ const text = (value: unknown) => ({ result: typeof value === 'string' ? value : 
 export const register: Register = (on, options) => {
   // Keeping the prompt cache warm through a pause (hooks/keepalive.ts).
   registerKeepalive(on)
-  // The options are the ones /tokendoctor writes (pluginConfigs of tokendoctor@tokendoctor). The copy
-  // tokendoctor-org-install puts in the system folder has another id, so it reads them from there at
-  // session start rather than keep a second set that could disagree.
+  // `options` is what Claude Code holds for this copy's id. Read again at session start under every id
+  // tokendoctor has had (lib/own-options.mjs): an older version wrote them under the marketplace's old
+  // name, and the copy tokendoctor-org-install puts in the system folder takes the person's.
   let slideOn = options.slide === true
   let slideTo = clampSlideTo(options.slideTo)
   // How long the conversation was after the last slide. Back at the window within a few steps of it
@@ -110,7 +110,7 @@ export const register: Register = (on, options) => {
   // types in full is applied as typed; an audit fix, which they did not spell out, is shown first.
   on('command.run', { command: 'tokendoctor' }, async ($, e) => {
     const p = menu.parse(e.args)
-    const merged = (await $.settings.read()) as Record<string, unknown>
+    const merged = await readable($)
     const compactsAt = await $.session
       .usage({ breakdown: 'summary' })
       .then(u => u.context.breakdown?.autoCompactThreshold)
@@ -122,17 +122,18 @@ export const register: Register = (on, options) => {
     if (p.action === 'fix') return { text: await fix($, p.id, p.scope) }
     if (p.action === 'undo') return { text: await undo($, p.n) }
 
-    const change = menu.op(p.entry, p.value)
+    const change = menu.change(p.entry, p.value)
     if ('error' in change) return { text: change.error }
     const before = menu.display(menu.current(merged, p.entry.key))
-    const v = change.op.op === 'set' ? change.op.value : undefined
+    const v = change.value
     const out = await bin($, 'tokendoctor-set', [p.entry.key, ...(v === undefined ? ['--unset'] : [JSON.stringify(v)]), '--scope', p.scope, '--write'])
     if (/no change/.test(out)) return { text: `${p.entry.name} is already ${menu.display(v)} in ${p.scope} settings.` }
     if (!/\bwritten\b/.test(out)) return { text: out.trim() }
     void audit($).catch(() => {})
     const backup = /backup: (\S+)/.exec(out)?.[1]
     const when = menu.live(p.entry.key) ? 'Applies now.' : 'Takes effect in the next session.'
-    return { text: `${p.entry.name}: ${before} → ${menu.display(v)} in ${p.scope} settings. ${when}${backup ? `\nBackup: ${backup}` : ''}` }
+    const theirs = p.entry.key === 'autoCompactWindow' ? menu.windowsOfTheirOwn(merged) : null
+    return { text: `${p.entry.name}: ${before} → ${menu.display(v)} in ${p.scope} settings. ${when}${theirs ? `\nBut ${theirs}.` : ''}${backup ? `\nBackup: ${backup}` : ''}` }
   })
 
   on('prompt.autocomplete', async ($, e, next) => {
@@ -243,11 +244,8 @@ export const register: Register = (on, options) => {
     const out = await bin($, 'tokendoctor-set', ['--list', '--json'])
     const rows = safeJson(out)
     if (!Array.isArray(rows)) return text(out)
-    const merged = (await $.settings.read()) as Record<string, unknown>
-    // `path` is where the value lives (env.X under env, a plugin option under pluginConfigs).
-    const at = (path: string) =>
-      path.split('.').reduce<unknown>((node, p) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[p] : undefined), merged)
-    return text(rows.map((r: { key: string; path?: string }) => ({ ...r, current: at(r.path ?? r.key) ?? null })))
+    const merged = await readable($)
+    return text(rows.map((r: { key: string }) => ({ ...r, current: menu.current(merged, r.key) ?? null })))
   })
 
   on('tool.call', { tool: tool('config_list') }, async ($) => {
@@ -332,10 +330,22 @@ async function bin($: EngineInterface, name: string, args: string[]) {
   return exitCode === 0 ? stdout : `${name} failed (${exitCode}): ${stderr || stdout}`
 }
 
-/** tokendoctor's options as the settings hold them now (pluginConfigs of tokendoctor@tokendoctor). */
+/** The merged settings, and the id this copy is installed under. */
+async function read($: EngineInterface) {
+  const settings = (await $.settings.read()) as Record<string, unknown>
+  return { settings, id: pluginId($.plugin.root, settings.enabledPlugins as Record<string, unknown>) }
+}
+
+/** The merged settings as the console reads them, tokendoctor's own options beside them. */
+async function readable($: EngineInterface) {
+  const { settings, id } = await read($)
+  return menu.readable(settings, id)
+}
+
+/** tokendoctor's options as the settings hold them now, under any id it has had. */
 async function pluginOptions($: EngineInterface) {
-  const s = (await $.settings.read()) as { pluginConfigs?: Record<string, { options?: Record<string, unknown> }> }
-  return s.pluginConfigs?.[USER_ID]?.options
+  const { settings, id } = await read($)
+  return ownOptions(settings, id)
 }
 
 function clampSlideTo(v: unknown) {

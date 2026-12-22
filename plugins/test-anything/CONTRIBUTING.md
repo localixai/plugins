@@ -17,10 +17,11 @@ scripts/check            # every gate, the bundle and the unit tests: what CI ru
 scripts/check --all      # also the browser tests and the plugin's validation
 ```
 
-`scripts/check` installs the workspace when `node_modules` is missing. `scripts/check --fast`
-takes seconds (format, lint, types, layers, dead code, the bundle); `bun run build` writes the
-bundle the plugin runs, `dist/main.js`, committed with the change that moved it. The integration
-tests start the seeded shop in `fixtures/` and a headless Chromium.
+The TypeScript lives in `source/`, a workspace of its own; `scripts/check` installs it when
+`source/node_modules` is missing. `scripts/check --fast` takes seconds (format, lint, types,
+layers, dead code, the bundle); `bun run build` in `source/` writes the bundle the plugin runs,
+`dist/main.js`, committed with the change that moved it. The integration tests start the seeded
+shop in `source/fixtures/` and a headless Chromium.
 
 ## The rules
 

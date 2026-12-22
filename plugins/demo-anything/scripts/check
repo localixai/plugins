@@ -17,15 +17,22 @@ case "$mode" in
   *) echo "check: unknown option $mode (--fast, --ci, --all)" >&2; exit 2 ;;
 esac
 
-if [ ! -d node_modules ]; then
-  bun install --frozen-lockfile
+# The TypeScript is a workspace of its own, source/, so the folder Claude Code installs has no
+# package.json or lock file at its top: with them there, it tells a person that packages were not
+# installed, which the bundles never needed.
+if [ -e package.json ] || [ -e bun.lock ]; then
+  echo "check: the workspace belongs in source/: a lock file here makes Claude Code warn at install" >&2
+  exit 1
+fi
+if [ ! -d source/node_modules ]; then
+  (cd source && bun install --frozen-lockfile)
 fi
 
 if [ "$mode" = --fast ]; then
-  bun run check:static
+  (cd source && bun run check:static)
   exit 0
 fi
-bun run check
+(cd source && bun run check)
 
 [ "$mode" = --all ] || exit 0
 

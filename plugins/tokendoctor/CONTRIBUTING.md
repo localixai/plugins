@@ -31,7 +31,7 @@ the figure, and say in the pull request which run it is. A benchmark run is alwa
 
 ## The site
 
-The site is the hub's `site/`: this plugin's page is https://plugins.localix.ai/tokendoctor (from
+The site is the hub's `site/`: this plugin's page is https://localix.ai/plugins/tokendoctor (from
 `site/content/products/tokendoctor.ts`), its docs `site/content/docs/tokendoctor/`. `npm run check` in `site/`
 before a push that touches it; a push to `main` publishes it.
 

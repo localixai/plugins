@@ -13,6 +13,6 @@
     "validate": "claude plugin validate .",
     "check": "npm test && npm run validate"
   },
-  "homepage": "https://plugins.localix.ai/dispatch",
+  "homepage": "https://localix.ai/plugins/dispatch",
   "repository": "github:localixai/plugins"
 }

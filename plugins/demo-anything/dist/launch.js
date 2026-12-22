@@ -25,7 +25,7 @@ var runtimeOf = (env) => {
 
 // src/launch.ts
 var here = dirname(fileURLToPath(import.meta.url));
-var CLI = join2(here, "..", "apps", "cli", "dist", "demo.js");
+var CLI = join2(here, "demo.js");
 var WINDOWS = process.platform === "win32";
 var say = (text) => {
   process.stderr.write(`demo-anything: ${text}

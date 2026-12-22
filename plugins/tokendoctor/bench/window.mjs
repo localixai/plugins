@@ -9,13 +9,19 @@
 // --task recall measures what a summary loses: the session starts with six project decisions from
 // the person, then reads the files, then the files are deleted and the follow-up asks for the
 // decisions and eight KEYs the model noted along the way. Only the conversation can answer.
+// Each run is Claude Code with none of the person's settings, plugins or MCP servers; a slide arm loads
+// tokendoctor with --plugin-dir, from this repository or, as `old=slide25@<folder>`, from another copy
+// (an older version, to compare two; `old` is how the results name it). A slide arm in which Claude Code summarized is said so: its figures
+// are not the slide's.
+//
 // Usage:
 //   node bench/window.mjs [--task read|recall] [--reps 3] [--files 40] [--lines 190] [--window 100000]
 //                         [--model claude-haiku-5-5] [--arms compact,slide25,slide40] [--jobs 3] [--out bench/results]
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -35,7 +41,14 @@ const ARMS = {
   slide40: { slide: true, slideTo: 40 },
   slide60: { slide: true, slideTo: 60 },
 }
-const arms = arg('arms', 'compact,slide25,slide40').split(',')
+const HERE = fileURLToPath(new URL('..', import.meta.url))
+// [label=]profile[@folder], by label.
+const chosen = Object.fromEntries(arg('arms', 'compact,slide25,slide40').split(',').map(text => {
+  const [, label, profile, folder] = /^(?:([\w.-]+)=)?([^@]+)(?:@(.+))?$/.exec(text) ?? []
+  if (!ARMS[profile]) throw new Error(`no arm "${text}": ${Object.keys(ARMS).join(', ')}, each as [label=]arm[@folder of another copy]`)
+  return [label ?? profile, { ...ARMS[profile], folder: resolve(folder ?? HERE) }]
+}))
+const arms = Object.keys(chosen)
 
 const WORDS = 'alpha beta gamma delta epsilon zeta theta kappa lambda sigma omega river stone cloud ember frost metal paper glass night'.split(' ')
 const COLORS = 'red orange yellow green teal blue indigo violet amber coral ivory olive'.split(' ')
@@ -129,7 +142,7 @@ function transcript(sessionId) {
 function measure(rows) {
   const t = {
     requests: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, compactions: 0, summarySeconds: 0,
-    reads: 0, rereads: 0, avgContext: 0, followUpWrite: 0, followUpMaxContext: 0,
+    slides: 0, reads: 0, rereads: 0, avgContext: 0, followUpWrite: 0, followUpMaxContext: 0,
   }
   const seen = new Set()
   const seenUse = new Set()
@@ -140,8 +153,11 @@ function measure(rows) {
     if (r.type === 'user' && typeof r.message?.content === 'string' && r.message.content.startsWith('Answer with one JSON')) followUp = true
     if (r.subtype === 'compact_boundary') {
       t.compactions++
+      t.slides++
       t.summarySeconds += (r.compactMetadata?.durationMs ?? 0) / 1000
     }
+    // A summary follows its boundary; a slide has none.
+    if (r.isCompactSummary) t.slides--
     if (r.type !== 'assistant' || r.isCompactSummary) continue
     const m = r.message
     const u = m.usage ?? {}
@@ -193,11 +209,15 @@ function score(answer, truth) {
 }
 
 async function run(arm, rep) {
+  const { folder, ...own } = chosen[arm]
   const dir = mkdtempSync(join(tmpdir(), `td-bench-${arm}-${rep}-`))
   const truth = fixtures(dir, 1000 + rep)
   await new Promise(r => spawn('git', ['init', '-q'], { cwd: dir }).on('close', r))
-  const settings = JSON.stringify({ autoCompactWindow: WINDOW, pluginConfigs: { 'tokendoctor@tokendoctor': { options: ARMS[arm] } } })
-  const base = ['--model', MODEL, '--output-format', 'json', '--allowedTools', 'Read', '--settings', settings]
+  // `inline` is the id of a --plugin-dir plugin; 0.8.0 and older read their options under the other one.
+  const options = { options: own }
+  const settings = JSON.stringify({ autoCompactWindow: WINDOW, pluginConfigs: { 'tokendoctor@inline': options, 'tokendoctor@tokendoctor': options } })
+  const base = ['--model', MODEL, '--output-format', 'json', '--allowedTools', 'Read', '--settings', settings, '--setting-sources', '', '--strict-mcp-config']
+  if (own.slide) base.push('--plugin-dir', folder)
   const started = Date.now()
   const resume = (prev, prompt) => (prev.session_id ? claude(dir, ['-p', prompt, '--resume', prev.session_id, ...base]) : Promise.resolve(prev))
   let first = null
@@ -210,6 +230,7 @@ async function run(arm, rep) {
   const two = await resume(one, TASK === 'recall' ? RECALL : FOLLOW_UP)
   const t = measure(transcript(two.session_id ?? one.session_id))
   const s = score(two.result, truth)
+  if (own.slide && t.slides < t.compactions) console.error(`${arm} #${rep}: ${t.compactions - t.slides} of ${t.compactions} compactions were summaries, not slides`)
   const result = {
     arm, rep, dir, sessionId: two.session_id ?? one.session_id,
     // A resumed run's total_cost_usd counts the session from its start, the earlier runs included.

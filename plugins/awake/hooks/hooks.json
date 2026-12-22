@@ -1,5 +1,5 @@
 {
-  "description": "Each sign of an agent working marks the activity; one keeper per user holds the computer awake until it goes quiet. In Claude Code a status line entry shows how long.",
+  "description": "Each sign of an agent working marks the activity, in the background so no tool call waits for it; one keeper per user holds the computer awake until it goes quiet. In Claude Code a status line entry shows how long.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -10,7 +10,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -24,7 +24,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -38,7 +38,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -52,7 +52,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -66,7 +66,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -80,7 +80,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -94,7 +94,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -108,7 +108,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -120,9 +120,9 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/bin/awake",
             "args": [
-              "hook"
+              "stop"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }
@@ -136,7 +136,7 @@
             "args": [
               "hook"
             ],
-            "timeout": 10
+            "async": true
           }
         ]
       }

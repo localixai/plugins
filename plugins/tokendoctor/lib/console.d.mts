@@ -22,14 +22,15 @@ export function resolve(name: string): Entry | null
 export function every(): Entry[]
 export function parse(args: string): Parsed
 export function value(key: string, raw: string): unknown
-export type Op = { op: 'set'; key: string; value: unknown } | { op: 'unset'; key: string }
-export function op(entry: Entry, v: unknown): { op: Op } | { error: string }
+export function change(entry: Entry, v: unknown): { value: unknown } | { error: string }
+export function readable(settings: Record<string, unknown>, id: string): Record<string, unknown>
 export function live(key: string): boolean
 export function current(merged: Record<string, unknown>, key: string): unknown
 export function display(v: unknown): string
 export function overview(merged: Record<string, unknown>, findings: Finding[], compactsAt?: number): string
 export function all(merged: Record<string, unknown>, compactsAt?: number): string
 export function explain(entry: Entry, merged: Record<string, unknown>, findings: Finding[], compactsAt?: number): string
+export function windowsOfTheirOwn(merged: Record<string, unknown>): string | null
 export function complete(text: string, start: number, token: string, findings: Finding[]): Suggestion[]
 export function unknown(name: string): string
 export type Change = { key: string; before?: unknown; after?: unknown }

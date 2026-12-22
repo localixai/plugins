@@ -1,5 +1,79 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The advice about the compaction window follows Claude Code 2.1.334.** Since that release Claude
+  Code compacts near 400K tokens by itself on the models with a 1M window, which is what
+  tokendoctor's main advice used to set. `compact-window-unset` now speaks only on older releases
+  and says to update. Two checks take its place: `compact-window-large` finds a window saved above
+  Claude Code's own (`/autocompact 1M`, or "Keep" in the one-time prompt) and `compact-window-default`
+  finds the `autoCompactWindow: 400000` that earlier versions of tokendoctor wrote, which changes
+  nothing today and would hold later models to it. Both fixes take the setting out where it is.
+- **The page opens with what tokendoctor does, not with "up to 38% less".** That was one person's cost
+  per request before Claude Code compacted near 400K by itself; most of it now comes without a plugin.
+  The README says what there is left to find, and what the slide costs and saves on Claude Code
+  2.1.354: 40% and 39% less on two coding tasks, 12 and 15% more on two that only read.
+- **The replay says how much of its figure to expect.** Set beside live runs of the benchmark at the
+  same window, 30 to 90% of what it promised was real, and the report now says so
+  (`bench/scripts/replay-check.mjs`).
+
+### Added
+
+- **The audit reads what your instructions tell Claude to do.** Four checks find, by their words
+  alone and with no model call, what was written for older models and costs more on current ones:
+  capitals used as volume (`IMPORTANT:`, `MUST` before a verb), general orders to check one's own
+  work again, scripts for reasoning ("think step by step", `<thinking>` tags) and orders to hand
+  work to subagents whatever the task. They read the files that load every session and your
+  subagents' own prompts, quote each line, and leave out code, comments and frontmatter. Where
+  Claude Code has `/doctor prompt-audit` (2.1.283 and later), the audit points to it.
+- **Settings the docs call deprecated or removed are found** (`setting-retired`), quoted in the docs'
+  own words as read that day: the advisor, for one, which Claude Code turns off from January 5, 2027.
+  A setting that already does nothing gets a fix that takes it out.
+- **Sessions count the reading a subagent did not save.** The report now says how many subagent
+  runs were followed by the main conversation reading the same files again (files it went on to
+  edit are not counted), with a finding when that is a quarter of the runs or more.
+
+### Fixed
+
+- **What the replay promises is right.** Three things made it wrong, most often far too low. A session
+  resumed or forked with a whole conversation was compacted again on every request. A prompt that
+  the smaller window would have kept short was still charged at the long prompt's price, which on
+  Haiku 5.5 is five times as much. A request that came back to a cold cache was counted as if it had
+  read it. Over one 30 days the replay said a 200K window would save nothing, where the answer is
+  15.5%.
+- **`--help` tells what a command does.** The commands ignored it and went to work: the self-check
+  started a session. An option a command does not know is refused now, so `--dyas 7` no longer
+  reports 30 days.
+- **Options set in Claude Code's own dialog work.** Installed from the `localix-lab` marketplace,
+  tokendoctor kept looking for its options under the marketplace's old name: keepalive turned on with
+  `/plugin configure` or `--config` at install never pinged, and `/tokendoctor` showed the slide off
+  while it was on. It now reads and writes them under the name it is installed by, and still counts
+  what an older version wrote under the old one.
+- **`tokendoctor-org-install` turns off the copy you have.** For an install from `localix-lab` it
+  turned off a name that was not there, and two copies ran side by side.
+- **The status line shows where Claude Code really compacts.** With no window set it showed 967k on a
+  1M model; since 2.1.334 the point is 367k on most of them, and the line reads which it is from what
+  Claude Code reports. It also finds a window that `/autocompact` saved for a
+  model whose id carries `[1m]` or a date. An installed copy stays as it is: `/tokendoctor undo` takes
+  it out and `/tokendoctor fix no-statusline` puts the new one in.
+- **`/tokendoctor window` says which models keep their own.** `/autocompact` saves a window for one
+  model, and that one stands over the window for every model, so a change could do nothing for the
+  model in use and still be reported as applied.
+- **Opus 5.6 and Sonnet 5.6 are priced.** They were missing from the table, so their requests counted
+  as free and every share in the reports was a share of the rest.
+- **A model newer than this version no longer counts as free.** It is priced as the newest version of
+  its family in the table, and the report and the dashboard say how many responses were. The
+  dashboard also says when it leaves out a response it cannot price.
+- **Aliases and advisor pairs are today's.** `opus` and `sonnet` read as 5.6 on every provider, and
+  Sonnet 5.5 is no longer taken for an accepted advisor of Sonnet 5.6. The fast-mode finding says that
+  Opus 5.6 has no fast mode on the Anthropic API.
+- **Reports no longer count a call twice after a slide.** A slide writes the calls it keeps into the
+  transcript again, and the tool counts, the files read and the re-reads after a compaction took them
+  for new ones.
+- The docs listed 38 checks; there are 51, and the ones that were missing are described.
+
 ## 0.8.0
 
 ### Fixed

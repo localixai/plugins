@@ -1,6 +1,7 @@
 // Rules about the settings files themselves: whether they parse, whether Claude Code knows their keys,
 // and the hooks, status line and plugin options in them.
-import { blockedNote, ORG_ID, USER_ID } from '../guard.mjs'
+import { blockedNote } from '../guard.mjs'
+import { ownOptions } from '../own-options.mjs'
 import { DOCS, SCOPES, WRITABLE, compareVersions, effective, truthy } from './common.mjs'
 
 const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest']
@@ -61,7 +62,7 @@ export const configRules = [
       }
     },
   },
-  // The three below read the current docs (lib/docs.mjs); without them they say nothing. Managed
+  // The four below read the current docs (lib/docs.mjs); without them they say nothing. Managed
   // settings are left out: the person cannot change them.
   {
     id: 'settings-key-undocumented',
@@ -100,6 +101,27 @@ export const configRules = [
     },
   },
   {
+    id: 'setting-retired',
+    run(s) {
+      const { settings, env } = s.docs?.retired ?? {}
+      if (!settings) return null
+      const found = WRITABLE.flatMap((scope) => [
+        ...Object.keys(s.settings[scope]).filter((k) => settings.has(k)).map((k) => ({ scope, key: k, name: k, says: settings.get(k) })),
+        ...Object.keys(s.settings[scope].env ?? {}).filter((k) => env.has(k)).map((k) => ({ scope, key: `env.${k}`, name: k, says: env.get(k) })),
+      ])
+      if (!found.length) return null
+      // One that already does nothing can go without a second thought; one that still works is the person's call.
+      const dead = found.filter((f) => /^removed|no effect|no-op/i.test(f.says))
+      return {
+        severity: dead.length || found.some((f) => /turns off/i.test(f.says)) ? 'warn' : 'info',
+        title: `${found.length} setting(s) are deprecated or removed, by Claude Code's own docs`,
+        detail: `${found.map((f) => `${f.name} (${f.scope}): “${f.says}”`).join(' ')} Quoted from the docs as read today.`,
+        doc: DOCS.reference,
+        fixes: dead.length ? dead.map((f) => ({ scope: f.scope, inPlace: true, ops: [{ op: 'unset', key: f.key }] })) : undefined,
+      }
+    },
+  },
+  {
     id: 'setting-needs-newer-version',
     run(s) {
       if (!s.docs || !s.version) return null
@@ -120,7 +142,7 @@ export const configRules = [
   {
     id: 'slide-blocked-by-guard',
     run(s) {
-      const on = SCOPES.some((sc) => [USER_ID, ORG_ID].some((id) => s.settings[sc].pluginConfigs?.[id]?.options?.slide === true))
+      const on = SCOPES.some((sc) => ownOptions(s.settings[sc]).slide === true)
       if (!on || !s.guard) return null
       const note = blockedNote(s.guard)
       if (!note) return null

@@ -129,6 +129,23 @@ baselines): $1.92 and $3.73, 1302 s and 1796 s, 307/307 both, one slide each (35
 it, the second fighting `tsc --strict` errors it had started on before the slide; the median ($2.82,
 −11% against factory, −2% against advised) says more about that spread than about the slide.
 
+### The replay against live runs
+
+`tokendoctor-replay` says what a smaller window would have saved, from requests that were made without
+it. `node bench/scripts/replay-check.mjs <window> <run>/<arm> <run>/<arm>` replays the runs of a task
+that never compacted and sets the estimate beside runs of the same task really made at that window:
+
+| Task | Window | The replay said | Live runs saved | Of it real |
+| --- | --- | --- | --- | --- |
+| `workday`, Claude Code 2.1.354, 2 runs a side (2026-12-22) | 100K | 74% | 49% | 66% |
+| `workday`, November, 1 run against 3 | 100K | 76% | 67% | 88% |
+| `week`, November, 4 runs a side | 400K | 27% | 8% | 30% |
+
+What is missing is the work a model does again after a summary, so the replay is an upper bound. The
+week's first pair (1747) even cost 14% more at 400K. Until 22 December the replay was also wrong in the
+other direction: it charged Haiku's long prompt price to a prompt the window had made short, and said
+0% for the November day of work.
+
 ## The quick ones
 
 `node bench/window.mjs` reads 60 files one by one and asks about them after, with no tests: the

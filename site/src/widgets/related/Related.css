@@ -1,4 +1,7 @@
 /* Related products: equal hairline cards in one row on a laptop, stacked on a phone. */
+.related {
+  padding-top: var(--section);
+}
 .related-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

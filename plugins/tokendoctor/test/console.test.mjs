@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { all, complete, every, explain, NAMES, op, overview, parse, resolve, undoList, unknown, value } from '../lib/console.mjs'
+import { all, change, complete, every, explain, NAMES, overview, parse, readable, resolve, undoList, unknown, value } from '../lib/console.mjs'
 import { TUNABLES } from '../lib/tunables.mjs'
 
 const findings = [
   { id: 'subagents-on-top-model', severity: 'warn', title: 'Subagents run on Opus', fixes: [{ scope: 'user', ops: [{ op: 'set', key: 'env.CLAUDE_CODE_SUBAGENT_MODEL', value: 'sonnet' }] }] },
   { id: 'main-model-expensive', severity: 'info', title: 'The default model is opus' },
 ]
+
+test('explaining the window names the models that keep their own', () => {
+  const own = { modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 1000000 }, 'claude-fable-5-2': { autoCompactWindow: 600000 }, 'claude-sonnet-5-6': { autoCompactWindow: 'auto' } } }
+  assert.match(explain(resolve('window'), own, [], 967000), /but: claude-opus-5-6 \(1M\), claude-fable-5-2 \(600K\) keep their own window/)
+  assert.doesNotMatch(explain(resolve('window'), {}, [], 367000), /but:/)
+  assert.doesNotMatch(explain(resolve('slide'), own, []), /but:/)
+})
 
 test('every tunable setting is reachable by one name, short where it has one', () => {
   const keys = every().map(e => e.key)
@@ -45,19 +52,20 @@ test('values are read as the setting takes them', () => {
   assert.equal(value('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', '400k'), 400000)
   assert.equal(value('model', 'sonnet'), 'sonnet')
   assert.equal(value('skillListingBudgetFraction', '0.05'), 0.05)
-  // An env value is kept as text by the op.
-  assert.deepEqual(op(resolve('mcp-output'), value('env.MAX_MCP_OUTPUT_TOKENS', '25k')).op, { op: 'set', key: 'env.MAX_MCP_OUTPUT_TOKENS', value: '25000' })
+  // An env value is kept as text.
+  assert.deepEqual(change(resolve('mcp-output'), value('env.MAX_MCP_OUTPUT_TOKENS', '25k')), { value: '25000' })
 })
 
-test('a bad value says what would do, and a plugin option is written under pluginConfigs', () => {
-  assert.match(op(resolve('window'), 5).error, /not a valid value for window\. Try: 200k, 400k, 600k, 1m \(100k to 1m\)/)
-  assert.match(op(resolve('cache'), '2h').error, /Try: 5m, 1h/)
-  assert.deepEqual(op(resolve('slide'), true).op, { op: 'set', key: 'pluginConfigs.tokendoctor@tokendoctor.options.slide', value: true })
-  assert.deepEqual(op(resolve('slide'), undefined).op, { op: 'unset', key: 'pluginConfigs.tokendoctor@tokendoctor.options.slide' })
+test('a bad value says what would do; a good one, or none, is the value to write', () => {
+  assert.match(change(resolve('window'), 5).error, /not a valid value for window\. Try: 200k, 400k, 600k, 1m \(100k to 1m\)/)
+  assert.match(change(resolve('cache'), '2h').error, /Try: 5m, 1h/)
+  assert.deepEqual(change(resolve('slide'), true), { value: true })
+  assert.deepEqual(change(resolve('slide'), undefined), { value: undefined })
 })
 
 test('the overview shows seven settings, how to change them and the fixes the audit has', () => {
-  const merged = { promptCacheTtl: '1h', pluginConfigs: { 'tokendoctor@tokendoctor': { options: { slide: true } } } }
+  // The slide was turned on in Claude Code's own dialog, under the id the plugin is installed by.
+  const merged = readable({ promptCacheTtl: '1h', pluginConfigs: { 'tokendoctor@localix-lab': { options: { slide: true } } } }, 'tokendoctor@localix-lab')
   const text = overview(merged, findings, 367000)
   assert.match(text, /window\s+default, compacts at 367K/)
   assert.match(text, /slide\s+on/)
@@ -103,17 +111,17 @@ test('an unknown name points at the near ones', () => {
 })
 
 test('a model is an alias or a model id, never any word', () => {
-  assert.ok(op(resolve('advisor'), 'opus').op)
-  assert.ok(op(resolve('model'), 'claude-sonnet-5-5').op)
-  assert.ok(op(resolve('model'), 'opus[1m]').op)
-  assert.match(op(resolve('advisor'), 'model').error, /not a valid value for advisor\. Try: opus, sonnet/)
-  assert.match(op(resolve('advisor'), 'off').error, /not a valid value/)
+  assert.equal(change(resolve('advisor'), 'opus').value, 'opus')
+  assert.equal(change(resolve('model'), 'claude-sonnet-5-5').value, 'claude-sonnet-5-5')
+  assert.equal(change(resolve('model'), 'opus[1m]').value, 'opus[1m]')
+  assert.match(change(resolve('advisor'), 'model').error, /not a valid value for advisor\. Try: opus, sonnet/)
+  assert.match(change(resolve('advisor'), 'off').error, /not a valid value/)
 })
 
 test('the undo list names each change by its short name, newest first', () => {
   const text = undoList([
     { at: '2026-11-01T02:32:04Z', path: '/h/settings.json', scope: 'user', changes: [{ key: 'advisorModel', before: 'off' }], backup: null },
-    { at: '2026-11-01T02:27:15Z', path: '/h/settings.json', scope: 'user', changes: [{ key: 'pluginConfigs.tokendoctor@tokendoctor.options.slide', after: true }], backup: null },
+    { at: '2026-11-01T02:27:15Z', path: '/h/settings.json', scope: 'user', changes: [{ key: 'pluginConfigs.tokendoctor@localix-lab.options.slide', after: true }], backup: null },
   ])
   assert.match(text, / 1 .* user\s+advisor: off → default/)
   assert.match(text, / 2 .* user\s+slide: default → on/)

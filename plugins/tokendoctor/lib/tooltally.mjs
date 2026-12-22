@@ -9,13 +9,16 @@ export const blankTools = () => ({ byTool: {}, bash: { calls: 0, chars: 0, fileR
 
 // Tool use in one conversation's rows, added to `t`: calls and output size per tool, Bash calls that
 // only printed files or waited in a loop, and how often each file was read (Read or a Bash print).
+// A call and its result count once: a slide writes the ones it keeps into the transcript again.
 export function tally(rows, t) {
   const uses = {}
+  const answered = new Set()
   for (const r of rows) {
     const content = r.message?.content
     if (!Array.isArray(content)) continue
     for (const c of content) {
       if (c.type === 'tool_use') {
+        if (uses[c.id]) continue
         const files = c.name === 'Bash' ? fileRead(c.input?.command ?? '') : undefined
         uses[c.id] = { name: c.name, files }
         const e = (t.byTool[c.name] ??= { calls: 0, chars: 0 })
@@ -26,7 +29,8 @@ export function tally(rows, t) {
           if (files) { t.bash.fileReads++; for (const f of files) add(t.files, f, 1) }
           if (waits(c.input?.command)) t.bash.waits++
         }
-      } else if (c.type === 'tool_result' && uses[c.tool_use_id]) {
+      } else if (c.type === 'tool_result' && uses[c.tool_use_id] && !answered.has(c.tool_use_id)) {
+        answered.add(c.tool_use_id)
         const u = uses[c.tool_use_id]
         // A row read from disk carries the size only (lib/transcript.mjs).
         const n = c.chars ?? resultChars(c)

@@ -2,7 +2,7 @@
 name: optimize
 description: Look at token metrics, propose setting changes that cut waste, and apply the ones the person approves.
 disable-model-invocation: true
-allowed-tools: mcp__tokendoctor__metrics, mcp__tokendoctor__settings, mcp__tokendoctor__config_list, Bash(tokendoctor-sessions *), Bash(tokendoctor-audit *), WebFetch(domain:code.claude.com)
+allowed-tools: mcp__tokendoctor__metrics, mcp__tokendoctor__settings, mcp__tokendoctor__config_list, Bash(tokendoctor-sessions *), Bash(tokendoctor-replay *), Bash(tokendoctor-audit *), WebFetch(domain:code.claude.com)
 argument-hint: [focus]
 ---
 
@@ -19,23 +19,30 @@ The tokendoctor tools wait behind ToolSearch: load `mcp__tokendoctor__metrics`,
 `mcp__tokendoctor__set_setting` in one ToolSearch call first.
 
 1. **Measure.** Call `metrics` (session context, rate limits, cost, the largest context categories,
-   daily totals, audit findings). For the longer view run `tokendoctor-sessions --json --days 30`.
+   daily totals, audit findings). For the longer view run `tokendoctor-sessions --json --days 30`
+   and `tokendoctor-replay --json --days 30` (what each smaller window would have saved).
 2. **See what can change.** Call `settings` (every setting tokendoctor may change, set or not, with
    its current value and whether a change applies live) and `config_list` (the /config rows).
 3. **Propose.** Pick at most five changes, largest saving first. For each give: the setting, the
    current and new value, the evidence from step 1 in one sentence, the trade-off, and whether it
    applies now or at the next session. Costs are dollars at API list prices, which on a plan are not
    what the plan's limits count: speak in shares first. Do not propose a change the numbers do not support.
-   **The window.** `autoCompactWindow` sets where Claude Code compacts (for example 400000 on a 1M
-   model). Propose a smaller one when much of the cost is spent with a large context (the
-   `late-compaction` finding, a high `compactAt`): every request re-reads the whole context, so a
-   smaller window is a direct saving, at the price of compacting more often.
-   **The slide.** `tokendoctor.slide: true` makes those compactions elide old tool outputs into
-   short pointers instead of summarizing: no summary pause, and every prompt, answer and decision stays
-   word for word. It is not a saving: measured on 60-file runs it costs the same as a summary (within
-   2% on Haiku 5.5 and Sonnet 5.5), and a recall test found no detail the summary lost. Offer it only
-   as a separate choice, to someone who says summaries lose what they need, and say that a model may
-   now and then read an elided file again. If the audit has `slide-blocked-by-guard`, the slide will
+   **The window.** Claude Code 2.1.334 and later compacts near 400K tokens by itself on most models
+   with a 1M window, so there is usually nothing to set. Look for what stands over that default: a
+   larger window saved for one model (`compact-window-large`), the 400000 an older tokendoctor wrote
+   (`compact-window-default`), an older Claude Code (`compact-window-unset`). Propose a window smaller
+   than the default only where the replay shows a clear saving at it, and say what it costs: the extra
+   compactions the replay counts, each a pause of about a minute after which Claude may read its files
+   again. The replay cannot see that work, so its figure is the most there is to save (in the benchmark
+   it promised 74% on a day of work and live runs saved 49%; on a week of work 27% and 8%).
+   **The slide.** `tokendoctor.slide: true` makes those compactions elide old tool outputs into short
+   pointers instead of summarizing: no pause of about a minute, and every prompt, answer and decision
+   stays word for word. Whether it saves money depends on the work. In the benchmark (Claude Code
+   2.1.354, Haiku 5.5, a 100K window) a day of coding cost 40% less than with summaries and took 29%
+   less time, and reading 40 files one after another cost 12 to 15% more. It leaves more in context
+   than a summary does (in real sessions about 165K against 112K), so the requests after it cost more.
+   Offer it as a separate choice, to someone who minds the pause or says summaries lose what they
+   need, and say both sides. If the audit has `slide-blocked-by-guard`, the slide will
    not run on this login until `tokendoctor-org-install` is run (it prints `sudo` commands to run): say so before
    turning it on.
    **The cache keepalive.** `tokendoctor.keepalive: true` sends a one-word fork shortly before the

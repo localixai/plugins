@@ -32,6 +32,23 @@ const QUEUE: Media = {
   ],
 };
 
+/** plugins/dispatch/bench/value.mjs, 2026-12-22: a follow-up on a command, 3 runs a side on Haiku 5.5. */
+const WORTH: Media = {
+  kind: 'terminal',
+  label: 'The same follow-up task: the woken agent cost $0.025 and took 141 seconds in 11 requests, a fresh one $0.046, 323 seconds and 32 requests',
+  blocks: [
+    { ui: [[['dim', 'The same follow-up task, 3 runs each:']]] },
+    {
+      grid: [
+        [['ok', '−45%'], ['', 'cost'], ['dim', '$0.025 woken, $0.046 fresh']],
+        [['ok', '−56%'], ['', 'time'], ['dim', '141 s woken, 323 s fresh']],
+        [['ok', '−67%'], ['', 'requests'], ['dim', '11 woken, 32 fresh']],
+      ],
+    },
+    { ui: [[['dim', 'What was asked worked in all six.']]] },
+  ],
+};
+
 const CARDS: Card[] = [
   {
     tag: 'Find',
@@ -44,11 +61,12 @@ const CARDS: Card[] = [
     title: 'The agent that knows it gets the task',
     text: 'Before a new subagent starts, a hook checks the cards. When one already did the work, Claude wakes it with its memory; the old transcript is never changed. When none fits, Claude repeats the call and a fresh one starts.',
     links: [{ href: `${DOCS}/getting-started`, label: 'Getting started' }],
+    media: WORTH,
   },
   {
     tag: 'Queue',
-    title: 'As many at once as you set, by priority',
-    text: 'As many agents work at once as you set in `max_agents`, 2 unless you change it. The rest wait by priority, P0 to P3, and a queued task never goes to a second agent while another holds its files. After a compaction, Claude gets the queue back.',
+    title: 'A queue when you want one',
+    text: '`/dispatch:route` queues tasks by priority, P0 to P3. As many go at once as `max_agents` says, 2 unless you change it, and a task never goes to a second agent while another holds its files. After a compaction, Claude gets the queue back.',
     links: [{ href: `${DOCS}/settings`, label: 'Settings and commands' }],
     media: QUEUE,
   },
@@ -72,8 +90,8 @@ const landing: LandingContent = {
     title: 'Keep your agents warm',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install the plugin', text: '`claude plugin install dispatch@localix-lab`, then restart Claude Code.' },
+      { title: 'Install the plugin', text: '`claude plugin install dispatch --marketplace localixai/plugins` in a terminal.' },
+      { title: 'Restart Claude Code', text: 'A session that is open already does not have the plugin; a new one does.' },
       { title: 'Work as usual', text: 'It acts when Claude starts a subagent. It needs `node` 20 or newer, on macOS or Linux.' },
     ],
     links: [
@@ -91,7 +109,7 @@ const product: ProductPage = {
   title: 'dispatch: send each task to the agent that already did the work',
   line: 'Send each task to the agent that already did the work',
   description: DESCRIPTION,
-  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins\nclaude plugin install dispatch@localix-lab']],
+  install: [['Claude Code', 'claude plugin install dispatch --marketplace localixai/plugins']],
   image: {
     path: '/og-dispatch.png',
     width: 2400,

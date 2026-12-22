@@ -9,8 +9,8 @@
 //   scripts/release.mjs notes <tag>                 the release's notes: the changelog's section, how to install (CI)
 //   scripts/release.mjs pack <tag> <dir>            the plugin as <name>-<version>.zip and its .sha256 in <dir> (CI)
 //
-// The version lives in a plugin's .claude-plugin/plugin.json and, if it has one, its package.json;
-// both move together. The changelog's `## Unreleased` becomes `## <version>`: what is released is
+// The version lives in a plugin's .claude-plugin/plugin.json and, if it has them, its package.json and
+// the Agent Plugins manifest (plugin.json at its top); they move together. The changelog's `## Unreleased` becomes `## <version>`: what is released is
 // what was written down, and a release with nothing written down is refused.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -36,7 +36,8 @@ function plugins() {
 /** The files that carry a plugin's version, each with the version it says. */
 function manifests(name) {
   const dir = join(ROOT, 'plugins', name);
-  return [join(dir, '.claude-plugin/plugin.json'), join(dir, 'package.json')]
+  return ['.claude-plugin/plugin.json', 'package.json', 'plugin.json']
+    .map((file) => join(dir, file))
     .filter((file) => existsSync(file))
     .map((file) => ({ file, version: JSON.parse(readFileSync(file, 'utf8')).version }));
 }
@@ -74,7 +75,7 @@ function verify(tag) {
 }
 
 // What a person runs the plugin with: its folder less what only working on it needs.
-const DEV_ONLY = ['test', 'bench', 'e2e', 'evals', 'docs/assets', 'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', '.gitignore'];
+const DEV_ONLY = ['test', 'tests', 'bench', 'e2e', 'evals', 'source', 'results', 'docs/assets', 'AGENTS.md', 'CONTRIBUTING.md', '.gitignore'];
 
 /** The tag's plugin folder as `<name>-<version>.zip` (one `<name>/` folder inside) and its SHA-256. */
 function pack(tag, dir) {
@@ -94,7 +95,7 @@ function pack(tag, dir) {
   return zip;
 }
 
-/** The release's notes: what changed, then the two ways in. */
+/** The release's notes: what changed, then the two ways in (the first needs Claude Code 2.1.292). */
 function notes(tag) {
   const { name, version, notes: changes } = verify(tag);
   return `${changes}
@@ -102,8 +103,7 @@ function notes(tag) {
 ## Install
 
 \`\`\`sh
-claude plugin marketplace add localixai/plugins
-claude plugin install ${name}@localix-lab
+claude plugin install ${name} --marketplace localixai/plugins
 \`\`\`
 
 Or try this release without installing it: download \`${name}-${version}.zip\` below and run

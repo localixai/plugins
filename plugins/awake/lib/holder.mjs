@@ -4,6 +4,9 @@
 import { existsSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 
+/** `AWAKE_DISPLAY`: whether the display stays on too. Off, it sleeps and locks as the system is set. */
+const displayOn = (env) => /^(1|on|true|yes)$/i.test(env.AWAKE_DISPLAY?.trim() ?? '')
+
 /**
  * The argument vector that holds the computer awake until process `pid` exits, or `null` where
  * this system has no such program.
@@ -15,13 +18,14 @@ import { delimiter, join } from 'node:path'
 export function holder(platform, pid, env) {
   if (platform === 'darwin') {
     // -d display, -i idle sleep, -m disk, -s system sleep on AC power.
-    const flags = (env.AWAKE_CAFFEINATE_FLAGS ?? '-dims').split(/\s+/).filter(Boolean)
+    const flags = (env.AWAKE_CAFFEINATE_FLAGS ?? (displayOn(env) ? '-dims' : '-ims')).split(/\s+/).filter(Boolean)
     return ['caffeinate', ...flags, '-w', String(pid)]
   }
   if (platform === 'linux' && onPath('systemd-inhibit', env)) {
     return [
       'systemd-inhibit',
-      `--what=${env.AWAKE_INHIBIT_WHAT ?? 'idle:sleep'}`,
+      // `idle` is what turns the screen off and locks it; `sleep` is the computer's own.
+      `--what=${env.AWAKE_INHIBIT_WHAT ?? (displayOn(env) ? 'idle:sleep' : 'sleep')}`,
       '--who=awake',
       '--why=An agent is working',
       'tail',

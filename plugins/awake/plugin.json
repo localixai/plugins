@@ -7,8 +7,8 @@
   "author": {
     "name": "Localix Lab"
   },
-  "homepage": "https://github.com/localixai/awake",
-  "repository": "https://github.com/localixai/awake",
+  "homepage": "https://localix.ai/plugins/awake",
+  "repository": "https://github.com/localixai/plugins",
   "license": "MIT",
   "keywords": [
     "sleep",

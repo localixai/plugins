@@ -113,6 +113,16 @@ test('a folder the task names by name is not held against its agent', () => {
   assert.ok(named > away, `${named} > ${away}`)
 })
 
+test('an agent of another folder is marked away, unless it wrote its files here', () => {
+  const at = (cwd) => (r) => ({ ...r, cwd })
+  const work = (file) => [brief('Collect the spring and blur durations'), said('ok', [['Write', { file_path: file }]]), said('done', [], { min: 2 })].map(at('/code/motion-kit'))
+  const query = { text: 'the spring and blur durations', files: [], cwd: '/w' }
+  const away = (file, cwd = '/w') => rank([entry('sub', 'o', 'there', work(file))], { ...query, cwd }, view())[0].away
+  assert.equal(away('/code/motion-kit/specs.ts'), true)
+  assert.equal(away('/w/specs.ts'), false)
+  assert.equal(away('/code/motion-kit/specs.ts', '/code'), false, 'the folder above it')
+})
+
 test("the words of the work's own folder are never its task words", () => {
   const at = (r) => ({ ...r, cwd: '/w/shop-QkeZ94' })
   const zebra = [brief('Zebra stripes: write /w/shop-QkeZ94/zebra/stripes.ts'), said('ok', [['Write', { file_path: '/w/shop-QkeZ94/zebra/stripes.ts' }]]), said('done', [], { min: 2 })].map(at)

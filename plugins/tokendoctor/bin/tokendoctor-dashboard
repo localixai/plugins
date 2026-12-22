@@ -7,9 +7,9 @@
 import { spawn } from 'node:child_process'
 import { configDir } from '../lib/collect.mjs'
 import { collect, render, writeDashboard } from '../lib/dashboard.mjs'
-import { daysOption, optionValue } from '../lib/options.mjs'
+import { commandArgs, daysOption, optionValue } from '../lib/options.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 let days
 try {
   days = daysOption(args, undefined)

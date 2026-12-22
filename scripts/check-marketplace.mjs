@@ -3,15 +3,19 @@
  * `plugins/` or a plugin of another Localix Lab repository (`git-subdir` or `github` source, pinned
  * to a tag or commit). Either way its name is the plugin's and its description the plugin's own,
  * word for word; an external one is compared when the repository's sibling clone is here, and the
- * comparison is skipped, said so, where it is not (CI).
+ * comparison is skipped, said so, where it is not (CI). Every entry has a category, by which
+ * Claude Code's plugin browser sorts it. A plugin's folder is what a person gets (H6): no file over
+ * 5 MB, and nothing at its top that Claude Code would warn about or not load.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const market = read('.claude-plugin/marketplace.json')
 const found = []
 const skipped = []
+const LOCK = 'Claude Code takes it for packages to install, and warns; the workspace belongs in source/'
 
 /** Where the plugin's `.claude-plugin/plugin.json` is, from an entry whose source is an object;
  * undefined, with the problem noted, when the source is not one this hub takes. */
@@ -54,10 +58,21 @@ function checkLocal(entry) {
   if (plugin.name !== entry.name) found.push(`${entry.name}: ${manifest} names ${plugin.name}`)
   if (plugin.description !== entry.description) found.push(`${entry.name}: the description differs from ${manifest}'s`)
   if (entry.source !== `./plugins/${entry.name}`) found.push(`${entry.name}: the source is ${entry.source}, not ./plugins/${entry.name}`)
+  checkFolder(entry)
+}
+
+/** What Claude Code copies and looks at when a person installs the plugin (H6): the folder's files as git has them. */
+const MAX_BYTES = 5 * 1024 * 1024
+const AT_THE_TOP = { 'CLAUDE.md': 'Claude Code does not load it from a plugin', 'bun.lock': LOCK, 'package-lock.json': LOCK, 'npm-shrinkwrap.json': LOCK }
+function checkFolder({ name, source }) {
+  for (const [file, why] of Object.entries(AT_THE_TOP)) if (existsSync(join(source, file))) found.push(`${name}: ${file} at its top: ${why}`)
+  const files = execFileSync('git', ['ls-files', '-z', '--', source], { encoding: 'utf8' }).split('\0').filter(Boolean)
+  for (const file of files) if (existsSync(file) && statSync(file).size > MAX_BYTES) found.push(`${name}: ${file} is over 5 MB: Anthropic's directory refuses the plugin`)
 }
 
 if (market.name !== 'localix-lab') found.push(`the marketplace is named ${market.name}, not localix-lab`)
 for (const entry of market.plugins ?? []) {
+  if (!entry.category) found.push(`${entry.name}: no category`)
   if (typeof entry.source === 'string') checkLocal(entry)
   else checkExternal(entry)
 }

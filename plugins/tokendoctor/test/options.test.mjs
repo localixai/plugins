@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -43,5 +43,44 @@ test('the reports refuse a mistyped period or window and, with nothing to replay
     assert.equal(JSON.parse(run('tokendoctor-replay', '--json').stdout).windows[0].saved, 0)
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// The async hook is not run by a person and takes nothing.
+const COMMANDS = readdirSync(new URL('../bin/', import.meta.url)).filter((name) => name !== 'tokendoctor-record')
+
+test('--help prints what each command is and does nothing else; an option it does not name is refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'td-help-'))
+  // No PATH: a command that went on past --help could start nothing, the selfcheck's probe least of all.
+  const env = { CLAUDE_CONFIG_DIR: dir, HOME: dir, PATH: '' }
+  const run = (name, ...args) => spawnSync(process.execPath, [new URL(`../bin/${name}`, import.meta.url).pathname, ...args], { env, encoding: 'utf8' })
+  try {
+    for (const name of COMMANDS) {
+      for (const flag of ['--help', '-h']) {
+        const help = run(name, flag)
+        assert.equal(help.status, 0, `${name} ${flag}: ${help.stderr}`)
+        assert.ok(help.stdout.includes(`${name} `), `${name} ${flag} shows how it is run`)
+        assert.ok(!help.stdout.includes('import '), `${name} ${flag} stops where the code starts`)
+      }
+      const refused = run(name, '--dyas', '7')
+      assert.equal(refused.status, 2, name)
+      assert.match(refused.stderr, /--dyas is not an option/)
+    }
+    assert.deepEqual(readdirSync(dir), [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('every option a command reads is in its help, or the command would refuse it', () => {
+  for (const name of COMMANDS) {
+    const source = readFileSync(new URL(`../bin/${name}`, import.meta.url), 'utf8')
+    const code = source.slice(source.indexOf('\nimport '))
+    const help = source.slice(0, source.indexOf('\nimport '))
+    const read = [...code.matchAll(/(?:args\.includes|value|optionValue)\((?:args, )?'(--[a-z-]+)'/g)].map((m) => m[1])
+    if (code.includes('daysOption(')) read.push('--days')
+    if (code.includes('windowsOption(')) read.push('--window')
+    assert.ok(read.length, name)
+    for (const option of read) assert.ok(help.includes(option), `${name} reads ${option}`)
   }
 })

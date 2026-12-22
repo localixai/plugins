@@ -6,8 +6,24 @@
   "author": {
     "name": "Localix Lab"
   },
-  "homepage": "https://plugins.localix.ai/test-anything",
+  "homepage": "https://localix.ai/plugins/test-anything",
   "repository": "https://github.com/localixai/plugins",
   "license": "MIT",
-  "keywords": ["testing", "qa", "playwright", "accessibility", "regression", "mcp", "agents"]
+  "keywords": [
+    "testing",
+    "qa",
+    "playwright",
+    "accessibility",
+    "regression",
+    "mcp",
+    "agents"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": [
+      "registry.npmjs.org",
+      "cdn.playwright.dev",
+      "playwright.download.prss.microsoft.com"
+    ]
+  }
 }

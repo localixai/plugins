@@ -8,15 +8,15 @@ the values in effect and where each came from.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `max_agents` | 2 | How many subagents may work at once. Beyond it a new one goes to the queue |
+| `max_agents` | 2 | How many agents the queue hands work to at once |
 | `route_agents` | on | Before a new subagent starts, look for an agent that already did the work |
-| `limit_agents` | on | At `max_agents`, stop a new subagent and point Claude at the queue |
+| `limit_agents` | off | When `max_agents` are at work, stop a new subagent and point Claude at the queue. A search or a review takes no place |
 | `track_agents` | on | Record which subagents start and stop, so the queue knows who is busy |
 | `restore_queue` | on | After a compaction or a resume, give Claude the session's open tasks |
 | `days` | 30 | How far back the catalog reaches |
 
-One session can set its own limit with `dispatch max <n>`, and go back to the setting with
-`dispatch max default`. With `route_agents` and `limit_agents` both off, nothing stops a subagent
+One session can set its own limit with `dispatch max <n>`, which also turns the limit on for it, and
+go back to the settings with `dispatch max default`. With `route_agents` and `limit_agents` both off, nothing stops a subagent
 from starting, and the skills and commands still work when called.
 
 ## Commands

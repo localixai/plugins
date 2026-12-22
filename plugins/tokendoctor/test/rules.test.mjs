@@ -22,8 +22,9 @@ test('model family is read from aliases and full ids', () => {
 test('a model name reads as family and version; aliases resolve per provider', () => {
   assert.deepEqual(parseModel('claude-opus-4-7[1m]'), { family: 'opus', version: 407, oneM: true })
   assert.deepEqual(parseModel('claude-sonnet-4-20250514'), { family: 'sonnet', version: 400, oneM: false })
-  assert.equal(parseModel('sonnet').version, 505)
-  assert.equal(parseModel('sonnet', { CLAUDE_CODE_USE_BEDROCK: '1' }).version, 405)
+  assert.equal(parseModel('sonnet').version, 506)
+  assert.equal(parseModel('haiku').version, 505)
+  assert.equal(parseModel('haiku', { CLAUDE_CODE_USE_BEDROCK: '1' }).version, 405)
   assert.equal(parseModel('best').family, 'opus')
   assert.equal(parseModel('opus', { ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-4-8' }).version, 408)
   assert.equal(parseModel('claude-3-5-sonnet-20241022').version, null)

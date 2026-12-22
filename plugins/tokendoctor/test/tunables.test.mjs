@@ -5,27 +5,27 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { parseValue, TUNABLES, tunableOp } from '../lib/tunables.mjs'
+import { parseValue, TUNABLES, tunableOps } from '../lib/tunables.mjs'
 
 test('values are checked per key and env values are written as strings', () => {
-  assert.deepEqual(tunableOp('autoCompactWindow', 400000), { op: 'set', key: 'autoCompactWindow', value: 400000 })
-  assert.throws(() => tunableOp('autoCompactWindow', 50), /not a valid value/)
-  assert.throws(() => tunableOp('effortLevel', 'max'), /not a valid value/)
-  assert.deepEqual(tunableOp('env.MAX_MCP_OUTPUT_TOKENS', 25000), { op: 'set', key: 'env.MAX_MCP_OUTPUT_TOKENS', value: '25000' })
-  assert.deepEqual(tunableOp('idleCompaction', undefined), { op: 'unset', key: 'idleCompaction' })
+  assert.deepEqual(tunableOps('autoCompactWindow', 400000), [{ op: 'set', key: 'autoCompactWindow', value: 400000 }])
+  assert.throws(() => tunableOps('autoCompactWindow', 50), /not a valid value/)
+  assert.throws(() => tunableOps('effortLevel', 'max'), /not a valid value/)
+  assert.deepEqual(tunableOps('env.MAX_MCP_OUTPUT_TOKENS', 25000), [{ op: 'set', key: 'env.MAX_MCP_OUTPUT_TOKENS', value: '25000' }])
+  assert.deepEqual(tunableOps('idleCompaction', undefined), [{ op: 'unset', key: 'idleCompaction' }])
 })
 
-test('tokendoctor\'s own options are written where Claude Code keeps a plugin\'s', () => {
-  const at = 'pluginConfigs.tokendoctor@tokendoctor.options'
-  assert.deepEqual(tunableOp('tokendoctor.slide', true), { op: 'set', key: `${at}.slide`, value: true })
-  assert.deepEqual(tunableOp('tokendoctor.slideTo', 25), { op: 'set', key: `${at}.slideTo`, value: 25 })
-  assert.throws(() => tunableOp('tokendoctor.slideTo', 95), /not a valid value/)
-  assert.deepEqual(tunableOp('tokendoctor.slide', undefined), { op: 'unset', key: `${at}.slide` })
+test('tokendoctor\'s own options are written under the id of the copy in use', () => {
+  const id = 'tokendoctor@localix-lab'
+  assert.deepEqual(tunableOps('tokendoctor.slide', true, { id }), [{ op: 'set', key: `pluginConfigs.${id}.options.slide`, value: true }])
+  assert.deepEqual(tunableOps('tokendoctor.slideTo', 25, { id }), [{ op: 'set', key: `pluginConfigs.${id}.options.slideTo`, value: 25 }])
+  assert.throws(() => tunableOps('tokendoctor.slideTo', 95, { id }), /not a valid value/)
+  assert.deepEqual(tunableOps('tokendoctor.slide', undefined, { id }), [{ op: 'unset', key: `pluginConfigs.${id}.options.slide` }])
 })
 
 test('hooks, permissions and unknown keys are refused', () => {
   for (const key of ['hooks', 'permissions', 'permissions.allow', 'env.ANTHROPIC_API_KEY', 'apiKeyHelper']) {
-    assert.throws(() => tunableOp(key, 'x'), /not a setting tokendoctor changes/)
+    assert.throws(() => tunableOps(key, 'x'), /not a setting tokendoctor changes/)
   }
   assert.ok(!Object.keys(TUNABLES).some((k) => /hook|permission|apiKey|allow/i.test(k)))
 })
@@ -56,14 +56,14 @@ test('tokendoctor-set dry-runs, then writes with a backup into a sandbox config'
 })
 
 test('values follow the docs: the advisor takes fable, opus, sonnet or an id; output and window ranges are clamped ranges', () => {
-  for (const v of ['opus', 'sonnet', 'fable', 'claude-opus-5-5']) assert.equal(tunableOp('advisorModel', v).value, v)
-  for (const v of ['haiku', 'best', 'opusplan', 'default', 'opus[1m]']) assert.throws(() => tunableOp('advisorModel', v), /not a valid value/, v)
-  for (const v of ['default', 'opusplan']) assert.throws(() => tunableOp('env.CLAUDE_CODE_SUBAGENT_MODEL', v), /not a valid value/, v)
-  assert.equal(tunableOp('env.CLAUDE_CODE_SUBAGENT_MODEL', 'inherit').value, 'inherit')
-  assert.throws(() => tunableOp('model', 'haiku[1m]'), /not a valid value/)
-  assert.throws(() => tunableOp('bashOutputMaxChars', 150000), /not a valid value/)
-  assert.throws(() => tunableOp('bashOutputMaxChars', 2000), /not a valid value/)
-  assert.equal(tunableOp('bashOutputMaxChars', 128000).value, 128000)
-  for (const v of ['200', '5k', '400k', '2000000']) assert.throws(() => tunableOp('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', v), /not a valid value/, v)
-  assert.equal(tunableOp('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', 400000).value, '400000')
+  for (const v of ['opus', 'sonnet', 'fable', 'claude-opus-5-5']) assert.equal(tunableOps('advisorModel', v)[0].value, v)
+  for (const v of ['haiku', 'best', 'opusplan', 'default', 'opus[1m]']) assert.throws(() => tunableOps('advisorModel', v), /not a valid value/, v)
+  for (const v of ['default', 'opusplan']) assert.throws(() => tunableOps('env.CLAUDE_CODE_SUBAGENT_MODEL', v), /not a valid value/, v)
+  assert.equal(tunableOps('env.CLAUDE_CODE_SUBAGENT_MODEL', 'inherit')[0].value, 'inherit')
+  assert.throws(() => tunableOps('model', 'haiku[1m]'), /not a valid value/)
+  assert.throws(() => tunableOps('bashOutputMaxChars', 150000), /not a valid value/)
+  assert.throws(() => tunableOps('bashOutputMaxChars', 2000), /not a valid value/)
+  assert.equal(tunableOps('bashOutputMaxChars', 128000)[0].value, 128000)
+  for (const v of ['200', '5k', '400k', '2000000']) assert.throws(() => tunableOps('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', v), /not a valid value/, v)
+  assert.equal(tunableOps('env.CLAUDE_CODE_AUTO_COMPACT_WINDOW', 400000)[0].value, '400000')
 })

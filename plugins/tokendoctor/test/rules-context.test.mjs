@@ -156,15 +156,16 @@ test('a missing status line is fixed by installing the script and pointing statu
 })
 
 test('the slide on under a seated guard is a warning with the way out; not when it can run', () => {
-  const on = (guard) => {
+  const on = (guard, id = 'tokendoctor@localix-lab') => {
     const s = clean({ guard })
-    s.settings.user.pluginConfigs = { 'tokendoctor@tokendoctor': { options: { slide: true } } }
+    s.settings.user.pluginConfigs = { [id]: { options: { slide: true } } }
     return s
   }
   const blocked = { seated: true, reasons: ['you sign in with a Team plan'], orgInstalled: false, filesHidden: false, slideRuns: false }
   const f = only(on(blocked), 'slide-blocked-by-guard')
   assert.equal(f.severity, 'warn')
   assert.match(f.detail, /tokendoctor-org-install/)
+  assert.ok(only(on(blocked, 'tokendoctor@tokendoctor'), 'slide-blocked-by-guard'), 'turned on by an older version')
   assert.equal(only(on({ ...blocked, slideRuns: true }), 'slide-blocked-by-guard'), undefined)
   assert.equal(only(clean({ guard: blocked }), 'slide-blocked-by-guard'), undefined)
 })

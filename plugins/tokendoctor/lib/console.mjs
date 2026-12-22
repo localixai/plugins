@@ -1,6 +1,7 @@
 // `/tokendoctor`: read and change the tunable settings by name, with no model call. Pure functions over
 // the merged settings and the audit findings, so the hooks module and node's tests both use them.
-import { TUNABLES, tunableOp } from './tunables.mjs'
+import { ownOptions } from './own-options.mjs'
+import { checked, TUNABLES } from './tunables.mjs'
 
 const ON_OFF = ['on', 'off']
 // Short names for the settings people change most, with the values worth suggesting and their range.
@@ -94,11 +95,11 @@ export function value(key, raw) {
   return t.check(key.startsWith('env.') ? String(n) : n) ? n : raw
 }
 
-/** The change as the settings op, or the reason it is refused. */
-export function op(entry, v) {
+/** The value to write (undefined unsets), or the reason it is refused. */
+export function change(entry, v) {
   try {
-    return { op: tunableOp(entry.key, v) }
-  } catch (e) {
+    return { value: checked(entry.key, v) }
+  } catch {
     const values = entry.values.length ? ` Try: ${entry.values.join(', ')}${entry.range ? ` (${entry.range})` : ''}.` : ''
     return { error: `${display(v)} is not a valid value for ${entry.name}.${values}` }
   }
@@ -109,10 +110,12 @@ export function live(key) {
   return Boolean(TUNABLES[key]?.live)
 }
 
-/** A setting's current value in the merged settings, undefined when unset. */
+/**
+ * A setting's current value, undefined when unset. `merged` is the merged settings with tokendoctor's
+ * own options beside them, as `readable` hands them over: a key is then its own path.
+ */
 export function current(merged, key) {
-  const path = TUNABLES[key]?.path ?? key
-  return path.split('.').reduce((node, p) => (node && typeof node === 'object' ? node[p] : undefined), merged)
+  return key.split('.').reduce((node, p) => (node && typeof node === 'object' ? node[p] : undefined), merged)
 }
 
 /** A value as people read it: on/off, 400K, 1M. */
@@ -123,10 +126,17 @@ export function display(v) {
   return String(v)
 }
 
+/** The merged settings with tokendoctor's own options, under whichever id they are kept, as `tokendoctor.*`. */
+export function readable(settings, id) {
+  return { ...settings, tokendoctor: ownOptions(settings, id) }
+}
+
+/** The key a settings path goes by here: one of tokendoctor's own options is `tokendoctor.<name>` under any id. */
+const keyOf = (path) => path.replace(/^pluginConfigs\.tokendoctor@[^.]+\.options\./, 'tokendoctor.')
+
 /** The audit findings whose fix changes this key. */
 function fixesFor(key, findings) {
-  const path = TUNABLES[key]?.path ?? key
-  return (findings ?? []).filter(f => (f.fixes ?? []).some(fix => (fix.ops ?? []).some(o => o.key === path)))
+  return (findings ?? []).filter(f => (f.fixes ?? []).some(fix => (fix.ops ?? []).some(o => keyOf(o.key ?? '') === key)))
 }
 
 /** The value now, the default spelled out where it is known (tokendoctor's own, the window's point). */
@@ -136,6 +146,17 @@ function now(entry, merged, compactsAt) {
   if (entry.fallback !== undefined) return `${display(entry.fallback)} (default)`
   if (entry.key === 'autoCompactWindow' && compactsAt) return `default, compacts at ${display(Math.round(compactsAt / 1000) * 1000)}`
   return 'default'
+}
+
+/**
+ * What stands over `window` for some models, as a sentence, or null: /autocompact saves a window of its
+ * own for the model in use, and in the same file that one applies, not the one for every model.
+ */
+export function windowsOfTheirOwn(merged) {
+  const own = Object.entries(merged?.modelSettings ?? {}).filter(([, m]) => typeof m?.autoCompactWindow === 'number')
+  if (!own.length) return null
+  const list = own.map(([model, m]) => `${model} (${display(m.autoCompactWindow)})`).join(', ')
+  return `${list} ${own.length === 1 ? 'keeps its' : 'keep their'} own window, saved by /autocompact; /autocompact auto on that model gives it up`
 }
 
 const WIDTH = Math.max(...Object.keys(NAMES).map(n => n.length)) + 2
@@ -183,6 +204,8 @@ export function explain(entry, merged, findings, compactsAt) {
   const lines = [`${entry.name}${entry.name === entry.key ? '' : ` (${entry.key})`}: ${t.about}`, `  now: ${now(entry, merged, compactsAt)}`]
   if (entry.values.length) lines.push(`  values: ${entry.values.join(', ')}${entry.range ? `; ${entry.range}` : ''}; reset for the default`)
   lines.push(`  applies: ${t.live ? 'now' : 'from the next session'}`)
+  const theirs = entry.key === 'autoCompactWindow' && windowsOfTheirOwn(merged)
+  if (theirs) lines.push(`  but: ${theirs}`)
   for (const f of fixesFor(entry.key, findings)) lines.push(`  audit: ${f.title} → ${COMMAND} fix ${f.id}`)
   // A finding with no fix the console can apply, but that decides whether this setting does anything.
   const blocked = entry.key.startsWith('tokendoctor.slide') && findings?.find(f => f.id === 'slide-blocked-by-guard')
@@ -229,12 +252,11 @@ export function unknown(name) {
 
 /** The name a settings path goes by here. */
 export function nameOf(path) {
-  const key = Object.keys(TUNABLES).find(k => (TUNABLES[k].path ?? k) === path) ?? path
-  return resolve(key)?.name ?? path
+  return resolve(keyOf(path))?.name ?? path
 }
 
 // One journalled change: a value set or unset, list entries added or removed, hook groups dropped or put back.
-function change(c) {
+function changed(c) {
   if (c.added) return `${nameOf(c.key)}: + ${c.added.join(', ')}`
   if (c.removed) return `${nameOf(c.key)}: - ${c.removed.join(', ')}`
   if (c.dropped) return `${c.key}: ${c.dropped.length} hook group(s) removed`
@@ -244,7 +266,7 @@ function change(c) {
 
 // One journal entry; a group is one fix's changes in several files, undone together.
 const entry = (e) =>
-  e.kind === 'group' ? e.parts.map(entry).join('; ') : e.kind === 'file' ? `${e.action} ${e.path.split('/').pop()}` : e.changes.map(change).join(', ')
+  e.kind === 'group' ? e.parts.map(entry).join('; ') : e.kind === 'file' ? `${e.action} ${e.path.split('/').pop()}` : e.changes.map(changed).join(', ')
 
 /** `/tokendoctor undo`: the changes tokendoctor wrote, newest first, numbered. */
 export function undoList(journal) {

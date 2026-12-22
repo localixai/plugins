@@ -4,9 +4,10 @@
 // Usage: tokendoctor-apply <finding-id> [--scope user|project|local] [--project <dir>] [--write|--dry-run]
 import { describePlan, planFixes, writePlans } from '../lib/apply.mjs'
 import { collect } from '../lib/collect.mjs'
+import { commandArgs } from '../lib/options.mjs'
 import { runRules } from '../lib/rules.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const id = args.find((a, i) => !a.startsWith('--') && !['--scope', '--project'].includes(args[i - 1]))
 const scope = value('--scope')

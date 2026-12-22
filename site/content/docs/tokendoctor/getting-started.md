@@ -5,9 +5,11 @@ Install the plugin in Claude Code, see your own number before anything changes, 
 ## Install
 
 ```sh
-claude plugin marketplace add localixai/plugins
-claude plugin install tokendoctor@localix-lab
+claude plugin install tokendoctor --marketplace localixai/plugins
 ```
+
+Before Claude Code 2.1.292 that takes two commands: `claude plugin marketplace add localixai/plugins`,
+then `claude plugin install tokendoctor@localix-lab`.
 
 Restart Claude Code, or start a new session, and the commands are there.
 
@@ -26,7 +28,7 @@ claude --plugin-dir /path/to/plugins/plugins/tokendoctor
 
 It replays your own sessions of the last 30 days at smaller windows and says what each would have saved, then where the tokens went: main thread against subagents, spend with a very full context, subagent types, cache rebuilds. It is read-only. [What it reports](sessions.md).
 
-There is no one pill. If your sessions rarely pass 400K tokens, a smaller window changes nothing for you; a summary that lands just before you finish can cost more than it saves; your models, effort and work all move the number. That is why the replay comes first.
+If your sessions rarely pass 400K tokens, a smaller window changes nothing for you, and since 2.1.334 Claude Code compacts near there by itself; a summary that lands just before you finish can cost more than it saves; your models, effort and work all move the number. That is why the replay comes first.
 
 ## Then fix what you pick
 

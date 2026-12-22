@@ -16,7 +16,7 @@
     "autonomy"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "homepage": "https://plugins.localix.ai/localix-loop",
+  "homepage": "https://localix.ai/plugins/localix-loop",
   "repository": "https://github.com/localixai/plugins",
   "types": "./types/index.d.ts"
 }

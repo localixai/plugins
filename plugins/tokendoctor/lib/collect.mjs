@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { guardState, systemDir } from './guard.mjs'
 import { instructionFiles } from './instructions.mjs'
+import { scanPrompt } from './prompts.mjs'
 
 // The process variables the rules read; a settings file's `env` block is added over them.
 const ENV_KEYS = [
@@ -88,10 +89,11 @@ function agentInfo(dir) {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (e.isDirectory()) walk(join(d, e.name))
       else if (e.name.endsWith('.md')) {
-        const head = readFileSync(join(d, e.name), 'utf8').split('\n---')[0]
+        const text = readFileSync(join(d, e.name), 'utf8')
+        const head = text.split('\n---')[0]
         // YAML may quote a value: `model: "inherit"` is inherit.
         const field = (k) => new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(head)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2')
-        agents.push({ name: field('name') ?? e.name.slice(0, -3), model: field('model') ?? null })
+        agents.push({ name: field('name') ?? e.name.slice(0, -3), model: field('model') ?? null, path: join(d, e.name).replace(homedir(), '~'), prompts: scanPrompt(text) })
       }
     }
   }

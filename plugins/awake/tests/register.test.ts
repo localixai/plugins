@@ -27,7 +27,7 @@ function statusLine(on: On) {
 test('the status line counts down from the last activity and clears after it', async ($, on) => {
   const clock = mock.clock(on, { now: START })
   mock.env(on, { AWAKE_DIR: DIR, AWAKE_SECONDS: '600' })
-  folder(on, { activity: START })
+  folder(on, { activity: START, 'keeper.pid': START })
   const shown = statusLine(on)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
 
@@ -50,6 +50,34 @@ test('a refused hold is shown as not held', async ($, on) => {
 
   await $.session.start(START_INPUT)
   expect(shown).toEqual(['not held'])
+})
+
+test('a keeper that never came is shown as not held, not as minutes left', async ($, on) => {
+  const clock = mock.clock(on, { now: START })
+  mock.env(on, { AWAKE_DIR: DIR })
+  const files: Record<string, number> = { activity: START }
+  folder(on, files)
+  const shown = statusLine(on)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start(START_INPUT)
+  expect(shown.at(-1)).toBeUndefined()
+  await clock.advance(11_000)
+  expect(shown.at(-1)).toBe('not held')
+  files['keeper.pid'] = clock.now()
+  await clock.advance(30_000)
+  expect(shown.at(-1)).toBe('15m')
+})
+
+test('the minutes set in Claude Code are the window', { options: { minutes: 45 } }, async ($, on) => {
+  mock.clock(on, { now: START })
+  mock.env(on, { AWAKE_DIR: DIR })
+  folder(on, { activity: START, 'keeper.pid': START })
+  const shown = statusLine(on)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start(START_INPUT)
+  expect(shown.at(-1)).toBe('45m')
 })
 
 test('AWAKE=off shows nothing', async ($, on) => {

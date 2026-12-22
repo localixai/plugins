@@ -12,11 +12,13 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { settingsPath } from '../lib/collect.mjs'
 import { debugFindings, parseDebugLog } from '../lib/debuglog.mjs'
+import { settingsOf } from '../lib/installed.mjs'
+import { commandArgs } from '../lib/options.mjs'
+import { ownOptions } from '../lib/own-options.mjs'
 import { lines } from '../lib/transcript.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const project = resolve(value('--project') ?? process.cwd())
 
@@ -48,13 +50,7 @@ const log = parseDebugLog(text)
 if (!log.version && !value('--log')) {
   log.version = /\d+\.\d+\.\d+/.exec(spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout ?? '')?.[0] ?? null
 }
-const slideOn = ['user', 'project', 'local'].some((sc) => {
-  try {
-    return JSON.parse(readFileSync(settingsPath(sc, project), 'utf8')).pluginConfigs?.['tokendoctor@tokendoctor']?.options?.slide === true
-  } catch {
-    return false
-  }
-})
+const slideOn = ['user', 'project', 'local'].some((sc) => ownOptions(settingsOf(sc, project)).slide === true)
 const findings = debugFindings(log, { slideOn, source })
 
 if (args.includes('--json')) {
@@ -66,7 +62,8 @@ console.log(`Claude Code ${log.version ?? '?'}, from ${source}`)
 console.log(`  guard (cc-plugin-sec-default): ${log.guard ? `${log.guard.seated ? 'seated' : 'not seated'}, ${log.guard.reason}` : 'no line'}`)
 console.log(`  tokendoctor: ${ours ? `${ours.id}, tier ${ours.tier}, events ${ours.events.join(', ')}` : 'not loaded'}`)
 console.log(`  slide: ${slideOn ? 'on' : 'off'}`)
-if (log.effectiveWindow) console.log(`  compacts at: ${Math.round(log.effectiveWindow / 1000)}K (effective window)`)
+// Claude Code compacts 13K before what it logs as the effective window (a 400K window logs 380K and compacts near 367K).
+if (log.effectiveWindow) console.log(`  compacts near: ${Math.round(log.effectiveWindow / 1000) - 13}K`)
 const compactors = log.modules.filter((m) => m.events.includes('session.compact')).map((m) => `${m.id} (${m.tier})`)
 if (compactors.length) console.log(`  mods on session.compact, in order: ${compactors.join(' → ')}`)
 console.log('')

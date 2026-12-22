@@ -31,7 +31,8 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#measured">Measured</a> ·
   <a href="#documentation">Docs</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://localix.ai/plugins/demo-anything">localix.ai/plugins/demo-anything</a>
 </p>
 
 <p align="center">
@@ -39,7 +40,7 @@
 </p>
 
 > [!NOTE]
-> Early: version 0.1. The scenario format may change before 1.0.
+> Early: the scenario format may change before 1.0.
 
 ## Quick start
 
@@ -48,9 +49,8 @@ It runs inside your agent: Claude Code, or any client of Agent Plugins 1.1 (it r
 
 In Claude Code:
 
-```
-/plugin marketplace add localixai/plugins
-/plugin install demo-anything@localix-lab
+```sh
+claude plugin install demo-anything --marketplace localixai/plugins
 ```
 
 Then ask for it:
@@ -66,11 +66,11 @@ A scenario is a short JSON file the agent writes. This one tours a landing page:
 
 ```json
 {
-  "url": "https://twin.localix.ai",
+  "url": "https://localix.ai/twin/",
   "setup": [{ "click": { "role": "button", "name": "No thanks" } }],
   "steps": [
     { "caption": "A second computer for your agent" },
-    { "hover": { "role": "link", "name": "Get started", "nth": 0 } },
+    { "hover": { "role": "link", "name": "Install twin", "nth": 0 } },
     { "scroll": { "role": "heading", "name": "Documentation" } },
     { "hover": { "role": "link", "name": "Commands" } },
     { "pause": 1200 }
@@ -172,7 +172,7 @@ scenarios are in [`examples/`](examples/).</sub>
 | `render`  | The take cut again with any part of the edit replaced                                                                  |
 | `frames`  | Stills of the film at chosen seconds, full size                                                                        |
 
-Desktop and phone apps need [twin](https://twin.localix.ai) on a Mac.
+Desktop and phone apps need [twin](https://localix.ai/twin/) on a Mac.
 
 ## Documentation
 
@@ -239,7 +239,7 @@ Start with [AGENTS.md](AGENTS.md): the layers, the rules and the checks, each wi
 
 ## License
 
-[MIT](LICENSE). Inter (`apps/cli/assets/inter.woff2`) is under the SIL Open Font License.
+[MIT](LICENSE). Inter (`assets/inter.woff2`) is under the SIL Open Font License.
 
 <p align="center">
   <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>

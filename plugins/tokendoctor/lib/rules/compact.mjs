@@ -1,14 +1,41 @@
 // Rules about when and whether Claude Code compacts the conversation.
-import { DOCS, SCOPES, WRITABLE, effective, mainParsed, nativeOneM, scopesWith, truthy } from './common.mjs'
+import { DOCS, SCOPES, WRITABLE, effective, mainParsed, nativeOneM, parseModel, scopesWith, truthy } from './common.mjs'
 
-const COMPACT_WINDOW = 400000
+// What `auto`, the window Claude Code uses where none is set, is on a model with a native 1M window
+// since 2.1.334: it compacts near 367K. Before that it was the whole window, near 967K
+// (model-config.md#compaction-near-400k-on-a-1m-model).
+const AUTO_WINDOW = 400_000
+const AUTO_SINCE = '2.1.334'
 // modelSettings' autoCompactWindow takes "auto": the window tuned for the model, the same as unset.
 const windowSet = (v) => v !== undefined && v !== null && v !== 'auto'
+const short = (n) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${Math.round(n / 1000)}K`)
+/** A window from the environment: 400000, 400k or 1M; NaN for anything else. */
+const envWindow = (v) => {
+  const m = /^(\d+(?:\.\d+)?)([km])?$/i.exec(String(v ?? '').trim())
+  return m ? Number(m[1]) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1_000 : 1_000_000) : 1) : NaN
+}
+
+/**
+ * Every window the settings files name: { scope, key, model (null for every model), window }. A model
+ * id with a dot in it (a cloud provider's) gets no key: a dotted key could not address it.
+ */
+function windows(s) {
+  return SCOPES.flatMap((scope) => {
+    const own = s.settings[scope]
+    const all = typeof own.autoCompactWindow === 'number' ? [{ scope, key: 'autoCompactWindow', model: null, window: own.autoCompactWindow }] : []
+    const each = Object.entries(own.modelSettings ?? {})
+      .filter(([, m]) => typeof m?.autoCompactWindow === 'number')
+      .map(([model, m]) => ({ scope, key: model.includes('.') ? null : `modelSettings.${model}.autoCompactWindow`, model, window: m.autoCompactWindow }))
+    return [...all, ...each]
+  })
+}
+const unsetFixes = (found) => found.filter((w) => w.key && WRITABLE.includes(w.scope)).map((w) => ({ scope: w.scope, inPlace: true, ops: [{ op: 'unset', key: w.key }] }))
 
 export const compactRules = [
   {
     id: 'compact-window-unset',
     since: '2.1.288',
+    until: AUTO_SINCE,
     run(s) {
       const { settings, env } = s
       const perModel = SCOPES.some((sc) => Object.values(settings[sc].modelSettings ?? {}).some((m) => windowSet(m?.autoCompactWindow)))
@@ -21,15 +48,60 @@ export const compactRules = [
       if (main && !nativeOneM(main) && !main.oneM) return null
       return {
         severity: 'warn',
-        title: 'No auto-compact window is set',
+        title: 'This Claude Code compacts only near the end of a 1M window',
         detail:
-          'Models with a native 1M window (Fable, Sonnet 5+, Haiku 5.5, Opus 4.7+), and 4.6 models run with ' +
-          '`[1m]`, compact only near the end of that window (about 967K tokens on the native ones), so every ' +
-          'request carries a very long history. A smaller ' +
-          `window (${COMPACT_WINDOW.toLocaleString('en')} here, at least 100K) compacts earlier. ` +
-          'Too small a window compacts often, which re-reads history and breaks the prompt cache.',
-        doc: `${DOCS.model}#set-the-auto-compact-window`,
-        fixes: [{ scope: 'user', ops: [{ op: 'set', key: 'autoCompactWindow', value: COMPACT_WINDOW }] }],
+          `Claude Code ${AUTO_SINCE} and later compacts near 400K tokens by itself on the models with a native 1M window ` +
+          `(Fable, Sonnet 5+, Haiku 5.5, Opus 4.7+); yours is ${s.version} and waits until about 967K, so every request ` +
+          'late in a session carries a very long history. Update it (`claude update`), or set the same window here.',
+        doc: `${DOCS.model}#default-auto-compact-thresholds`,
+        fixes: [{ scope: 'user', ops: [{ op: 'set', key: 'autoCompactWindow', value: AUTO_WINDOW }] }],
+      }
+    },
+  },
+  {
+    id: 'compact-window-large',
+    since: AUTO_SINCE,
+    run(s) {
+      if (truthy(s.env.CLAUDE_CODE_DISABLE_1M_CONTEXT)) return null
+      const fromEnv = envWindow(s.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW)
+      // The variable stands over every setting, so while it is set the files decide nothing.
+      const big = Number.isNaN(fromEnv) ? windows(s).filter((w) => w.window > AUTO_WINDOW && (w.model === null || nativeOneM(parseModel(w.model)))) : []
+      if (!(fromEnv > AUTO_WINDOW) && !big.length) return null
+      const where = big.length
+        ? big.map((w) => `${short(w.window)} ${w.model ? `for ${w.model}` : 'for every model'} (${w.scope} settings)`).join(', ')
+        : `${short(fromEnv)} for every model (CLAUDE_CODE_AUTO_COMPACT_WINDOW)`
+      const largest = Math.max(...big.map((w) => w.window), Number.isNaN(fromEnv) ? 0 : fromEnv)
+      const inEnv = big.length ? [] : WRITABLE.filter((sc) => s.settings[sc].env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW !== undefined)
+      return {
+        severity: 'warn',
+        title: `The auto-compact window is set to ${short(largest)}, above Claude Code’s own 400K`,
+        detail:
+          `${where}. Left alone, Claude Code picks the window Anthropic tunes for each model: 400K on the ones with a native ` +
+          `1M window, where it compacts near 367K. At ${short(largest)} it waits until about ${short(Math.min(largest, 1_000_000) - 33_000)}, and every request until ` +
+          'then sends that much more history. `tokendoctor-replay` shows what that cost in your own sessions. A choice worth ' +
+          'keeping only where long conversations need it: the one-time “Autocompact now defaults to 400k” prompt saves 1M when ' +
+          'you answer Keep.',
+        doc: `${DOCS.model}#compaction-near-400k-on-a-1m-model`,
+        fixes: big.length ? unsetFixes(big) : inEnv.map((scope) => ({ scope, inPlace: true, ops: [{ op: 'unset', key: 'env.CLAUDE_CODE_AUTO_COMPACT_WINDOW' }] })),
+      }
+    },
+  },
+  {
+    id: 'compact-window-default',
+    since: AUTO_SINCE,
+    run(s) {
+      // What tokendoctor itself used to write, before Claude Code made it the default.
+      const same = windows(s).filter((w) => w.model === null && w.window === AUTO_WINDOW)
+      if (!same.length) return null
+      return {
+        severity: 'info',
+        title: '`autoCompactWindow: 400000` is what Claude Code does by itself now',
+        detail:
+          `Set in ${same.map((w) => w.scope).join(', ')} settings, for every model. Since ${AUTO_SINCE} it is the default on the models with a ` +
+          'native 1M window, so the setting changes nothing today, and it would hold every later model to 400K when Anthropic ' +
+          'tunes another window for it. Earlier versions of tokendoctor wrote it.',
+        doc: `${DOCS.model}#compaction-near-400k-on-a-1m-model`,
+        fixes: unsetFixes(same),
       }
     },
   },
@@ -71,11 +143,7 @@ export const compactRules = [
     id: 'compact-window-small',
     since: '2.1.288',
     run(s) {
-      const values = [
-        ...SCOPES.map((sc) => s.settings[sc].autoCompactWindow),
-        ...SCOPES.flatMap((sc) => Object.values(s.settings[sc].modelSettings ?? {}).map((m) => m?.autoCompactWindow)),
-      ].filter((v) => typeof v === 'number')
-      const small = values.filter((v) => v < 150000)
+      const small = windows(s).map((w) => w.window).filter((v) => v < 150000)
       if (!small.length) return null
       return {
         severity: 'warn',
@@ -145,8 +213,7 @@ export const compactRules = [
           doc: DOCS.env,
         }
       }
-      const set = s.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW ?? effective(s, (sc) => s.settings[sc].autoCompactWindow).value
-      const window = Number(String(set ?? '').replace(/k$/i, '000').replace(/m$/i, '000000')) || null
+      const window = envWindow(s.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW ?? effective(s, (sc) => s.settings[sc].autoCompactWindow).value) || null
       return {
         severity: pct < 50 ? 'warn' : 'info',
         title: `Auto-compaction triggers at ${pct}% of the window`,

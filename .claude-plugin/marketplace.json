@@ -1,29 +1,61 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "localix-lab",
   "owner": {
-    "name": "Localix Lab"
+    "name": "Localix Lab",
+    "url": "https://localix.ai"
   },
-  "description": "Localix Lab's plugins for Claude Code, in one marketplace.",
+  "description": "Claude Code plugins from Localix Lab: where your tokens go, agents that remember, loops that prove the work, app testing, demo films, and a computer that stays awake.",
   "plugins": [
     {
       "name": "tokendoctor",
       "source": "./plugins/tokendoctor",
-      "description": "The same Claude Code for up to 38% less. Replays your own past sessions to show what each change would have saved, then changes only what you pick."
+      "description": "See where your Claude Code tokens go. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
+      "category": "monitoring",
+      "tags": [
+        "tokens",
+        "cost",
+        "context",
+        "compaction",
+        "settings"
+      ]
     },
     {
       "name": "awake",
       "source": "./plugins/awake",
-      "description": "Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet."
+      "description": "Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet.",
+      "category": "productivity",
+      "tags": [
+        "sleep",
+        "caffeinate",
+        "background",
+        "macos",
+        "linux"
+      ]
     },
     {
       "name": "localix-loop",
       "source": "./plugins/localix-loop",
-      "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest."
+      "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
+      "category": "development",
+      "tags": [
+        "agent-loop",
+        "tests",
+        "hooks",
+        "autonomy"
+      ]
     },
     {
       "name": "dispatch",
       "source": "./plugins/dispatch",
-      "description": "Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority."
+      "description": "Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.",
+      "category": "productivity",
+      "tags": [
+        "subagents",
+        "sessions",
+        "orchestration",
+        "memory"
+      ]
     },
     {
       "name": "localix-twin",
@@ -31,19 +63,50 @@
         "source": "git-subdir",
         "url": "https://github.com/localixai/localix-twin.git",
         "path": "plugin",
-        "ref": "v0.2.0"
+        "ref": "v0.2.1"
       },
-      "description": "Disposable twins of a computer for agents and people: macOS, Linux, Android and iPhone to see, click, type into, run and style in seconds, then throw away."
+      "description": "Disposable twins of a computer for agents and people: macOS, Linux, Android and iPhone to see, click, type into, run and style in seconds, then throw away.",
+      "category": "development",
+      "tags": [
+        "virtual-machine",
+        "computer-use",
+        "sandbox",
+        "android",
+        "ios"
+      ],
+      "displayName": "localix-twin",
+      "author": {
+        "name": "Localix Lab"
+      },
+      "homepage": "https://localix.ai/twin/",
+      "repository": "https://github.com/localixai/localix-twin",
+      "license": "MIT"
     },
     {
       "name": "test-anything",
       "source": "./plugins/test-anything",
-      "description": "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model."
+      "description": "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model.",
+      "category": "testing",
+      "tags": [
+        "qa",
+        "playwright",
+        "accessibility",
+        "regression",
+        "mobile"
+      ]
     },
     {
       "name": "demo-anything",
       "source": "./plugins/demo-anything",
-      "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster."
+      "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster.",
+      "category": "design",
+      "tags": [
+        "demo",
+        "video",
+        "gif",
+        "readme",
+        "screen-recording"
+      ]
     }
   ]
 }

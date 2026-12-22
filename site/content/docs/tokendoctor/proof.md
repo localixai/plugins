@@ -1,6 +1,8 @@
 # The numbers
 
-What tokendoctor did on its author's six weeks of real Claude Code use, and on the benchmark in the repository: where "up to 38% less" comes from, and why yours may differ.
+What an earlier compaction did to its author's six weeks of real Claude Code use, and what the slide does on the benchmark in the repository.
+
+Claude Code took the first half over: since version 2.1.334 it compacts near 400K tokens by itself on most models with a 1M window. The six weeks below are from before that. They show why the default moved, and what a session still pays where a larger window is set.
 
 ## Six weeks of real use
 
@@ -11,7 +13,7 @@ One developer's transcripts, 22 September to 1 November, read from the local fil
 | **−38%** | Main-thread cost per request at API list prices: the month before against the week after |
 | **412K → 219K** | Context per request (−47%) |
 | **−33%** | The same sessions replayed at a 400K window, nothing else changed: −33% of the main thread, −20% of all spend |
-| **−19% cost, −33% time** | The slide against a summary, the same day of work ([bench](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/README.md)) |
+| **−19% cost, −33% time** | The slide against a summary, the same day of work, on the Claude Code of November ([bench](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/README.md)) |
 | **−11 to −21% cost** | A week of work in [bench](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/bench/README.md) (27 steps), Claude Code as it ships against every fix applied and the slide; all tests pass |
 
 The week of work is the median of 2 and 3 runs; single runs went from −40% to +17%. Measured again on 4 November for 0.5.1, when costs moved to API list prices; the [changelog](https://github.com/localixai/plugins/blob/main/plugins/tokendoctor/CHANGELOG.md) says what changed.
@@ -61,13 +63,13 @@ Each period's mean is over all its requests, not the mean of its days. Days unde
 
 ## Slide against summary
 
-On the benchmark's day of work (Haiku 5.5, a 100K window): a slide takes under a second where a summary waits 103 to 137 s, the same work costs 19% less and takes 33% less time, and every test passes. In the author's own sessions a summary takes 79 s on average. [The slide](slide.md#slide-against-summary) has every run.
+On the benchmark's day of work (Claude Code 2.1.354, 22 December 2026, Haiku 5.5, a 100K window) the slides take under a second where the summaries wait 94 to 117 s, the same work costs 40% less and takes 29% less time, and every test passes. On work that only reads, the slide costs 12 to 15% more. [The slide](slide.md#slide-against-summary) has every run.
 
-## No one pill
+## Why yours may differ
 
-- If your sessions rarely pass 400K tokens, the window won't help.
+- If your sessions rarely pass 400K tokens, or Claude Code already compacts there, the window won't help.
 - A summary that lands just before you finish can cost more than it saves.
 - Your models, effort and the work itself move the number.
 - On a Team or Enterprise login, the slide needs an install with `sudo` (`tokendoctor-org-install` prints the commands).
 
-So tokendoctor shows you yours first: `/tokendoctor:sessions` replays your own sessions at smaller windows before anything changes. See [Your sessions](sessions.md).
+`/tokendoctor:sessions` shows you yours first: it replays your own sessions at smaller windows before anything changes. See [Your sessions](sessions.md).

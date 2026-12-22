@@ -26,9 +26,9 @@
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#measured">Measured</a> ·
-  <a href="https://plugins.localix.ai/docs/dispatch/getting-started">Docs</a> ·
+  <a href="https://localix.ai/plugins/docs/dispatch/getting-started">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://plugins.localix.ai/dispatch">plugins.localix.ai/dispatch</a>
+  <a href="https://localix.ai/plugins/dispatch">localix.ai/plugins/dispatch</a>
 </p>
 
 <p align="center">
@@ -42,8 +42,7 @@ did the work before it starts anyone new.
 ## Install
 
 ```sh
-claude plugin marketplace add localixai/plugins
-claude plugin install dispatch@localix-lab
+claude plugin install dispatch --marketplace localixai/plugins
 ```
 
 Restart Claude Code and work as usual. It needs Node.js 20 or newer, on macOS or Linux. The first
@@ -65,22 +64,35 @@ time Claude starts a subagent, dispatch reads the last 30 days of transcripts in
   files the agent wrote or read that changed or went away after it last worked, so Claude tells it
   to read them again before it acts on what it remembers. When nothing fits, Claude repeats the
   call and a fresh agent starts.
-- **A queue with a limit.** As many agents work at once as you set in `max_agents` (2 unless you
-  change it). The rest wait by priority, P0 to P3, and a queued task never goes to a second agent
-  while another holds its files. After a compaction or a resume, Claude gets the queue back.
+- **A queue when you want one.** `/dispatch:route` puts tasks in a queue by priority, P0 to P3. As
+  many go at once as `max_agents` says (2), and a task never goes to a second agent while another
+  holds its files. After a compaction or a resume, Claude gets the queue back. Outside the queue
+  Claude Code starts as many subagents as it likes, unless you turn on `limit_agents`.
 
 Everything stays on your computer. dispatch reads Claude Code's transcripts, has no model of its
 own and makes no network calls.
 
 ## Measured
 
+The same follow-up task, once with dispatch and once without, 3 times each (Claude Code 2.1.354,
+Haiku 5.5): a subagent had written a command, and a new session asks for two more options of it.
+
+| | The agent that wrote it, woken | A fresh agent | |
+| --- | ---: | ---: | ---: |
+| Cost | $0.025 | $0.046 | **−45%** |
+| Time | 141 s | 323 s | **−56%** |
+| The agent's own requests | 11 | 32 | **−67%** |
+
+What was asked worked in all six. This is the case dispatch is for, a follow-up on code an agent knows.
+A day later the agent's prompt cache is cold, and the saving is 31%.
+
 | | |
 | --- | ---: |
-| First index of a month of transcripts (1,899 files, 7.3 GB) | 6 to 7 s |
-| The hook before a new subagent, on that index | 0.22 s |
+| When the hook holds a call, the agent it names first is the one a person had chosen (15 real sessions, 80 calls held) | 53% |
+| What a wrong hold costs | one repeated call |
+| The hook before a new subagent, on a month of transcripts (7.3 GB) | 0.22 s |
+| The first index of that month | 6 to 7 s |
 | Added to every session's context | about 235 tokens |
-| Hand-offs in a real session (28 hours with breaks, 23 subagents) where the shortlist put the agent Claude chose first among the session's own | 61 of 99 (74 in its top two) |
-| The whole chain in real sessions on Haiku: held, woken, remembered, queued, closed | 10 of 10 checks |
 
 <sub>Source: [`bench/RESULTS.md`](bench/RESULTS.md), with the commands that measure each row.</sub>
 
@@ -101,9 +113,9 @@ In `/config`, or with `claude plugin configure dispatch@localix-lab`.
 
 | Setting | Default | |
 | --- | --- | --- |
-| `max_agents` | 2 | Agents at work at once |
+| `max_agents` | 2 | How many agents the queue hands work to at once |
 | `route_agents` | on | Point a new subagent's work at an agent that already did it |
-| `limit_agents` | on | Send a new subagent to the queue at `max_agents` |
+| `limit_agents` | off | Send a new subagent to the queue at `max_agents`, a search or a review aside. `dispatch max <n>` turns it on for one session |
 | `track_agents` | on | Record which subagents are at work |
 | `restore_queue` | on | Give Claude the queue back after a compaction |
 | `days` | 30 | How far back the cards reach |
@@ -125,7 +137,7 @@ for byte.
 <summary><strong>What if it names the wrong agent?</strong></summary>
 
 Claude reads the card and decides. If the card shows other work, it repeats the same call and a
-fresh agent starts; the same call is never held twice.
+fresh agent starts; an agent is never named for the same call twice.
 
 </details>
 
@@ -140,10 +152,10 @@ when it is over 150k tokens.
 
 ## Documentation
 
-[plugins.localix.ai/docs/dispatch](https://plugins.localix.ai/docs/dispatch/getting-started) has
-[getting started](https://plugins.localix.ai/docs/dispatch/getting-started),
-[how it finds the agent](https://plugins.localix.ai/docs/dispatch/how-it-finds) and
-[the settings and commands](https://plugins.localix.ai/docs/dispatch/settings).
+[localix.ai/plugins/docs/dispatch](https://localix.ai/plugins/docs/dispatch/getting-started) has
+[getting started](https://localix.ai/plugins/docs/dispatch/getting-started),
+[how it finds the agent](https://localix.ai/plugins/docs/dispatch/how-it-finds) and
+[the settings and commands](https://localix.ai/plugins/docs/dispatch/settings).
 
 ## Support
 

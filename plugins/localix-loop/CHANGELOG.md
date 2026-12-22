@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A session with no loop hardly pays for the guard.** It started Node and git before every Read,
+  Edit and Bash, some 70 ms each time on a Mac, only to find no loop; a small shell script looks
+  first now, in about 10 ms (L3).
+- **An install path with a space in it works,** and the checks a loop's brief asks for no longer need a
+  permission of their own: the skills allowed the same command under another spelling.
 - **A quiet support line:** the report a loop writes when it ends (`REPORT.md`) closes with one
   line about buying the lab a coffee, and so does the foot of the `/localix-loop` panel, muted. Not
   in the brief, the Stop hook's messages, the status line or a notification.

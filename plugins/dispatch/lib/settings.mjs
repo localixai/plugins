@@ -10,7 +10,7 @@ import { join } from 'node:path'
 export const OPTIONS = {
   maxAgents: { key: 'max_agents', kind: 'number', default: 2, min: 1, max: 8 },
   routeAgents: { key: 'route_agents', kind: 'boolean', default: true },
-  limitAgents: { key: 'limit_agents', kind: 'boolean', default: true },
+  limitAgents: { key: 'limit_agents', kind: 'boolean', default: false },
   trackAgents: { key: 'track_agents', kind: 'boolean', default: true },
   restoreQueue: { key: 'restore_queue', kind: 'boolean', default: true },
   days: { key: 'days', kind: 'number', default: 30, min: 1, max: 365 },

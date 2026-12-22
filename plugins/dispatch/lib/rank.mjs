@@ -100,6 +100,8 @@ function placeScore(cwd, here) {
   return cwd.startsWith(`${here}/`) || here.startsWith(`${cwd}/`) ? 0.5 : 0
 }
 
+const wroteIn = (d, folder) => Object.keys(d.writes).some((p) => p.startsWith(`${folder}/`))
+
 const ageText = (ms) => {
   const m = Math.max(0, ms) / 60000
   if (m < 60) return `${Math.round(m)}m ago`
@@ -188,9 +190,10 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
     const recency = live ? 1 : Math.max(FLOOR, 0.5 ** (age / DAY / HALF_LIFE))
     const cost = e.d.context > 300e3 ? 0.7 : e.d.context > 150e3 ? 0.85 : 1
     // Work in another folder is other code, however alike its words: an agent that worked here
-    // first, at equal words, unless the task names that folder (measured with bench/replay.mjs).
-    const away = e.d.cwd && query.cwd && place === 0 && !namesFolder(e.d.cwd) ? AWAY : 1
-    const score = (text + 2 * files.score + place + TASK_WEIGHT * tasks.length) * recency * cost * away * KIND_WEIGHT[e.where]
+    // first, at equal words, unless the task names that folder (measured with bench/replay.mjs) or
+    // the agent, started elsewhere, wrote its files here.
+    const away = Boolean(e.d.cwd && query.cwd && place === 0 && !namesFolder(e.d.cwd) && !wroteIn(e.d, query.cwd))
+    const score = (text + 2 * files.score + place + TASK_WEIGHT * tasks.length) * recency * cost * (away ? AWAY : 1) * KIND_WEIGHT[e.where]
     terms.sort((a, b) => b[1] - a[1])
     out.push({
       id: e.kind === 'sub' ? e.agent : e.session,
@@ -209,6 +212,7 @@ export function rank(entries, query, view, { limit = 5 } = {}) {
       context: e.d.context,
       compactions: e.d.compactions,
       cwd: e.d.cwd,
+      away, // it worked in another folder: neither this one nor inside or above it, nor one the task names
       session: e.session,
       path: e.path,
     })

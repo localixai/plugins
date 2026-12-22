@@ -15,7 +15,8 @@ import { fileRead } from '../lib/reads.mjs'
 // the cache, and the rest is written once more. What a slide can do is be rare and leave little behind:
 // - it runs only where Claude Code would compact anyway, never on a turn of its own;
 // - it frees down to `slideTo` percent of where Claude Code compacts, so many turns pass before the next;
-// - a pointer is never worth eliding again, so a pass never rewrites what an earlier one settled.
+// - a pointer is short and never worth eliding again. In a long session they pile up by the hundred,
+//   so what they all mean is said once, on the first of them.
 
 /** Characters below which nothing is worth eliding: a pointer is far shorter. */
 const MIN_CHARS = 400
@@ -25,6 +26,15 @@ const MIN_TAIL = 4
 /** Characters per token where no better ratio is known. */
 const CHARS_PER_TOKEN = 4
 export const MARKER = 'elided by tokendoctor to save context'
+/**
+ * What every pointer means, said on the first one in the conversation. Told only that an output is gone,
+ * a model may take its own notes on it for made up and read everything again.
+ */
+export const NOTE =
+  'You saw every output marked like this in full when its call ran; it was removed from the conversation afterwards. ' +
+  'What you wrote after it was written from the full text and stays true. Call the tool again only if you need its exact text now.'
+/** How 0.8.0 and older said it, on every pointer: a session resumed from then has its note already. */
+const OLD_NOTE = 'You saw this output in full when the call ran'
 
 /**
  * Tools whose result cannot be had again by calling the tool, or whose input is the only record of what
@@ -93,7 +103,7 @@ export function slide(messages: readonly SessionMessage[], need: number, tokensP
   const tail = tailStart(messages, tokensPerChar)
   const built = (chosen: Set<number>) => messages.map((m, i) => (chosen.has(i) ? elided[i]! : rebuild(m)))
   const found = attempt(Math.min(tail, unanswered(messages)), Math.max(1, Math.min(least, need))) ?? attempt(tail)
-  if (found) return { messages: built(found.chosen), elided: found.chosen.size, turns: 0, freed: Math.round(found.freed) }
+  if (found) return { messages: noted(built(found.chosen)), elided: found.chosen.size, turns: 0, freed: Math.round(found.freed) }
 
   // Eliding every output outside the tail is not enough: what stays is the conversation itself and
   // its pointers, which grow with every turn. Rather than a summary, the oldest turns go whole,
@@ -101,13 +111,13 @@ export function slide(messages: readonly SessionMessage[], need: number, tokensP
   const all = attempt(tail, 0)!
   const evicted = evict(built(all.chosen), need - all.freed, tokensPerChar, tail, least - all.freed)
   if (evicted) {
-    return { messages: evicted.messages, elided: all.chosen.size, turns: evicted.turns, freed: Math.round(all.freed + evicted.freed) }
+    return { messages: noted(evicted.messages), elided: all.chosen.size, turns: evicted.turns, freed: Math.round(all.freed + evicted.freed) }
   }
   // No turns to remove (one long task): every output outside the tail, if that frees `least`.
   const most = attempt(tail, Math.max(1, least))
-  if (most) return { messages: built(most.chosen), elided: most.chosen.size, turns: 0, freed: Math.round(most.freed) }
+  if (most) return { messages: noted(built(most.chosen)), elided: most.chosen.size, turns: 0, freed: Math.round(most.freed) }
   const last = attempt(Math.max(0, messages.length - MIN_TAIL))
-  return last ? { messages: built(last.chosen), elided: last.chosen.size, turns: 0, freed: Math.round(last.freed) } : null
+  return last ? { messages: noted(built(last.chosen)), elided: last.chosen.size, turns: 0, freed: Math.round(last.freed) } : null
 }
 
 /**
@@ -327,8 +337,7 @@ function elide(m: SessionMessage, calls: Map<string, Call>, done: ReadonlySet<st
       const input: Record<string, unknown> = {}
       let large = false
       for (const [key, value] of Object.entries(u.input)) {
-        const big = typeof value === 'string' ? value.length >= MIN_CHARS : JSON.stringify(value ?? null).length >= MIN_CHARS
-        if (big && !(typeof value === 'string' && value.includes(MARKER))) {
+        if (isLarge(value) && !(typeof value === 'string' && value.includes(MARKER))) {
           large = true
           input[key] = WRITERS.has(u.tool) ? `[${MARKER}: what this wrote is on disk]` : `[${MARKER}]`
         } else input[key] = value
@@ -342,19 +351,35 @@ function elide(m: SessionMessage, calls: Map<string, Call>, done: ReadonlySet<st
   return null
 }
 
-/** What an elided output says: what it was, that what came of it is in the conversation, and how to get it back. */
+/** An argument long enough to be elided with its call. */
+const isLarge = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value ?? null)).length >= MIN_CHARS
+
+/**
+ * What an elided output says: that it was elided and how long it was. What it was stands in the call right
+ * before it; where that call's own argument is long enough to be elided too, the pointer names it.
+ */
 function pointer(call: Call | undefined, output: string) {
-  const tool = call?.tool ?? 'the tool'
   const file = call ? fileOf(call.input) : undefined
   const printed = call?.tool === 'Bash' ? readsOf(call) : []
-  const what = tool === 'Read' && file ? `${tool} of ${file}` : printed.length ? `Bash print of ${printed.join(', ')}` : `${tool} output`
+  const gone = call && Object.values(call.input).some(isLarge)
+  const what = !gone ? '' : file ? ` of ${call.tool} of ${file}` : printed.length ? ` of Bash print of ${printed.join(', ')}` : ` of ${call.tool} output`
   // Claude Code keeps an image a tool returned as a file and names it in the result: the name stays,
   // so the model can look at it again without taking the screenshot again.
   const images = [...output.matchAll(/\[Image: source: [^\]\n]+\]/g)].map(m => m[0])
   const kept = images.length ? ` The image${images.length > 1 ? 's are' : ' is'} on disk, Read to see again: ${images.join(' ')}` : ''
-  // The model saw the output whole when the call ran. Told only that it is gone, a model may take its
-  // own notes on it for made up and read everything again.
-  return `[${MARKER}: ${output.length} characters of ${what}. You saw this output in full when the call ran; it was removed from the conversation afterwards. What you wrote after it was written from the full text and stays true. Call the tool again only if you need its exact text now.${kept}]`
+  return `[${MARKER}: ${output.length} characters${what}.${kept}]`
+}
+
+/** The messages with NOTE on the first pointer among them: an earlier slide's first may have gone with its turn. */
+function noted(messages: SessionMessage[]): SessionMessage[] {
+  const at = messages.findIndex(m => m.toolResults?.some(r => r.text.includes(MARKER)))
+  const results = messages[at]?.toolResults ?? []
+  const first = results.findIndex(r => r.text.includes(MARKER))
+  const text = results[first]?.text
+  if (text === undefined || text.includes(NOTE) || text.includes(OLD_NOTE)) return messages
+  const end = text.lastIndexOf(']')
+  const toolResults = results.map((r, i) => (i === first ? { ...r, text: `${text.slice(0, end)} ${NOTE}${text.slice(end)}` } : r))
+  return messages.map((m, i) => (i === at ? { ...m, toolResults } : m))
 }
 
 function fileOf(input: Record<string, unknown>) {

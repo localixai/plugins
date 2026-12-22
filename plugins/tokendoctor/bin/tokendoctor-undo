@@ -4,8 +4,9 @@
 // Usage: tokendoctor-undo [--json]        the last 20 changes, newest first (1 is the newest)
 //        tokendoctor-undo <n> [--write]   put back what change n replaced
 import { describeEntry, describePlan, planUndo, readJournal, writePlans } from '../lib/apply.mjs'
+import { commandArgs } from '../lib/options.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const journal = readJournal().slice(0, 20)
 const n = args.find((a) => /^\d+$/.test(a))
 if (!n) {

@@ -3,7 +3,7 @@ name: start
 description: Start a localix-loop in this session - a goal, a scorekeeper the loop runs itself, protected paths, a budget - then work toward the goal one checked change at a time.
 argument-hint: "[goal]"
 disable-model-invocation: true
-allowed-tools: Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs" *)
 ---
 
 # Start a localix-loop
@@ -27,7 +27,7 @@ of everything that already works. Keep it: a new loop that drops old tests can b
 guarded and still call itself done. For a new goal (a feature, a change to the spec, a bug the
 person reports), ask the `examiner` to extend that scorekeeper (see section 2) and update `goal`
 in the definition. The hidden checks are kept too: copy the last loop's out with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs hidden --to .localix-loop-holdout` (do not read
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs" hidden --to .localix-loop-holdout` (do not read
 them), give that folder to the examiner with the rest, and start with
 `--holdout .localix-loop-holdout`. For a reported bug, the examiner first writes a case that shows
 it, and that case must fail now. The loop then starts from a baseline in which the new cases fail
@@ -111,7 +111,7 @@ run them with plain commands, one per call, or tell the person which command was
 Then run, as one command:
 
 ```
-node ${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs start --session ${CLAUDE_SESSION_ID}
+node "${CLAUDE_PLUGIN_ROOT}/scripts/loop.mjs" start --session ${CLAUDE_SESSION_ID}
 ```
 
 Add `--holdout <folder>` for hidden checks and `--config <file>` for a definition elsewhere. When

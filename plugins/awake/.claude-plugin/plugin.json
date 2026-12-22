@@ -6,7 +6,7 @@
   "author": {
     "name": "Localix Lab"
   },
-  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/awake",
+  "homepage": "https://localix.ai/plugins/awake",
   "repository": "https://github.com/localixai/plugins",
   "license": "MIT",
   "keywords": [
@@ -15,5 +15,22 @@
     "keep-awake",
     "hooks",
     "agents"
-  ]
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "userConfig": {
+    "minutes": {
+      "type": "number",
+      "title": "Minutes awake after the last activity",
+      "description": "How long the computer stays awake once every agent has gone quiet. Applies from the next hold.",
+      "default": 15,
+      "min": 1,
+      "max": 1440
+    },
+    "display": {
+      "type": "boolean",
+      "title": "Keep the display on too",
+      "description": "Off, the display sleeps and locks as your system is set while the computer keeps working.",
+      "default": false
+    }
+  }
 }

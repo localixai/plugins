@@ -19,12 +19,14 @@
 import { chmodSync, cpSync, existsSync, lchownSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describePlan, planOps, valueAt, writePlan } from '../lib/apply.mjs'
+import { describePlan, planOps, writePlan } from '../lib/apply.mjs'
 import { guardInputs, settingsPath } from '../lib/collect.mjs'
-import { blockedNote, dropInSettings, guardState, marketplaceManifest, orgPaths, USER_ID } from '../lib/guard.mjs'
+import { blockedNote, dropInSettings, guardState, marketplaceManifest, orgPaths } from '../lib/guard.mjs'
+import { commandArgs } from '../lib/options.mjs'
 import { systemCommands, untrustedReason } from '../lib/orginstall.mjs'
+import { copyToRestore, personsCopies } from '../lib/own-options.mjs'
 
-const args = process.argv.slice(2)
+const args = commandArgs()
 const write = args.includes('--write')
 const uninstall = args.includes('--uninstall')
 const system = args.includes('--system')
@@ -106,12 +108,13 @@ function runUser() {
     if (note) say(note + '\n')
   }
   // Two copies would each register the hooks, the tools and /tokendoctor: the marketplace one goes
-  // off. The options stay under its id, where /tokendoctor writes them and the machine copy reads them.
+  // off, under whichever name it was installed. Its options stay where they are, and the machine's
+  // copy reads them there (lib/own-options.mjs).
   const user = JSON.parse(existsSync(settingsPath('user')) ? readFileSync(settingsPath('user'), 'utf8') : '{}')
-  const wasOn = valueAt(user, `enabledPlugins.${USER_ID}`)
+  const restore = copyToRestore(user.enabledPlugins)
   const ops = uninstall
-    ? wasOn === false ? [{ op: 'set', key: `enabledPlugins.${USER_ID}`, value: true }] : []
-    : [{ op: 'set', key: `enabledPlugins.${USER_ID}`, value: false }]
+    ? restore ? [{ op: 'set', key: `enabledPlugins.${restore}`, value: true }] : []
+    : personsCopies(user.enabledPlugins).map((id) => ({ op: 'set', key: `enabledPlugins.${id}`, value: false }))
   const plan = planOps(settingsPath('user'), 'user', ops)
   say(`${write ? 'Applying' : 'Would change'} (user): ${describePlan(plan)}`)
   if (write) {

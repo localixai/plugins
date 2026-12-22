@@ -13,7 +13,7 @@ command -v jq >/dev/null 2>&1 || { echo "tokendoctor status line needs jq"; exit
 umask 077
 
 # What a payload jq cannot read leaves: every field empty, the model unknown, no directory.
-MODEL="?" MODEL_ID="" DIR="" TOKENS="" WINDOW=0 COST=0 HIT="" WARM="" CACHE_AT="" RESEND=""
+MODEL="?" MODEL_ID="" VERSION="" DIR="" TOKENS="" WINDOW=0 USED="" COST=0 HIT="" WARM="" CACHE_AT="" RESEND=""
 H5="" H5_AT="" D7="" D7_AT=""
 
 # One jq pass reads every field. Tokens in context: the last request's input plus cache reads and
@@ -27,9 +27,11 @@ eval "$(jq -r '
   | (($u.input_tokens | n) + ($u.cache_creation_input_tokens | n) + ($u.cache_read_input_tokens | n)) as $n
   | @sh "MODEL=\(.model.display_name // "?" | tostring)",
   @sh "MODEL_ID=\(.model.id // "" | tostring)",
+  @sh "VERSION=\(.version // "" | tostring)",
   @sh "DIR=\(.workspace.current_dir // "." | tostring)",
   @sh "TOKENS=\(if $n > 0 then $n | floor elif ($c | has("current_usage")) then "" else ($c.total_input_tokens | n | floor) end)",
   @sh "WINDOW=\($c.context_window_size | n | floor)",
+  @sh "USED=\($c.used_percentage | int)",
   @sh "COST=\(.cost.total_cost_usd | n)",
   @sh "HIT=\(.prompt_cache.hit_ratio | if type == "number" then (. * 100 | floor) else "" end)",
   @sh "WARM=\(.prompt_cache.warm // "" | tostring)",
@@ -44,7 +46,7 @@ eval "$(jq -r '
 # Only digits reach arithmetic: $(( )) evaluates what it is given, so a field that is not a plain
 # number (a payload string, a setting from a cloned repository) is dropped, never run.
 num() { case $1 in '' | *[!0-9]*) echo "${2:-}" ;; *) echo "$1" ;; esac; }
-TOKENS=$(num "$TOKENS"); WINDOW=$(num "$WINDOW" 0); HIT=$(num "$HIT"); CACHE_AT=$(num "$CACHE_AT")
+TOKENS=$(num "$TOKENS"); WINDOW=$(num "$WINDOW" 0); USED=$(num "$USED"); HIT=$(num "$HIT"); CACHE_AT=$(num "$CACHE_AT")
 RESEND=$(num "$RESEND"); H5=$(num "$H5"); H5_AT=$(num "$H5_AT"); D7=$(num "$D7"); D7_AT=$(num "$D7_AT")
 
 # The colours as bytes, so the line is printed with %s and a backslash in a branch or folder name
@@ -66,26 +68,48 @@ span() {
 
 # The auto-compact window, in Claude Code's order: CLAUDE_CODE_AUTO_COMPACT_WINDOW (a number or
 # 400k), then per settings file (most specific first) modelSettings.<model>.autoCompactWindow and
-# autoCompactWindow, then the model's own window. Claude Code compacts about 33K before the window
-# (a 400K window compacts near 367K), so that is the number shown. CLAUDE_STATUSLINE_COMPACT_AT
-# sets the shown point directly.
+# autoCompactWindow, then `auto`: 400K on most models with a native 1M window since Claude Code
+# 2.1.334, else the model's own window. Claude Code compacts about 33K before the window (a 400K
+# window compacts near 367K), so that is the number shown. CLAUDE_STATUSLINE_COMPACT_AT sets the
+# shown point directly.
 COMPACT_BUFFER=33000
 tokens_of() {
   local n=${1%[kKmM]}
   [ -n "$(num "$n")" ] || return
   case $1 in *[kK]) echo $((n * 1000)) ;; *[mM]) echo $((n * 1000000)) ;; *) echo "$n" ;; esac
 }
+# Whether Claude Code is release $1.$2.$3 or later; an unreadable version counts as current.
+since() {
+  local a b c
+  IFS=. read -r a b c <<<"${VERSION%%[!0-9.]*}"
+  a=$(num "$a"); b=$(num "$b" 0); c=$(num "$c" 0)
+  [ -z "$a" ] && return 0
+  [ $((a * 1000000 + b * 10000 + c)) -ge $(($1 * 1000000 + $2 * 10000 + $3)) ]
+}
 COMPACT_AT=$(num "${CLAUDE_STATUSLINE_COMPACT_AT:-}")
 if [ -z "$COMPACT_AT" ]; then
   W=$(tokens_of "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}")
   if [ -z "$W" ]; then
+    # /autocompact saves under the model's plain name: without [1m] or a release date.
+    NAME=$(sed -E 's/\[1m\]$//; s/-[0-9]{8}$//' <<<"$MODEL_ID")
     for f in "$DIR/.claude/settings.local.json" "$DIR/.claude/settings.json" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"; do
       [ -f "$f" ] || continue
-      W=$(tokens_of "$(jq -r --arg m "$MODEL_ID" '(.modelSettings[$m].autoCompactWindow // .autoCompactWindow) // empty' "$f" 2>/dev/null)")
-      [ -n "$W" ] && break
+      V=$(jq -r --arg m "$NAME" '(.modelSettings[$m].autoCompactWindow // .autoCompactWindow) // empty' "$f" 2>/dev/null)
+      W=$(tokens_of "$V")
+      # "auto" in this file settles it: the files below are not asked.
+      [ -n "$W" ] || [ "$V" = auto ] && break
     done
   fi
-  [ -z "$W" ] && W=$WINDOW
+  if [ -z "$W" ]; then
+    # `auto` differs by model, account and session (a resumed conversation past 400K runs to 1M), so
+    # it is read back from the share of the window Claude Code says is used (since 2.1.336 a share of
+    # this window), as the nearer of the two it can be. Before the first percent, 400K.
+    W=$WINDOW
+    if [ "$WINDOW" -ge 1000000 ] && since 2 1 334; then
+      case $MODEL_ID in *-4-6*) ;; *) W=400000 ;; esac
+      [ "${USED:-0}" -gt 0 ] && [ $((${TOKENS:-0} * 100 / USED)) -gt 650000 ] && W=$WINDOW
+    fi
+  fi
   [ "${W:-0}" -gt 0 ] || W=200000
   [ "$WINDOW" -gt 0 ] && [ "$WINDOW" -lt "$W" ] && W=$WINDOW
   COMPACT_AT=$((W - COMPACT_BUFFER))

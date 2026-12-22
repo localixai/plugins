@@ -1,0 +1,46 @@
+#!/bin/sh
+# The PreToolUse hook: runs before every Read, Edit and Bash of every session, and starts the guard
+# (guard.mjs: Node and git, some 70 ms) only where it has something to guard (L3). That is a call of
+# this plugin's checker, or a session that runs a loop: starting one names the session in
+# <git common dir>/localix-loop/sessions/<session id> (lib/state.mjs). Every other call costs a shell.
+# What cannot be told for sure here goes to the guard, which decides as before.
+
+event=$(cat)
+guard() {
+  printf '%s' "$event" | node "${0%/*}/guard.mjs"
+  exit 0
+}
+
+case $event in *'checker"'*) guard ;; esac
+case $event in *'"session_id":"'*) ;; *) exit 0 ;; esac
+id=${event#*'"session_id":"'}
+id=${id%%'"'*}
+cwd=
+case $event in *'"cwd":"'*)
+  cwd=${event#*'"cwd":"'}
+  cwd=${cwd%%'"'*}
+  ;;
+esac
+# An id saved under another spelling, or a path with an escape in it: not taken apart here.
+case $id in *[!A-Za-z0-9_-]*) guard ;; esac
+case $cwd in *\\*) guard ;; esac
+
+for from in "$cwd" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+  [ -n "$from" ] || continue
+  dir=$(cd "$from" 2>/dev/null && pwd -P) || continue
+  common=
+  while [ -n "$dir" ]; do
+    if [ -d "$dir/.git" ]; then
+      common=$dir/.git
+      break
+    elif [ -f "$dir/.git" ]; then
+      # A worktree's `.git` is a file that names <common dir>/worktrees/<name>; a submodule's names another place.
+      read -r _ common <"$dir/.git"
+      case $common in /*/worktrees/*) common=${common%/worktrees/*} ;; *) guard ;; esac
+      break
+    fi
+    dir=${dir%/*}
+  done
+  [ -n "$common" ] && [ -f "$common/localix-loop/sessions/$id" ] && guard
+done
+exit 0

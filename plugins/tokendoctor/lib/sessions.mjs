@@ -12,7 +12,8 @@
 // the sessions and re-exports what the commands and tests import from here.
 import { homedir } from 'node:os'
 import { analyzeSession, withInline } from './analyze.mjs'
-import { cost, family, responses } from './requests.mjs'
+import { summaryTimes } from './compaction.mjs'
+import { after, contextOf, cost, family, responses } from './requests.mjs'
 import { loadSubagents, projectsSeen, sessionFiles, sinceOf, uncounted } from './session-files.mjs'
 import { readOr, readRows } from './transcript.mjs'
 
@@ -36,8 +37,19 @@ export function loadSessions(configDir, options) {
     .filter((s) => s.turns > 0)
 }
 
-// Per session: its main conversation's usage, request by request, and what its subagents cost (which
-// a smaller window in the main conversation leaves as it was). For lib/replay.mjs.
+/**
+ * A session's main conversation as lib/replay.mjs reads it: its usage, request by request, and the
+ * context each of its own summaries left.
+ */
+export function usageOf(rows) {
+  const main = responses(rows).filter((r) => !r.isSidechain)
+  const next = (at) => main[after(main, at, (m) => m.timestamp)]
+  const left = summaryTimes(rows).map((at) => contextOf(next(at)?.message.usage ?? {})).filter((n) => n > 0)
+  return { left, models: [...new Set(main.map((r) => family(r.message.model)))], usage: main.map((r) => ({ usage: r.message.usage, model: r.message.model })) }
+}
+
+// Per session: `usageOf`, and what its subagents cost, which a smaller window in the main conversation
+// leaves as it was. For lib/replay.mjs.
 export function loadUsage(configDir, options) {
   const since = sinceOf(options?.days)
   const seenIn = projectsSeen()
@@ -47,10 +59,9 @@ export function loadUsage(configDir, options) {
       if (!all) return []
       const seen = seenIn(project)
       const rows = uncounted(all, seen, since)
-      const main = responses(rows).filter((r) => !r.isSidechain)
       // Subagents, with the sidechain lines the main file holds itself (a line a subagent file has too counts once).
       const agents = withInline(rows, loadSubagents(file, seen, since)).reduce((n, a) => n + responses(a.rows).reduce((m, r) => m + cost(r.message.usage, r.message.model), 0), 0)
-      return [{ project, file, models: [...new Set(main.map((r) => family(r.message.model)))], usage: main.map((r) => ({ usage: r.message.usage, model: r.message.model })), agents }]
+      return [{ project, file, ...usageOf(rows), agents }]
     })
     .filter((s) => s.usage.length)
 }

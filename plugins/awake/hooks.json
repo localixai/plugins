@@ -29,7 +29,7 @@
       {
         "command": "./bin/awake",
         "args": [
-          "hook"
+          "stop"
         ]
       }
     ]

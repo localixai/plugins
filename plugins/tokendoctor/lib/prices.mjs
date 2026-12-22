@@ -1,9 +1,9 @@
 // What a request costs at the Claude API's list prices, by model, from the usage Claude Code records
 // with each response. Source: https://platform.claude.com/docs/en/about-claude/pricing, read
-// 2026-12-01. These are API prices: a Pro or Max plan's limits are not published per kind of token,
+// 2026-12-22. These are API prices: a Pro or Max plan's limits are not published per kind of token,
 // so on a plan this is what the same work would cost on the API, not what it took from the plan.
 
-export const PRICES = { source: 'https://platform.claude.com/docs/en/about-claude/pricing', checked: '2026-12-01' }
+export const PRICES = { source: 'https://platform.claude.com/docs/en/about-claude/pricing', checked: '2026-12-22' }
 
 // Per model: base input and output in $ per million tokens, and what a cache read costs as a share of
 // base input. Cache writes are 1.25x base input (5-minute) and 2x (1-hour) on every model.
@@ -14,6 +14,7 @@ const MODELS = {
   'mythos-5.1': { input: 10, output: 50, read: 0.025 },
   'fable-5': { input: 10, output: 50, read: 0.1 },
   'mythos-5': { input: 10, output: 50, read: 0.1 },
+  'opus-5.6': { input: 4, output: 20, read: 0.05, fast: { input: 8, output: 40 } },
   'opus-5.5': { input: 4, output: 20, read: 0.05, fast: { input: 8, output: 40 } },
   'opus-5': { input: 5, output: 25, read: 0.1, fast: { input: 10, output: 50 } },
   'opus-4.8': { input: 5, output: 25, read: 0.1 },
@@ -22,6 +23,7 @@ const MODELS = {
   'opus-4.5': { input: 5, output: 25, read: 0.1 },
   'opus-4.1': { input: 15, output: 75, read: 0.1 },
   'opus-4': { input: 15, output: 75, read: 0.1 },
+  'sonnet-5.6': { input: 2, output: 10, read: 0.05 },
   'sonnet-5.5': { input: 2, output: 10, read: 0.05 },
   'sonnet-5': { input: 2, output: 10, read: 0.1 },
   'sonnet-4.6': { input: 3, output: 15, read: 0.1 },
@@ -33,25 +35,45 @@ const MODELS = {
   'haiku-4.5': { input: 1, output: 5, read: 0.1 },
 }
 // US-only inference (`inference_geo: "us"`) is 1.1x on every kind, for Claude 4.6 and later.
-const GEO_US = new Set(['fable-5.2', 'mythos-5.2', 'fable-5.1', 'mythos-5.1', 'fable-5', 'mythos-5', 'opus-5.5', 'opus-5', 'opus-4.8', 'opus-4.7', 'opus-4.6', 'sonnet-5.5', 'sonnet-5', 'sonnet-4.6', 'haiku-5.5'])
+const GEO_US = new Set(['fable-5.2', 'mythos-5.2', 'fable-5.1', 'mythos-5.1', 'fable-5', 'mythos-5', 'opus-5.6', 'opus-5.5', 'opus-5', 'opus-4.8', 'opus-4.7', 'opus-4.6', 'sonnet-5.6', 'sonnet-5.5', 'sonnet-5', 'sonnet-4.6', 'haiku-5.5'])
 /** Web search: $10 per 1,000 searches, on top of tokens. Web fetch costs only its tokens. */
 const SEARCH = 0.01
 
-/** The table's key for a model id: 'claude-opus-5-5', 'claude-opus-4-5-20251101' or a Bedrock id → 'opus-5.5', 'opus-4.5'. */
-export function modelKey(id = '') {
-  const m = String(id).toLowerCase().replace(/-\d{8}.*$/, '').match(/(fable|mythos|opus|sonnet|haiku)-(\d+)(?:[-.](\d+))?(?![\d])/)
+const MODEL_ID = /(fable|mythos|opus|sonnet|haiku)-(\d+)(?:[-.](\d+))?(?![\d])/
+/** 5.6 as 506, so 5.10 comes after 5.9. */
+const rank = (major, minor = 0) => Number(major) * 100 + Number(minor)
+/** Each family's newest version in the table: { opus: { key: 'opus-5.6', at: 506 }, ... }. */
+const NEWEST = Object.keys(MODELS).reduce((out, key) => {
+  const [, name, major, minor] = MODEL_ID.exec(key)
+  const at = rank(major, minor)
+  if (!(out[name]?.at >= at)) out[name] = { key, at }
+  return out
+}, {})
+
+/**
+ * The row a model id is priced by: 'claude-opus-5-5', 'claude-opus-4-5-20251101' or a Bedrock id →
+ * { key: 'opus-5.5' }, { key: 'opus-4.5' }. A version newer than the table has is priced as its
+ * family's newest, with `assumed`: a model released after this version of tokendoctor would otherwise
+ * count as free and hide most of the cost. Null for a model of no known family or an older version.
+ */
+export function priceRow(id = '') {
+  const m = MODEL_ID.exec(String(id).toLowerCase().replace(/-\d{8}.*$/, ''))
   if (!m) return null
   const key = m[3] === undefined ? `${m[1]}-${m[2]}` : `${m[1]}-${m[2]}.${m[3]}`
-  return key in MODELS ? key : null
+  if (key in MODELS) return { key, assumed: false }
+  const newest = NEWEST[m[1]]
+  return rank(m[2], m[3]) > newest.at ? { key: newest.key, assumed: true } : null
 }
 
 /**
- * One response's cost in dollars, by kind, at list price; null for a model the table does not have.
- * Reads `speed` (fast mode), `inference_geo` and `server_tool_use` where Claude Code recorded them.
+ * One response's cost in dollars, by kind, at list price; null for a model the table cannot price.
+ * `assumed` names the row of a model newer than the table. Reads `speed` (fast mode), `inference_geo`
+ * and `server_tool_use` where Claude Code recorded them.
  */
 export function usd(usage, model) {
-  const key = modelKey(model)
-  if (!key || !usage) return null
+  const row = priceRow(model)
+  if (!row || !usage) return null
+  const { key } = row
   const p = MODELS[key]
   const w1 = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0
   const w5 = usage.cache_creation?.ephemeral_5m_input_tokens ?? Math.max(0, (usage.cache_creation_input_tokens ?? 0) - w1)
@@ -71,12 +93,13 @@ export function usd(usage, model) {
     search: (usage.server_tool_use?.web_search_requests ?? 0) * SEARCH,
   }
   out.total = out.input + out.cacheWrite + out.cacheRead + out.output + out.search
+  if (row.assumed) out.assumed = key
   return out
 }
 
 /** The prices replay needs for one request: $ per token for a cache read, a 5-minute and a 1-hour write, and output. */
 export function rates(usage, model) {
-  const key = modelKey(model)
+  const key = priceRow(model)?.key
   if (!key) return null
   const p = MODELS[key]
   const prompt = (usage?.input_tokens ?? 0) + (usage?.cache_read_input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0)

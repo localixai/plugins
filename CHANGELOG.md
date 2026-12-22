@@ -7,6 +7,13 @@ own changelog in its folder: [tokendoctor](plugins/tokendoctor/CHANGELOG.md),
 
 ## Unreleased
 
+- **One line installs a plugin:** `claude plugin install <name> --marketplace localixai/plugins`
+  (Claude Code 2.1.292 or later).
+- **The marketplace says more before an install:** a category and tags for every plugin, and
+  localix-twin's author, licence and page. localix-twin is at 0.2.1.
+- **The site is localix.ai/plugins;** the old address redirects.
+- A release moves the Agent Plugins manifest's version too, and its zip leaves out what a plugin is
+  built from.
 - **dispatch joins the hub** (`plugins/dispatch`): sends each task to the agent that already did the
   work, wakes it with its memory, and queues the rest by priority. Its page is
   plugins.localix.ai/dispatch. `claude plugin install dispatch@localix-lab`.

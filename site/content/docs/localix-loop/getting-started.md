@@ -7,9 +7,11 @@ Install localix-loop, write down what done means and how to measure it, and star
 localix-loop is a Claude Code plugin. It needs Node.js 20 or newer and git.
 
 ```sh
-claude plugin marketplace add localixai/plugins
-claude plugin install localix-loop@localix-lab
+claude plugin install localix-loop --marketplace localixai/plugins
 ```
+
+Before Claude Code 2.1.292 that takes two commands: `claude plugin marketplace add localixai/plugins`,
+then `claude plugin install localix-loop@localix-lab`.
 
 Restart Claude Code. To try a clone without installing it, start Claude Code with `claude --plugin-dir /path/to/plugins/plugins/localix-loop`.
 

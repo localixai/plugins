@@ -14,7 +14,7 @@ const TASK = { id: 'b1', type: 'shell', status: 'running', description: 'npm run
 function world(on: On, options: { folder?: boolean; env?: Record<string, string> } = {}) {
   const clock = mock.clock(on, { now: START })
   mock.env(on, { AWAKE_DIR: DIR, ...options.env })
-  const files: Record<string, number> = { activity: START }
+  const files: Record<string, number> = { activity: START, 'keeper.pid': START }
   const writes: string[] = []
   on('fs.stat', (_, e) => {
     if (e.path === DIR && options.folder !== false) {

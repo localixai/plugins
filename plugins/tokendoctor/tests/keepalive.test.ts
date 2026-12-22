@@ -5,7 +5,10 @@ import type { Engine } from 'claude-code/testing'
 const MIN = 60_000
 const H = 60 * MIN
 const MODEL = 'claude-opus-5-5'
-const ON = { pluginConfigs: { 'tokendoctor@tokendoctor': { options: { keepalive: true } } } }
+// As Claude Code's own dialog writes it, under the id the plugin is installed by.
+const ON = { enabledPlugins: { 'tokendoctor@localix-lab': true }, pluginConfigs: { 'tokendoctor@localix-lab': { options: { keepalive: true } } } }
+// As tokendoctor 0.8.0 and older wrote it.
+const ON_OLD = { pluginConfigs: { 'tokendoctor@tokendoctor': { options: { keepalive: true } } } }
 
 // A response that read `read` tokens from the cache and wrote `write` for the given lifetime.
 const usage = (read: number, write = 0, ttl: '1h' | '5m' = '1h'): TurnUsage => ({
@@ -78,6 +81,13 @@ test('on: a ping 6 minutes before each hour runs out, 4 a pause, then none', asy
   await turn($, w, usage(0, 300_000), 1)
   await clock.advance(10 * H)
   expect(w.forks).toEqual([54 * MIN, 108 * MIN, 162 * MIN, 216 * MIN])
+})
+
+test('on under the marketplace’s old name too, as an older version wrote it', async ($, on) => {
+  const { clock, w } = world(on, { settings: ON_OLD })
+  await turn($, w, usage(0, 300_000), 1)
+  await clock.advance(H)
+  expect(w.forks).toEqual([54 * MIN])
 })
 
 test('a ping that finds the cache cold ends the pings', async ($, on) => {

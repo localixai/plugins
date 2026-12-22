@@ -90,6 +90,20 @@
   }
 }
 
+/* A product's page has a longer path on the left. The links give way to it, since the path leads to
+   the same places, and on the narrowest phones its first step does too. */
+@media (max-width: 46rem) {
+  .nav-bar:has(.nav-parent ~ .nav-parent) .nav-links > a.label {
+    display: none;
+  }
+}
+@media (max-width: 24rem) {
+  .nav-brand:has(.nav-parent ~ .nav-parent) > .nav-parent:first-child,
+  .nav-brand:has(.nav-parent ~ .nav-parent) > .nav-parent:first-child + .nav-sep {
+    display: none;
+  }
+}
+
 /* On the landing the bar stays over the page, with no band and no rule under it: what scrolls
    beneath meets a veil, the ground blurred at the top and gone a little below the bar. */
 .nav-over {

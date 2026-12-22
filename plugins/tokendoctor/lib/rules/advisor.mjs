@@ -25,7 +25,8 @@ const ROWS = [
   { main: at('opus', 406, 407), ok: any(at('opus'), at('sonnet', 500), at('haiku', 505)) },
   { main: any(at('sonnet', 500, 505), at('haiku', 505)), ok: any(at('opus', 407), at('sonnet', 500), at('haiku', 505)) },
   { main: at('opus', 407, 500), ok: any(at('opus', 407), at('sonnet', 505)) },
-  { main: at('sonnet', 505), ok: any(at('opus', 500), at('sonnet', 505)) },
+  { main: at('sonnet', 505, 506), ok: any(at('opus', 500), at('sonnet', 505)) },
+  { main: at('sonnet', 506), ok: any(at('opus', 500), at('sonnet', 506)) },
   { main: at('opus', 500), ok: at('opus', 500) },
 ]
 

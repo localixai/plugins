@@ -18,11 +18,11 @@ demo-anything lives in the Localix Lab plugins hub, in `plugins/demo-anything/`;
 bun install              # the workspace (the hub's .githooks run the checks on commit and push)
 scripts/check            # every gate and the tests: what CI runs (--fast: the gates alone)
 scripts/check --all      # also films fixtures/notes through the committed launcher (ffmpeg on PATH)
-bun run build            # the committed bundles, after a change to apps/, packages/ or the skill
+(cd source && bun run build)   # the committed bundles, after a change to source/
 claude --plugin-dir .    # the working tree in a real session, without installing it
 ```
 
-`bun test <file>` runs one test file. `bun apps/cli/src/main.ts record fixtures/notes/demo.json
+In `source/`, `bun test <file>` runs one test file. `bun source/apps/cli/src/main.ts record fixtures/notes/demo.json
 --out /tmp/notes` films the fixture from the sources.
 
 ## The rules

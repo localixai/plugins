@@ -39,18 +39,27 @@ was at each moment), the shortlist named the agent the session chose 17 times. A
 searching the cards with Grep and Read alone did so 11 times, and often ran out of steps among
 1,800 cards. Most of the rest were hand-offs to whichever agent was free, which the queue decides.
 
+How often the hook itself is right was measured on 15 sessions of one person (233 tasks they sent to
+an agent they had chosen), as if each had been a call for a new agent. It held 80 of them. The agent
+it named first was the one they chose in 53% of those, and one of the named in 63%. A wrong hold
+costs one repeated call.
+
 ## The shortlist
 
-`dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the words the
-task repeats that few sessions have, counts a file few sessions wrote above one every session
-wrote, and prefers this session's agents, recent ones, smaller contexts and agents that worked in
-this folder (unless the task names the other folder). Writing the very file a task names is the
-strongest sign: it outweighs a few shared words from elsewhere. The hook uses the same shortlist and
-holds a call only when an agent of the same kind has at least three of those words in its own
-tasks, words that few sessions have, or wrote a file the brief names that few sessions wrote. Paths
-count by their last parts, so the folders every path shares (your home folder, the workspace) match
-nothing, and the words of the folder the work happens in never count as task words: they say
-where, not what.
+`dispatch find "<task>"` lists the five best transcripts with the reasons. It weighs the words
+the task repeats that few sessions have, counts a file few sessions wrote above one every
+session wrote, and prefers this session's agents, recent ones, smaller contexts and agents that
+worked in this folder (unless the task names the other folder). Writing the very file a task
+names is the strongest sign: it outweighs a few shared words from elsewhere. The hook uses the
+same shortlist and holds a call only for an agent of the same kind that worked in this folder,
+or in one the task names, and that did this work. Either it is one of the first two and has at
+least three of those words in its own tasks, words that few sessions have, or wrote a file the
+brief names that few sessions wrote. Or it stands far ahead of every other: a brief often names
+no file ("give the log command a `--json` option"), and the agent that wrote the command still
+scores two and a half times the next one. Then their titles must share two words, and it is
+named once a session. Paths count by their last parts, so the folders every path shares (your
+home folder, the workspace) match nothing, and the words of the folder the work happens in never
+count as task words: they say where, not what.
 
 ## Who can take the work
 

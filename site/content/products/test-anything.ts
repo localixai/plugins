@@ -4,15 +4,13 @@ const GITHUB = 'https://github.com/localixai/plugins/tree/main/plugins/test-anyt
 const DESCRIPTION =
   'Your agent tests any web or native app on macOS, Linux, Android or iOS, reports bugs with video and screenshots, and replays recorded paths with no model.';
 
-const WALK: Media = {
-  kind: 'terminal',
-  label: 'test-anything running three test personas against an app, finding a broken checkout step, and saving a deterministic replay flow',
-  blocks: [
-    { lang: 'shell', text: '› Test http://localhost:4173/ like a first-time user and on a phone' },
-    { ui: [[['ok', '✓'], ['', ' explored 14 screens across desktop + 390px mobile']]] },
-    { ui: [[['bad', '✗'], ['', ' high: coupon field clips submit button at 390px (clip + screenshot saved)']]] },
-    { ui: [[['ok', '→'], ['', ' saved 4 deterministic replay flows · replay runs with no model']]] },
-  ],
+/** Screenshots of the runs the README's table counts, one app on five systems. */
+const SYSTEMS: Media = {
+  kind: 'image',
+  src: '/test-anything.webp',
+  alt: 'One small shop app tested on five systems: in a browser, in a Linux window, in a macOS window, on an Android phone and on an iPhone, each a real screenshot',
+  width: 1800,
+  height: 1126,
 };
 
 const CARDS: Card[] = [
@@ -24,12 +22,26 @@ const CARDS: Card[] = [
   {
     tag: 'Evidence',
     title: 'Every bug comes with video and steps',
-    text: 'Captures expected vs actual behaviour, exact steps, screenshots and clips, plus deterministic detectors for console errors and layout breaks.',
+    text: 'What was expected, what happened, the steps, the screen and a clip. Console errors, failed requests and broken layouts are found with no model at all.',
+    media: {
+      kind: 'video',
+      src: '/films/test-anything-report.mp4',
+      poster: '/films/test-anything-report.webp',
+      width: 960,
+      height: 570,
+      label: 'A tour of one report: three testers on a shop, the counts by severity, a bug with expected, actual, steps and the screen, the detectors’ findings, and the sessions whose paths replay as tests',
+    },
   },
   {
     tag: 'Replay',
     title: 'Replay flows with no model',
-    text: 'Every walked path becomes a replayable check that runs deterministically against new builds and stops on the first visual or behavioural regression.',
+    text: 'Every path the agent walks is saved as a test. It runs against the next build and stops at the first step whose screen differs, with a screenshot of it.',
+  },
+  {
+    tag: 'Measured',
+    title: 'Six seeded bugs, four systems',
+    text: 'One shop with six bugs put in, built natively for each system and tested by one headless Claude Code session. It found all six on Linux, Android and macOS and five on an iPhone, with no false reports, in 4 to 11 minutes and $1.26 to $1.66 a run.',
+    links: [{ href: `${GITHUB}#measured`, label: 'The table' }],
   },
 ];
 
@@ -42,7 +54,7 @@ const landing: LandingContent = {
       { label: 'Get localix-twin', href: 'https://localix.ai/twin' },
     ],
     under: 'Needs Node 20+. Web apps run out of the box; native apps run in localix-twin on Apple silicon.',
-    media: WALK,
+    media: SYSTEMS,
   },
   loop: { title: 'How it works', aside: 'Explore, record, replay', cards: CARDS },
   releases: { title: 'Releases', more: { label: 'Full changelog', href: 'https://github.com/localixai/plugins/blob/main/plugins/test-anything/CHANGELOG.md' } },
@@ -59,8 +71,8 @@ const landing: LandingContent = {
     title: 'Test your next build',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install the plugin', text: '`claude plugin install test-anything@localix-lab`, then restart Claude Code.' },
+      { title: 'Install the plugin', text: '`claude plugin install test-anything --marketplace localixai/plugins` in a terminal.' },
+      { title: 'Restart Claude Code', text: 'A session that is open already does not have the plugin; a new one does.' },
       { title: 'Ask your agent to test', text: 'Point it at a local URL or native build and ask it to walk through like a real user.' },
     ],
     links: [
@@ -78,8 +90,14 @@ const product: ProductPage = {
   title: 'test-anything: explore any app, record bugs and replay tests without a model',
   line: 'Explore any app, record bugs and replay tests without a model',
   description: DESCRIPTION,
-  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins\nclaude plugin install test-anything@localix-lab']],
-  shot: WALK,
+  install: [['Claude Code', 'claude plugin install test-anything --marketplace localixai/plugins']],
+  image: {
+    path: '/og-test-anything.png',
+    width: 2400,
+    height: 1260,
+    alt: 'test-anything: your agent tests any app; one shop app in a Linux window, on an Android phone and on an iPhone',
+  },
+  shot: SYSTEMS,
   landing,
   jsonLd: {
     '@type': 'SoftwareApplication',

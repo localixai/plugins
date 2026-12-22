@@ -21,10 +21,10 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="https://plugins.localix.ai/docs/localix-loop">Docs</a> ·
+  <a href="https://localix.ai/plugins/docs/localix-loop">Docs</a> ·
   <a href="bench/README.md">Quality bench</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://plugins.localix.ai/localix-loop">plugins.localix.ai/localix-loop</a>
+  <a href="https://localix.ai/plugins/localix-loop">localix.ai/plugins/localix-loop</a>
 </p>
 
 <p align="center">
@@ -50,8 +50,7 @@ extends the tests instead of replacing them, so a new change can't quietly break
 ## Install
 
 ```bash
-claude plugin marketplace add localixai/plugins
-claude plugin install localix-loop@localix-lab
+claude plugin install localix-loop --marketplace localixai/plugins
 ```
 
 Restart Claude Code, then in a git repository (an empty folder needs only `git init`):
@@ -125,11 +124,11 @@ pre-commit hooks never stop an unattended run.
 
 ## Documentation
 
-**[plugins.localix.ai/docs/localix-loop](https://plugins.localix.ai/docs/localix-loop)** has the rest:
-[the definition file](https://plugins.localix.ai/docs/localix-loop/definition) and every field,
-[how it works](https://plugins.localix.ai/docs/localix-loop/how-it-works) (the judge, the guard, hidden checks, the brief, the
-subagents, long runs), [the commands](https://plugins.localix.ai/docs/localix-loop/commands), [quality](https://plugins.localix.ai/docs/localix-loop/quality) and
-[the limits](https://plugins.localix.ai/docs/localix-loop/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
+**[localix.ai/plugins/docs/localix-loop](https://localix.ai/plugins/docs/localix-loop)** has the rest:
+[the definition file](https://localix.ai/plugins/docs/localix-loop/definition) and every field,
+[how it works](https://localix.ai/plugins/docs/localix-loop/how-it-works) (the judge, the guard, hidden checks, the brief, the
+subagents, long runs), [the commands](https://localix.ai/plugins/docs/localix-loop/commands), [quality](https://localix.ai/plugins/docs/localix-loop/quality) and
+[the limits](https://localix.ai/plugins/docs/localix-loop/limits). To work on localix-loop itself, see [AGENTS.md](AGENTS.md).
 
 ## Support
 

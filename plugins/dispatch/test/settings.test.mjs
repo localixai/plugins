@@ -14,7 +14,7 @@ const saved = (cfg, options, id = 'dispatch@localix-lab') => writeFileSync(join(
 
 test('defaults, then the settings file, then what Claude Code passes a hook', () => {
   const cfg = tmp()
-  assert.deepEqual(loadSettings({}, cfg).values, { maxAgents: 2, routeAgents: true, limitAgents: true, trackAgents: true, restoreQueue: true, days: 30 })
+  assert.deepEqual(loadSettings({}, cfg).values, { maxAgents: 2, routeAgents: true, limitAgents: false, trackAgents: true, restoreQueue: true, days: 30 })
   saved(cfg, { max_agents: 3, route_agents: false, days: '14' })
   const file = loadSettings({}, cfg)
   assert.equal(file.values.maxAgents, 3)
@@ -51,12 +51,61 @@ function busySession(data) {
 const agentCall = { session_id: 's', tool_name: 'Agent', tool_input: { subagent_type: 'general-purpose', description: 'x', prompt: 'y' } }
 const deps = { live: () => new Map(), paths: () => [], buildIndex: () => {} }
 
-test('limit_agents off lets a third agent start; max_agents 3 does too', () => {
+test('no limit unless the person sets one: limit_agents, or a session its own', () => {
   const data = tmp()
   busySession(data)
-  assert.match(handle('agent', agentCall, data, busyEnv(), deps), /"deny"/)
-  assert.equal(handle('agent', agentCall, data, busyEnv({ CLAUDE_PLUGIN_OPTION_LIMIT_AGENTS: 'false' }), deps), '')
-  assert.equal(handle('agent', { ...agentCall, tool_input: { ...agentCall.tool_input, prompt: 'z' } }, data, busyEnv({ CLAUDE_PLUGIN_OPTION_MAX_AGENTS: '3' }), deps), '')
+  const on = { CLAUDE_PLUGIN_OPTION_LIMIT_AGENTS: 'true' }
+  const call = (prompt) => ({ ...agentCall, tool_input: { ...agentCall.tool_input, prompt } })
+  assert.equal(handle('agent', agentCall, data, busyEnv(), deps), '', 'Claude Code runs as many as it likes')
+  assert.match(handle('agent', agentCall, data, busyEnv(on), deps), /"deny".*2 agents are at work/)
+  assert.equal(handle('agent', call('z'), data, busyEnv({ ...on, CLAUDE_PLUGIN_OPTION_MAX_AGENTS: '3' }), deps), '')
+  updateState(data, 's', (st) => {
+    st.max = 1
+  })
+  assert.match(handle('agent', call('own limit'), data, busyEnv(), deps), /the most this session runs at once \(1\)/)
+})
+
+test('a search at work takes no place under the limit', () => {
+  const on = { CLAUDE_PLUGIN_OPTION_LIMIT_AGENTS: 'true' }
+  const ask = (max) => {
+    const data = tmp()
+    updateState(data, 's', (st) => {
+      st.workers = { a1: { busy: true, type: 'general-purpose' }, a2: { busy: true, type: 'Explore' } }
+    })
+    return handle('agent', agentCall, data, busyEnv({ ...on, CLAUDE_PLUGIN_OPTION_MAX_AGENTS: max }), deps)
+  }
+  assert.equal(ask('2'), '')
+  assert.match(ask('1'), /1 agent is at work \(a1\)/)
+})
+
+test('a call let through takes its place at once: two made in one message do not both pass a limit of one', () => {
+  const data = tmp()
+  updateState(data, 's', (st) => {
+    st.max = 1
+  })
+  const call = (prompt, type = 'general-purpose') => handle('agent', { ...agentCall, tool_input: { subagent_type: type, description: 'x', prompt } }, data, busyEnv(), deps)
+  assert.equal(call('a search', 'Explore'), '', 'a search takes no place')
+  assert.equal(call('first'), '')
+  assert.match(call('second'), /1 agent is at work \(one just starting\)/)
+  // Its start takes the place over, its stop frees it.
+  const event = { session_id: 's', agent_id: 'a1', agent_type: 'general-purpose' }
+  handle('start', event, data, busyEnv(), deps)
+  assert.deepEqual(readState(data, 's').starting, [])
+  assert.match(call('third'), /1 agent is at work \(a1\)/)
+  handle('stop', event, data, busyEnv(), deps)
+  assert.equal(call('fourth'), '')
+  // An agent that starts while the next call is being looked at is at work too.
+  handle('start', event, data, busyEnv(), deps)
+  handle('stop', event, data, busyEnv(), deps)
+  assert.equal(call('sixth'), '')
+  const meanwhile = { ...deps, buildIndex: () => handle('start', { ...event, agent_id: 'a2' }, data, busyEnv(), deps) } // the hook's last step before it decides
+  assert.match(handle('agent', { ...agentCall, tool_input: { subagent_type: 'general-purpose', description: 'x', prompt: 'seventh' } }, data, busyEnv(), meanwhile), /1 agent is at work \(a2\)/)
+  handle('stop', { ...event, agent_id: 'a2' }, data, busyEnv(), deps)
+  // One that never started (refused by the person, or by another hook) does not hold the place for good.
+  updateState(data, 's', (st) => {
+    st.starting = [Date.now() - 60_000]
+  })
+  assert.equal(call('fifth'), '')
 })
 
 test('route_agents and limit_agents both off: the hook does nothing at all', () => {

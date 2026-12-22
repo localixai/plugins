@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+- **No limit on agents unless you set one.** dispatch held the third subagent of a session and sent
+  it to the queue. Claude Code runs many at once and starts the rest itself as others finish, so
+  `limit_agents` is off by default now. Turn it on in `/config`, or give one session its own with
+  `dispatch max <n>`. The queue still hands out `max_agents` tasks at a time.
+- **A search or a review at work takes no place under the limit.** It was never held, and yet it
+  counted as an agent at work.
+- **A hold comes for a brief with no file and no rare word.** "Give the log command a `--json`
+  option" named nothing the hook looked for, and a fresh agent started while the one that wrote the
+  command stood first by far. It is named now when it scores two and a half times the next of its
+  kind and the two titles share two words, and once a session.
+- **The limit holds for agents started together.** Two started in one message both passed a limit of
+  one, because the first did not count yet while the second was looked at. A call let through now
+  takes its place at once. The limit also holds for a call repeated after an agent was named to it.
+- **A hold never points at another folder's agent.** One that worked on another copy of the project
+  knows other code; pointed at it, the model stopped and asked the person what to do. `find` still
+  lists it. An agent started elsewhere that wrote its files here counts as from here.
+- **The hold tells the model to go on by itself**, waking or repeating, and not to stop and ask.
+- **What waking is worth is measured** (`bench/value.mjs`): the agent that wrote a command, woken for
+  a follow-up on it, cost 45% less than a fresh one and took 56% less time, 3 runs of 3.
+- **The hook is measured on 15 sessions**, not one (`bench/holds.mjs`): of 80 calls held, the agent
+  named first was the one the person chose in 53%, and one of the named in 63%. It holds 51% of new
+  agents, against 60% before.
+
 ## 0.1.2
 
 - **Files written from the shell count.** A file an agent wrote with `cat > file`, `>>`, `tee`,

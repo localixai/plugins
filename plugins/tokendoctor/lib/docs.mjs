@@ -37,10 +37,33 @@ export function parseEnvVars(md) {
   return vars
 }
 
+// How the docs open the row of a key that is on its way out or gone: "Deprecated; use …", "Removed in
+// v2.1.277 …", "Accepted for compatibility …", "The advisor is deprecated and turns off …".
+const RETIRED = /^\\?\[?(deprecated|removed (in|on)|accepted for compatibility)\b|\bis deprecated\b/i
+
+/**
+ * What the docs call deprecated or removed: each key with their own first sentence about it, and the
+ * next where it says what to use instead, as plain text. From the index table of settings-reference.md (`| [\`key\`](#key) | what it does | …`) or the
+ * tables of env-vars.md (`| \`NAME\` | what it does |`).
+ */
+export function parseRetired(md) {
+  const out = new Map()
+  for (const m of md.matchAll(/^\| \[?`([A-Za-z][\w.]*)`(?:\]\([^)]*\))? \| ([^|]*)/gm)) {
+    const text = m[2].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\\?\[DEPRECATED\]/, 'Deprecated:').trim()
+    const first = /^.*?[.](?=\s|$)(?<!\bv\d+[.])/s.exec(text)?.[0] ?? `${text}.`
+    if (RETIRED.test(first)) out.set(m[1], first + (/^\s+Use .*?[.](?=\s|$)/.exec(text.slice(first.length))?.[0] ?? ''))
+  }
+  return out
+}
+
 /** The parsed docs, or null when there are none to read. */
 export function docsIndex(pages) {
   if (!pages['settings-reference'] || !pages['env-vars']) return null
-  return { settings: parseSettingsKeys(pages['settings-reference']), env: parseEnvVars(pages['env-vars']) }
+  return {
+    settings: parseSettingsKeys(pages['settings-reference']),
+    env: parseEnvVars(pages['env-vars']),
+    retired: { settings: parseRetired(pages['settings-reference']), env: parseRetired(pages['env-vars']) },
+  }
 }
 
 /**

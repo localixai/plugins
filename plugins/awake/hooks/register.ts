@@ -1,5 +1,5 @@
 import type { EngineInterface, Register } from 'claude-code'
-import { label, stateDir, untilChange, windowSeconds } from './label'
+import { label, START_MS, stateDir, untilChange, windowSeconds } from './label'
 
 // Two things, both read-only for the person's system but one file of our own:
 //
@@ -14,7 +14,7 @@ const TICK_MS = 30_000
 const PULSE_MS = 60_000
 const AFTER_PROMPT_MS = 1_000
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
   let show: (() => Promise<void>) | undefined
   const turns = new Set<string>()
   let calls = 0
@@ -31,8 +31,9 @@ export const register: Register = on => {
       USER: await $.env.get('USER'),
     })
     if (!dir) return result
-    const window = windowSeconds(await $.env.get('AWAKE_SECONDS'))
+    const window = windowSeconds(await $.env.get('AWAKE_SECONDS'), options.minutes)
     let pulsed = -Infinity
+    let alone: number | undefined
     let wait = TICK_MS
     show = async () => {
       let now = await $.clock.now()
@@ -40,13 +41,17 @@ export const register: Register = on => {
         await $.fs.write(`${dir}/activity`, '')
         pulsed = now = await $.clock.now()
       }
-      const [activity, failed] = await Promise.all([
+      const [activity, failed, keeper] = await Promise.all([
         timeOf($, `${dir}/activity`),
         timeOf($, `${dir}/failed`),
+        timeOf($, `${dir}/keeper.pid`),
       ])
-      $.ui.status(label({ now, activity, failed, window, tasks }))
+      // Since when there is work and no keeper: one that is starting has a moment to come.
+      alone = keeper === undefined && untilChange({ now, activity, window }) ? (alone ?? now) : undefined
+      const since = alone === undefined ? undefined : now - alone
+      $.ui.status(label({ now, activity, failed, keeper, since, window, tasks }))
       const change = untilChange({ now, activity, window }) ?? TICK_MS
-      wait = Math.min(TICK_MS, change)
+      wait = Math.min(TICK_MS, change, alone === undefined ? TICK_MS : START_MS)
     }
     const loop = async () => {
       await show?.()

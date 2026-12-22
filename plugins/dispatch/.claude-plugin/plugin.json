@@ -16,13 +16,13 @@
     "resume"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "homepage": "https://plugins.localix.ai/dispatch",
+  "homepage": "https://localix.ai/plugins/dispatch",
   "repository": "https://github.com/localixai/plugins",
   "userConfig": {
     "max_agents": {
       "type": "number",
       "title": "Agents at work at once",
-      "description": "How many subagents may work at the same time. A new one waits in the queue beyond this. A session can set its own with `dispatch max <n>`.",
+      "description": "How many subagents the queue hands work to at the same time. A session can set its own with `dispatch max <n>`.",
       "default": 2,
       "min": 1,
       "max": 8
@@ -36,8 +36,8 @@
     "limit_agents": {
       "type": "boolean",
       "title": "Hold new subagents at the limit",
-      "description": "When the limit of agents is at work, stop a new one and point Claude at the queue.",
-      "default": true
+      "description": "When that many agents are at work, stop a new one and point Claude at the queue. Off, Claude Code starts as many as it likes; `dispatch max <n>` turns it on for one session.",
+      "default": false
     },
     "track_agents": {
       "type": "boolean",

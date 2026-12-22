@@ -2,6 +2,7 @@
 # awake: keeps the computer awake while an agent works.
 #
 #   awake hook      the hook of every event that means work; the event's JSON on stdin
+#   awake stop      the same for the agent's answer, whose event also says what it still waits on
 #   awake status    whether the computer is held awake, and for how long
 #
 # The hook is the hot path, run on every tool call of every agent: it marks the activity, checks
@@ -10,6 +11,15 @@
 # never changes what the agent does.
 
 root=${0%/*}/..
+
+# What the person set in Claude Code (/config, or /plugin configure awake). The AWAKE_* variables
+# stand over it; only digits reach the arithmetic.
+case ${CLAUDE_PLUGIN_OPTION_MINUTES:-} in
+'' | *[!0-9]*) ;;
+*) AWAKE_SECONDS=${AWAKE_SECONDS:-$((CLAUDE_PLUGIN_OPTION_MINUTES * 60))} && export AWAKE_SECONDS ;;
+esac
+[ "${CLAUDE_PLUGIN_OPTION_DISPLAY:-}" != true ] || { AWAKE_DISPLAY=${AWAKE_DISPLAY:-on} && export AWAKE_DISPLAY; }
+
 dir=${AWAKE_DIR:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/localix-awake-${USER:-$(id -u)}}
 
 case $1 in
@@ -18,20 +28,32 @@ status)
   echo "Not held: $(cat "$dir/failed" 2>/dev/null || echo 'node is not on PATH')"
   exit 0
   ;;
-hook) ;;
+hook | stop) ;;
 *)
-  echo "usage: awake hook | awake status" >&2
+  echo "usage: awake hook | awake stop | awake status" >&2
   exit 2
   ;;
 esac
 
-# Read the event to its end: a client may still be writing it when the hook would exit.
-cat >/dev/null
+# Read the event to its end: a client may still be writing it when the hook would exit. Only an
+# answer's is kept, to see whether the agent left work running in the background.
+event=
+if [ "$1" = stop ]; then event=$(cat); else cat >/dev/null; fi
 
 case ${AWAKE:-on} in 0 | off | false | no) exit 0 ;; esac
 
 [ -d "$dir" ] || mkdir -p -m 700 "$dir" 2>/dev/null || exit 0
 touch "$dir/activity" 2>/dev/null || exit 0
+
+# What the agent still waits on after its answer stands in the event (`background_tasks`); a quote
+# inside a message is escaped there, so this text is the field itself. The mark is named for the
+# client's process, and the keeper holds on while that process lives (lib/state.mjs, `waiting`).
+if [ "$1" = stop ]; then
+  case $event in
+  *'"background_tasks":[{'*) : >"$dir/waiting.$PPID" ;;
+  *) rm -f "$dir/waiting.$PPID" ;;
+  esac
+fi 2>/dev/null
 
 # The keeper is alive: it reads the activity's time itself when its timer fires.
 if read -r pid 2>/dev/null <"$dir/keeper.pid" && kill -0 "$pid" 2>/dev/null; then

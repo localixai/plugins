@@ -57,7 +57,7 @@ These facts were checked on Claude Code 2.1.346, and the whole chain again on 2.
 | `scripts/hook.mjs` | The hooks' entry: reads the event, prints what `lib/hooks.mjs` says, swallows failures |
 | `skills/route/`, `skills/queue/` | `/dispatch:route` (search, choose, wake, queue) and `/dispatch:queue` |
 | `test/` | `node --test`, on throwaway configuration folders (`test/helpers.mjs`) |
-| `bench/` | The search measured on a real past session: `replay.mjs` (the ranked search and the hook), `organic.mjs` (a model with Grep and Read on the cards), `history.mjs` (the session as of each moment); `live.mjs`, the whole chain in real sessions. Results in `bench/RESULTS.md` |
+| `bench/` | The search measured on a real past session: `replay.mjs` (the ranked search and the hook), `organic.mjs` (a model with Grep and Read on the cards), `history.mjs` (the session as of each moment), `holds.mjs` (how often the hook names the right agent, over many sessions); `live.mjs`, the whole chain in real sessions; `value.mjs`, what waking is worth against a fresh agent. Results in `bench/RESULTS.md` |
 
 ## Rules
 
@@ -82,9 +82,18 @@ These facts were checked on Claude Code 2.1.346, and the whole chain again on 2.
 - **D4 Routing happens without being asked, and says only what helps.** Before the main session
   starts a subagent (PreToolUse on Agent), the hook ranks the catalog against the brief.
   - When a warm agent of the same type did this work, it stops the call once and names that agent,
-    its card and how to wake it.
-  - When the session's limit of agents is at work, it stops the call and points at the queue.
-  - The same call repeated goes through, so the model keeps the choice (D2).
+    its card and how to wake it. "Did this work" is one of the first two with the brief's rare words
+    in its own tasks or a rare file the brief names, or an agent far ahead of every other of its kind
+    whose title shares two words with the call's. Far ahead alone is not enough: where one agent
+    worked in a folder, it is far ahead for any task there. Such an agent is offered once a session.
+  - Never one that worked in another folder the task does not name: it knows another copy of the
+    code, and a model pointed at it stopped to ask the person instead of going on.
+  - Where the person set a limit (`limit_agents`, off by default, or `dispatch max <n>` for the
+    session) and that many agents are at work, it stops the call and points at the queue. A search
+    or a review at work takes no place. A call let through takes its place at once (`starting` in
+    the session's state), not when its agent starts: two can be made in one message.
+  - The same call is never stopped twice for one reason, so the model keeps the choice (D2). One
+    repeated after an agent was named can still meet the limit; one repeated after the queue starts.
   - It never stops a subagent's own calls, a fork, or a search, plan, review or check agent: those
     start fresh on purpose.
   - Every other hook prints nothing unless there is something to say.
@@ -119,8 +128,9 @@ npm test && npm run validate
 ```
 
 A change to the digest, the ranking or the hook's notion of "warm" is measured before and after
-with `node bench/replay.mjs <session id> --summary` on a session that dispatched work (see
-`bench/RESULTS.md`), and a change to the cards or the skill with `bench/organic.mjs`. A change to
+with `node bench/replay.mjs <session id> --summary` on a session that dispatched work and with
+`node bench/holds.mjs --sessions 5` on several (see `bench/RESULTS.md`), and a change to the cards or
+the skill with `bench/organic.mjs`. A change to
 what the hooks print, the skills or the commands they name runs `node bench/live.mjs` (real
 sessions on Haiku, about $0.20). A change to how the index is read keeps every digest the same: build
 one with the old code and one with the new on the same transcripts and compare.

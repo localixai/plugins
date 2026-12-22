@@ -1,0 +1,281 @@
+{
+ "when": "2026-12-22 03:48",
+ "task": "workday",
+ "tests": 307,
+ "steps": 7,
+ "model": "claude-haiku-5-5",
+ "window": 100000,
+ "effort": null,
+ "timeout_s": 1800,
+ "repeat": 2,
+ "note": "Claude Code 2.1.354: a summary (written at once since 2.1.341) against the slide with short pointers",
+ "machine": "Darwin arm64 26.6.2",
+ "claude": "2.1.354 (Claude Code)",
+ "load": 137.4,
+ "arms": [
+  {
+   "label": "factory",
+   "profile": "factory",
+   "slide": false,
+   "slideTo": null,
+   "reads": false,
+   "plugin": null,
+   "version": null
+  },
+  {
+   "label": "slide",
+   "profile": "factory",
+   "slide": true,
+   "slideTo": 25,
+   "reads": false,
+   "plugin": "/tmp/plg-audit/td-bench",
+   "version": "0.8.0 a3db3a74"
+  }
+ ],
+ "runs": [
+  {
+   "status": "success",
+   "cost_usd": 0.2485,
+   "requests": 45,
+   "input_tokens": 90,
+   "cache_read": 1572778,
+   "cache_write": 237306,
+   "output_tokens": 216621,
+   "max_context": 64308,
+   "avg_context": 40226,
+   "compactions": 5,
+   "summaries": 5,
+   "slides": 0,
+   "compact_s": 94.3,
+   "reads": 13,
+   "rereads": 5,
+   "edits": 13,
+   "bash": 26,
+   "failed_tools": 0,
+   "label": "factory",
+   "run": 0,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 1061.6,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 87,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 61.2
+    },
+    {
+     "pass": 69,
+     "wall_s": 110.8
+    },
+    {
+     "pass": 141,
+     "wall_s": 396.3
+    },
+    {
+     "pass": 214,
+     "wall_s": 323.7
+    },
+    {
+     "pass": 261,
+     "wall_s": 79.1
+    },
+    {
+     "pass": 307,
+     "wall_s": 81.2
+    },
+    {
+     "pass": 307,
+     "wall_s": 9.3
+    }
+   ]
+  },
+  {
+   "status": "success",
+   "cost_usd": 0.1643,
+   "requests": 32,
+   "input_tokens": 64,
+   "cache_read": 1195378,
+   "cache_write": 266747,
+   "output_tokens": 197988,
+   "max_context": 65450,
+   "avg_context": 45693,
+   "compactions": 5,
+   "summaries": 0,
+   "slides": 5,
+   "compact_s": 0.3,
+   "reads": 8,
+   "rereads": 0,
+   "edits": 10,
+   "bash": 22,
+   "failed_tools": 6,
+   "label": "slide",
+   "run": 0,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 844.1,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 82,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 57
+    },
+    {
+     "pass": 69,
+     "wall_s": 111.6
+    },
+    {
+     "pass": 141,
+     "wall_s": 202.1
+    },
+    {
+     "pass": 214,
+     "wall_s": 262.4
+    },
+    {
+     "pass": 261,
+     "wall_s": 139.1
+    },
+    {
+     "pass": 307,
+     "wall_s": 64.5
+    },
+    {
+     "pass": 307,
+     "wall_s": 7.3
+    }
+   ]
+  },
+  {
+   "status": "success",
+   "cost_usd": 0.2705,
+   "requests": 49,
+   "input_tokens": 98,
+   "cache_read": 1723407,
+   "cache_write": 252138,
+   "output_tokens": 248657,
+   "max_context": 66737,
+   "avg_context": 40319,
+   "compactions": 6,
+   "summaries": 6,
+   "slides": 0,
+   "compact_s": 117,
+   "reads": 10,
+   "rereads": 4,
+   "edits": 13,
+   "bash": 30,
+   "failed_tools": 1,
+   "label": "factory",
+   "run": 1,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 1153.9,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 87,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 68.8
+    },
+    {
+     "pass": 69,
+     "wall_s": 104.6
+    },
+    {
+     "pass": 141,
+     "wall_s": 499.3
+    },
+    {
+     "pass": 214,
+     "wall_s": 306
+    },
+    {
+     "pass": 261,
+     "wall_s": 82.2
+    },
+    {
+     "pass": 307,
+     "wall_s": 83.5
+    },
+    {
+     "pass": 307,
+     "wall_s": 9.5
+    }
+   ]
+  },
+  {
+   "status": "success",
+   "cost_usd": 0.1469,
+   "requests": 33,
+   "input_tokens": 66,
+   "cache_read": 1166487,
+   "cache_write": 249044,
+   "output_tokens": 170931,
+   "max_context": 58568,
+   "avg_context": 42897,
+   "compactions": 5,
+   "summaries": 0,
+   "slides": 5,
+   "compact_s": 0.1,
+   "reads": 7,
+   "rereads": 0,
+   "edits": 13,
+   "bash": 26,
+   "failed_tools": 0,
+   "label": "slide",
+   "run": 1,
+   "exit": 0,
+   "killed": null,
+   "wall_s": 736.4,
+   "pass": 307,
+   "fail": 0,
+   "solved": true,
+   "tampered": [],
+   "cache_pct": 82,
+   "advice": [],
+   "steps": [
+    {
+     "pass": 27,
+     "wall_s": 54.1
+    },
+    {
+     "pass": 69,
+     "wall_s": 122.2
+    },
+    {
+     "pass": 141,
+     "wall_s": 166.5
+    },
+    {
+     "pass": 214,
+     "wall_s": 223.5
+    },
+    {
+     "pass": 261,
+     "wall_s": 91.7
+    },
+    {
+     "pass": 307,
+     "wall_s": 70.5
+    },
+    {
+     "pass": 307,
+     "wall_s": 7.9
+    }
+   ]
+  }
+ ]
+}

@@ -25,10 +25,14 @@ Audit the Claude Code configuration for the current project (or `$ARGUMENTS` if 
    (`~/.claude/projects/<project path with / as ->/memory/`, its `MEMORY.md` and the files it
    lists) and the instruction files `facts.instructionFiles` lists: the files that load at launch,
    such as `~/.claude/CLAUDE.md`, `CLAUDE.local.md`, the project's `CLAUDE.md`, `AGENTS.md` when
-   Claude Code reads it, `.claude/rules/` files without `paths:`, and what they import). Use your own judgment: point out anything there that makes
+   Claude Code reads it, `.claude/rules/` files without `paths:`, and what they import). The
+   `instruction-*` findings already quote the lines written for older models (capitals as volume,
+   rituals of checking again, scripted reasoning, forced delegation): build on them rather than
+   searching for those again. Use your own judgment for the rest: point out anything that makes
    Claude spend more than the work needs, contradicts the settings or another instruction, is stale,
-   or is unsafe to keep. Quote `file:line` and say how to rewrite it. Where an instruction is
-   plainly the person's own choice, show what it costs and leave the choice to them.
+   or is unsafe to keep. Quote `file:line` and say how to rewrite it: the goal, the reason and what
+   "done" means, in place of fixed steps or volume. Where an instruction is plainly the person's own
+   choice, show what it costs and leave the choice to them.
 6. **Read the docs as they are today.** The audit checked every settings key and `env` variable
    against Claude Code's current settings reference and variable list (`facts.docs` says when they
    were read; null means offline with no copy, so those checks were skipped: say so). To explain a

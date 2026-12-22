@@ -14,16 +14,16 @@ const WAITING = {
 } as const;
 
 /** What awake and macOS printed on the author's Mac a moment after a hook marked work
- *  (2026-12-03): the keeper, and the caffeinate it holds the computer with until it exits. The hero
+ *  (2026-12-22): the keeper, and the caffeinate it holds the computer with until it exits. The hero
  *  of awake's page and its card on the hub's row. */
 const STATUS: Media = {
   kind: 'terminal',
-  label: 'In a terminal: awake status says the computer is held by keeper 18952 for 898 more seconds; pgrep shows caffeinate -dims waiting on that keeper',
+  label: 'In a terminal: awake status says the computer is held by keeper 38122 for another 899 seconds; pgrep shows caffeinate -ims waiting on that keeper',
   blocks: [
     { lang: 'shell', text: '$ awake status' },
-    { ui: [[['ok', 'Awake:'], ['', ' held by keeper '], ['hi', '18952'], ['', ', 898s after the last activity.']]] },
-    { lang: 'shell', text: '$ pgrep -fl "caffeinate -dims"' },
-    { ui: [[['dim', '19052 '], ['', 'caffeinate -dims -w '], ['hi', '18952']]] },
+    { ui: [[['ok', 'Awake:'], ['', ' held by keeper '], ['hi', '38122'], ['', ' for another 899s, longer if an agent works.']]] },
+    { lang: 'shell', text: '$ pgrep -fl "caffeinate -ims"' },
+    { ui: [[['dim', '38157 '], ['', 'caffeinate -ims -w '], ['hi', '38122']]] },
   ],
 };
 
@@ -31,7 +31,7 @@ const CARDS: Card[] = [
   {
     tag: 'Hold',
     title: 'Awake while the agent works',
-    text: 'Every prompt, tool call, tool result, subagent, compaction and answer counts as work. The computer stays awake until 15 minutes after the last one, then your own sleep settings apply again.',
+    text: 'Every prompt, tool call, tool result, subagent, compaction and answer counts as work. The computer stays awake until 15 minutes after the last one, then your own sleep settings apply again. The display sleeps and locks as you set it.',
     links: [{ href: `${DOCS}/getting-started`, label: 'Getting started' }],
     media: {
       kind: 'image',
@@ -44,20 +44,20 @@ const CARDS: Card[] = [
   {
     tag: 'Wait',
     title: 'Background work counts',
-    text: 'A model turn still running, a tool call that takes long, a build started with `run_in_background`, a background subagent or a monitor: while any of them lasts, the computer stays awake. Waiting for you on a prompt does not count.',
-    links: [{ href: `${DOCS}/getting-started#what-counts-as-work`, label: 'What counts as work' }],
+    text: 'Claude Code itself lets a Mac sleep half a minute after it answers, a build still running or not. awake holds while a background command, subagent or monitor lasts, and through a `claude -p` run, which Claude Code never holds.',
+    links: [{ href: `${DOCS}/getting-started#what-claude-code-does-by-itself`, label: 'What Claude Code does by itself' }],
     media: WAITING,
   },
   {
     tag: 'One',
     title: 'One hold for every agent',
-    text: 'Ten sessions in three clients start one background process, which holds the computer with `caffeinate` on macOS and `systemd-inhibit` on Linux. On a tool call the hook runs a short shell script that updates one file’s time.',
+    text: 'Ten sessions in three clients start one background process, which holds the computer with `caffeinate` on macOS and `systemd-inhibit` on Linux. The hook is a short shell script that updates one file’s time, and no tool call waits for it.',
     links: [{ href: `${DOCS}/settings#how-it-holds`, label: 'How it holds' }],
   },
   {
     tag: 'Status',
     title: 'It tells you when it can’t',
-    text: 'The status line shows the minutes left, or `awake: not held` when the system refused the hold. `awake status` in a shell says why.',
+    text: 'The status line shows the minutes left, or `awake: not held` when the system refused the hold or nothing holds the computer. `awake status` in a shell says why.',
     links: [{ href: `${DOCS}/getting-started#is-it-holding-now`, label: 'Is it holding now?' }],
     media: {
       kind: 'image',
@@ -93,8 +93,8 @@ const landing: LandingContent = {
     title: 'Leave the long task running',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Add the marketplace', text: '`claude plugin marketplace add localixai/plugins` in a terminal.' },
-      { title: 'Install the plugin', text: '`claude plugin install awake@localix-lab`, then restart Claude Code.' },
+      { title: 'Install the plugin', text: '`claude plugin install awake --marketplace localixai/plugins` in a terminal.' },
+      { title: 'Restart Claude Code', text: 'A session that is open already does not have the plugin; a new one does.' },
       { title: 'Walk away', text: 'The status line shows the hold. It needs `node` 20 or newer, on macOS or Linux.' },
     ],
     links: [
@@ -112,12 +112,12 @@ const product: ProductPage = {
   title: 'awake: your computer stays awake while the agent works',
   line: 'Your computer stays awake while the agent works',
   description: DESCRIPTION,
-  install: [['Claude Code', 'claude plugin marketplace add localixai/plugins\nclaude plugin install awake@localix-lab']],
+  install: [['Claude Code', 'claude plugin install awake --marketplace localixai/plugins']],
   image: {
     path: '/og-awake.png',
-    width: 1280,
-    height: 640,
-    alt: 'awake: the status line under Claude Code’s prompt while the computer is held awake',
+    width: 2400,
+    height: 1260,
+    alt: 'awake: your computer stays awake; in a terminal, awake status and the caffeinate that holds the computer',
   },
   shot: STATUS,
   landing,

@@ -8,14 +8,13 @@
 <h1 align="center">test-anything</h1>
 
 <p align="center">
-  <strong>Exploring what's next, and making it.</strong>
+  <strong>Your agent tests the app, and its path becomes a test</strong>
 </p>
 
 <p align="center">
-  Your agent tests any app: a web app in Chromium, or a native app on macOS, Linux, Android or an
-  iPhone in a twin, and Windows by its screen. It reports bugs with a clip and a screenshot,
-  detectors catch what needs no judgment, and every path it walks becomes a test that replays with
-  no model. An Agent Plugins plugin.
+  A web app in Chromium, or a native app on macOS, Linux, Android or an iPhone in a twin, and
+  Windows by its screen. It reports bugs with a clip and a screenshot, detectors catch what needs
+  no judgment, and every path it walks replays later with no model.
 </p>
 
 <p align="center">
@@ -31,7 +30,8 @@
   <a href="#every-system">Every system</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#measured">Measured</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://localix.ai/plugins/test-anything">localix.ai/plugins/test-anything</a>
 </p>
 
 <p align="center">
@@ -39,18 +39,17 @@
 </p>
 
 > [!NOTE]
-> Version 0.1. It runs inside your agent: Claude Code, or any client of Agent Plugins 1.1. The
+> It runs inside your agent: Claude Code, or any client of Agent Plugins 1.1. The
 > plugin's MCP server needs Node 20 or later. A web app needs nothing else; a native app runs in a
 > twin of [localix-twin](https://github.com/localixai/localix-twin) on a Mac with Apple silicon,
 > and the agent sets that up itself the first time.
 
 ## Quick start
 
-1. Add the plugin in Claude Code:
+1. Add the plugin to Claude Code:
 
-   ```
-   /plugin marketplace add localixai/plugins
-   /plugin install test-anything@localix-lab
+   ```sh
+   claude plugin install test-anything --marketplace localixai/plugins
    ```
 
    Another Agent Plugins client installs this folder as it installs any plugin: it reads

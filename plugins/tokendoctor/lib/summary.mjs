@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { replay as keepaliveReplay } from './keepalive.mjs'
 import { REREAD_WINDOW } from './compaction.mjs'
 import { add, round2, TOP_FAMILIES } from './requests.mjs'
+import { blankOverlap, mergeOverlap } from './overlap.mjs'
 import { blankTools, mergeTools } from './tooltally.mjs'
 
 const BIG_CONTEXT = 400000
@@ -14,17 +15,20 @@ const IMAGE = /\.(png|jpe?g|gif|webp)$/i
 
 // Pure: sessions in, totals and findings out.
 export function summarize(sessions) {
-  const t = { sessions: sessions.length, cost: 0, mainCost: 0, hiddenCost: 0, unpriced: 0, bigContextCost: 0, output: 0, thinking: 0, byModel: {}, agents: {}, rebuilds: {}, compactions: [] }
+  const t = { sessions: sessions.length, cost: 0, mainCost: 0, hiddenCost: 0, unpriced: 0, assumed: {}, bigContextCost: 0, output: 0, thinking: 0, byModel: {}, agents: {}, rebuilds: {}, compactions: [] }
   const reads = {}
   const tools = { main: blankTools(), subagents: blankTools() }
   const runs = []
+  const redone = blankOverlap()
   for (const s of sessions) {
+    mergeOverlap(redone, s.overlap)
     if (s.tools) { mergeTools(tools.main, s.tools.main); mergeTools(tools.subagents, s.tools.subagents) }
     runs.push(...(s.runs ?? []))
     t.cost += s.cost
     t.mainCost += s.mainCost
     t.hiddenCost += s.hiddenCost ?? 0
     t.unpriced += s.unpriced ?? 0
+    for (const [k, n] of Object.entries(s.assumed ?? {})) add(t.assumed, k, n)
     t.bigContextCost += s.bigContextCost
     t.output += s.output
     t.thinking += s.thinking
@@ -56,8 +60,10 @@ export function summarize(sessions) {
       detail:
         (avgPre ? `Compaction ran at about ${Math.round(avgPre / 1000)}K tokens on average. ` : '') +
         'Every turn re-sends the whole context, so turns late in a long conversation cost the most. ' +
-        'A smaller autoCompactWindow compacts earlier; /clear between unrelated tasks starts fresh.',
-      doc: 'https://code.claude.com/docs/en/model-config.md#set-the-auto-compact-window',
+        'Claude Code 2.1.334 and later compacts near 400K by itself; past that point were an older version, a larger ' +
+        'window saved with /autocompact, a resumed conversation or a scheduled task. `/autocompact` shows your window, ' +
+        '`/autocompact auto` returns to the default, a smaller one compacts earlier still; /clear between unrelated tasks starts fresh.',
+      doc: 'https://code.claude.com/docs/en/model-config.md#sessions-that-run-past-400k-on-auto',
     })
   }
 
@@ -147,11 +153,25 @@ export function summarize(sessions) {
         (kept.early ? `, and in ${kept.early} you came back within the hour, when the cache was warm anyway. ` : '. ') +
         'tokendoctor.keepalive sends a one-word fork of the conversation shortly before its one-hour cache expires, ' +
         'for contexts of 200K and more, and never on a cache that may be cold: `/tokendoctor keepalive on`.',
-      doc: 'https://plugins.localix.ai/docs/tokendoctor/keepalive',
+      doc: 'https://localix.ai/plugins/docs/tokendoctor/keepalive',
     })
   }
 
-  return { totals: t, findings, usage: usage(tools, runs) }
+  // Delegation that did not save the reading: the files a subagent read, read again by the main conversation.
+  if (redone.runs >= 10 && redone.redone / redone.runs >= 0.25) {
+    findings.push({
+      id: 'subagent-work-redone', severity: 'info',
+      title: `After ${redone.redone} of ${redone.runs} subagent runs that read files, the main conversation read the same files again`,
+      detail:
+        `${redone.files} files, ${Math.round(redone.chars / 1000)}K characters of output read a second time; files the conversation ` +
+        'went on to edit are not counted. A subagent returns a summary, so when the conversation needs the files themselves it ' +
+        'reads them anyway and pays for both. Delegation pays for independent work run in parallel and for output too large to ' +
+        'keep; for a lookup the conversation will need, read in the conversation, or ask the subagent for paths and lines.',
+      doc: 'https://code.claude.com/docs/en/sub-agents.md',
+    })
+  }
+
+  return { totals: t, findings, usage: { ...usage(tools, runs), subagentReadsRedone: redone } }
 }
 
 // Raw figures for the model reading the report to draw its own conclusions from: the tools each side

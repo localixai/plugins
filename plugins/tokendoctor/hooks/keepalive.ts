@@ -1,5 +1,6 @@
 import type { EngineInterface, On, SessionCompactInput, Timer } from 'claude-code'
 import { KEEPALIVE as K, learn, outcome, pingAt, pingsFor, prefixOf, refuse, ttlOf, warm } from '../lib/keepalive.mjs'
+import { ownOptions, pluginId } from '../lib/own-options.mjs'
 
 // Keeps the main conversation's one-hour prompt cache warm through a pause (tokendoctor.keepalive;
 // lib/keepalive.mjs has the numbers and the reasons). A ping goes only when every fact `refuse` asks
@@ -14,7 +15,6 @@ const SCORE = 'keepalive.s0'
 /** The machine's pings of the last day, every session's: `{ at, session, read, write, warm }`. */
 const LOG = 'keepalive.pings'
 const DAY = 24 * 3_600_000
-const USER_ID = 'tokendoctor@tokendoctor'
 
 type Ttl = '1h' | '5m' | null
 /** What the cache holds: when the request that last read or wrote it was sent, its lifetime, its size. */
@@ -201,8 +201,8 @@ export async function keepaliveCompact($: EngineInterface, e: SessionCompactInpu
 }
 
 async function enabled($: EngineInterface) {
-  const s = (await $.settings.read()) as { pluginConfigs?: Record<string, { options?: Record<string, unknown> }> }
-  return s.pluginConfigs?.[USER_ID]?.options?.keepalive === true
+  const s = (await $.settings.read()) as Record<string, unknown>
+  return ownOptions(s, pluginId($.plugin.root, s.enabledPlugins as Record<string, unknown>)).keepalive === true
 }
 
 async function score($: EngineInterface) {

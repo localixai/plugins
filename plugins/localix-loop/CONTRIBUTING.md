@@ -33,7 +33,7 @@ runs `npm run sim` again and keeps its result; the real bench runs only localix-
 
 ## The site
 
-The site is the hub's `site/`: this plugin's page is https://plugins.localix.ai/localix-loop (from
+The site is the hub's `site/`: this plugin's page is https://localix.ai/plugins/localix-loop (from
 `site/content/products/localix-loop.ts`), its docs `site/content/docs/localix-loop/`. `npm run check` in `site/`
 before a push that touches it; a push to `main` publishes it.
 

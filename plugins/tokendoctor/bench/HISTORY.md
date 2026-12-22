@@ -36,3 +36,8 @@ A row per arm per run of `run.ts`, its medians over the runs: whether the task w
 | [2026-11-01 22:32](results/2026-11-01_2232-week/summary.md) | week | haiku-5-5 | each profile's own | advised+slide | 0.4.1 f164c95-dirty, slide 25% | 2 | 2/2 | 307, 307 of 307 | 1548.65 | 2.8244 | 153.5 | 98 | 0 / 1 | 0 | 0 |
 | [2026-11-03 22:14](results/2026-11-03_2214-workday/summary.md) | workday | haiku-5-5 | 100K | factory+slide+reads | 0.4.1 f416dd5-dirty, slide 25%, reads | 2 | 2/2 | 307, 307 of 307 | 905.65 | 0.1868 | 51 | 88 | 0 / 5.5 | 0.1 | 6 |
 | [2026-11-03 22:33](results/2026-11-03_2233-workday/summary.md) | workday | haiku-5-5 | 100K | factory+slide | 0.4.1 f416dd5-dirty, slide 25% | 2 | 2/2 | 307, 307 of 307 | 814.45 | 0.1583 | 45.5 | 88 | 0.5 / 4 | 11.55 | 0 |
+| [2026-12-22 03:48](results/2026-12-22_0348-workday/summary.md) | workday | haiku-5-5 | 100K | factory | — | 2 | 2/2 | 307, 307 of 307 | 1107.75 | 0.2595 | 47 | 87 | 5.5 / 0 | 105.65 | 4.5 |
+| [2026-12-22 03:48](results/2026-12-22_0348-workday/summary.md) | workday | haiku-5-5 | 100K | slide | 0.8.0 a3db3a74, slide 25% | 2 | 2/2 | 307, 307 of 307 | 790.25 | 0.1556 | 32.5 | 82 | 0 / 5 | 0.2 | 0 |
+| [2026-12-22 04:22](results/2026-12-22_0422-evalkit/summary.md) | evalkit | haiku-5-5 | 100K | factory | — | 2 | 2/2 | 238, 238 of 238 | 684.7 | 0.1280 | 25.5 | 81.5 | 4 / 0 | 59.35 | 5.5 |
+| [2026-12-22 04:22](results/2026-12-22_0422-evalkit/summary.md) | evalkit | haiku-5-5 | 100K | slide | 0.8.0 a3db3a74, slide 25% | 2 | 2/2 | 238, 238 of 238 | 416.7 | 0.0777 | 17 | 84 | 0 / 2 | 0.1 | 0 |
+| [2026-12-22 04:42](results/2026-12-22_0442-workday/summary.md) | workday | haiku-5-5 | each profile's own | factory | — | 2 | 2/2 | 307, 307 of 307 | 771.15 | 0.6572 | 35 | 94.5 | 0 / 0 | 0 | 0 |

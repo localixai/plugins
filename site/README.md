@@ -1,6 +1,6 @@
 # The site
 
-plugins.localix.ai: the page of Localix Lab's Claude Code plugins, a page for each of them and
+localix.ai/plugins: the page of Localix Lab's Claude Code plugins, a page for each of them and
 their docs, as a folder of the plugins' repository. It was made from the
 llx-sitekit template and keeps the template's layout, so
 [AGENTS.md](AGENTS.md) here holds for every change in this folder. The pages AGENTS.md points to
@@ -29,10 +29,10 @@ A plugin's releases are read from `plugins/<plugin>/CHANGELOG.md` at the reposit
 | Path | Owner | |
 | --- | --- | --- |
 | `content/` | the site | `site.ts` (the hub's name, address, install, structured data), `landing.ts` (the hub), `products/` (each plugin's page and card), `docs/` (the pages and `nav.ts`), `theme.css` |
-| `public/` | the site | the icons, the link-preview pictures (`og.png`, `og-<plugin>.png`), the recordings (`films/`), awake's pictures, tokendoctor's dashboard and context chart, `llms.txt`, `robots.txt` |
+| `public/` | the site | the icons, the link-preview pictures (`og.png`, `og-<plugin>.png`), the recordings (`films/`; demo-anything's is the plugin's own film of its `examples/notes`), awake's and test-anything's pictures, tokendoctor's dashboard and context chart, `llms.txt`, `robots.txt` |
 | `scripts/RECORDING.md`, `record-tokendoctor.exp`, `polish-cast.py`, `demo.raw.cast` | the site | how tokendoctor's recording is made: a real session with real data, never a staged one |
 | `scripts/localix-loop/` | the site | how localix-loop's recording is made |
-| `scripts/og-card.html`, `og-card-tokendoctor.html`, `og.mjs` | the site | the link-preview pictures: `node scripts/og.mjs [plugin]` |
+| `scripts/og-cards.mjs`, `og.mjs` | the site | the link-preview pictures: the words of each, and `node scripts/og.mjs [plugin]` to draw them |
 | `scripts/chart.mjs` | the site | tokendoctor's context chart, `public/context-chart.svg` and its copy in its docs' `assets/` |
 | `src/`, the other `scripts/`, the configs | the template, changed | see below |
 
@@ -47,7 +47,7 @@ A plugin's releases are read from `plugins/<plugin>/CHANGELOG.md` at the reposit
 - **Docs one folder deep**, `<plugin>/<page>` (`src/entities/doc/content.ts`); a page's title names
   its plugin's docs, so two plugins' "Limits" have titles of their own.
 - **It has no repository of its own.** `content/site.ts` says so with `sourceDir: 'site'`.
-- **The install box takes several commands**, one per line: the marketplace, then the plugin.
+- **The install box takes several commands**, one per line.
 - **The link-preview pictures are 2400×1260**, and `image.width` and `image.height` say so.
 - **Its workflow is the repository's**, `.github/workflows/site.yml`.
 - **`npm run sync`** takes the template's changes since `sitekit.synced` in `package.json` as a
@@ -57,12 +57,12 @@ A plugin's releases are read from `plugins/<plugin>/CHANGELOG.md` at the reposit
 
 - **The docs are each README's reference**, arranged to be read. A change of a command, a setting
   or a number in a plugin's README changes its page here too.
-- **tokendoctor's numbers** are measured (its `bench/`): "up to 38% less" in
-  `products/tokendoctor.ts`, its proof card, `docs/tokendoctor/proof.md` and `scripts/chart.mjs` say
-  the same thing.
+- **tokendoctor's numbers** are measured (its `bench/`): the slide's in `products/tokendoctor.ts`,
+  `docs/tokendoctor/slide.md` and the plugin's README are one run's, and the six weeks' in the proof
+  card, `docs/tokendoctor/proof.md` and `scripts/chart.mjs` say the same thing.
 
 ## Publishing
 
 A push to `main` that touches `site/` or a plugin's changelog runs `site.yml`: the check, then
-`dist/` to the Cloudflare Pages project `localix-plugins` (plugins.localix.ai), when the
+`dist/` to the Cloudflare Pages project `localix-plugins` (localix.ai/plugins; plugins.localix.ai redirects there), when the
 repository has the two secrets the workflow names.

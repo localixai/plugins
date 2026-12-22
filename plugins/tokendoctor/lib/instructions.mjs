@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { scanPrompt } from './prompts.mjs'
 import { compareVersions } from './rules/common.mjs'
 
 const MAX_HOPS = 4
@@ -103,7 +104,7 @@ export function instructionFiles(project, { configDir, managedDir, version, mode
     seen.add(path)
     const text = readText(path, unreadable)
     if (text === null) return
-    files.push({ path: show(path), lines: text.split('\n').length, compactInstructions: /^#+\s*compact instructions/im.test(text) })
+    files.push({ path: show(path), lines: text.split('\n').length, compactInstructions: /^#+\s*compact instructions/im.test(text), prompts: scanPrompt(text) })
     if (hops < MAX_HOPS) for (const p of importsOf(text, path)) add(p, hops + 1)
   }
   add(join(managedDir, 'CLAUDE.md'))

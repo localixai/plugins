@@ -16,11 +16,12 @@ import { compactRules } from './rules/compact.mjs'
 import { configRules } from './rules/config.mjs'
 import { contextRules } from './rules/context.mjs'
 import { modelRules } from './rules/models.mjs'
+import { promptRules } from './rules/prompts.mjs'
 
 export { compareVersions, mainModel, modelFamily, parseModel } from './rules/common.mjs'
 export { pairingProblem } from './rules/advisor.mjs'
 
-const RULES = [...compactRules, ...modelRules, ...advisorRules, ...cacheRules, ...contextRules, ...configRules]
+const RULES = [...compactRules, ...modelRules, ...advisorRules, ...cacheRules, ...contextRules, ...promptRules, ...configRules]
 
 const EMPTY = { user: {}, project: {}, local: {}, managed: {} }
 
@@ -29,7 +30,9 @@ export function runRules(snapshot) {
   const s = { ...snapshot, settings: { ...EMPTY, ...snapshot.settings } }
   const findings = []
   for (const rule of RULES) {
+    // `since` and `until` bound the releases a rule is about. An unknown version reads as the current one.
     if (rule.since && s.version && compareVersions(s.version, rule.since) < 0) continue
+    if (rule.until && (!s.version || compareVersions(s.version, rule.until) >= 0)) continue
     const f = rule.run(s)
     if (f) findings.push({ id: rule.id, ...f })
   }

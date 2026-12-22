@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { decide, pathsIn } from './autoroute.mjs'
+import { decide, pathsIn, takesPlace } from './autoroute.mjs'
 import { indexed, viewOf } from './cli/context.mjs'
 import { liveSessions, ownSubagents } from './live.mjs'
 import { configDir, dataDir, subagentsDir } from './paths.mjs'
@@ -22,6 +22,7 @@ const BRIEF_MAX = 4000
 const HOOK_READ = 200e6
 const BUILD_STALE = 10 * 60e3 // a build marker older than this was left by a build that died
 const PASSED_KEEP = 50
+const STARTING = 30_000 // ms: an agent let through that has not started by then was refused elsewhere
 
 function brief(state, settings, subs) {
   const open = state.tasks.filter((t) => t.state === 'queued' || t.state === 'running' || t.state === 'reported')
@@ -44,6 +45,7 @@ function onWorker(event, input, data) {
     // `started` and `stopped` apart: `dispatch start` tells a stop of this task from an earlier one.
     const was = s.workers[agent] || {}
     s.workers[agent] = { ...was, busy: event === 'start', type: input.agent_type, since: now, [event === 'start' ? 'started' : 'stopped']: now }
+    if (event === 'start' && s.starting && takesPlace(input.agent_type)) s.starting.shift()
     if (event === 'stop')
       for (const t of s.tasks) if (t.state === 'running' && t.worker === agent) Object.assign(t, { state: 'reported', ended: now })
   })
@@ -53,14 +55,16 @@ function onWorker(event, input, data) {
 function onAgent(input, data, env, deps, settings) {
   const sid = input.session_id
   if (input.agent_id) return '' // a subagent starting its own helpers is its business
-  const { routeAgents, limitAgents, days } = settings.values
+  const { routeAgents, days } = settings.values
+  const state = readState(data, sid)
+  // A session that set its own limit (`dispatch max <n>`) asked for one.
+  const limitAgents = settings.values.limitAgents || state.max > 0
   if (!routeAgents && !limitAgents) return ''
   const root = env.CLAUDE_PLUGIN_ROOT || fileURLToPath(new URL('..', import.meta.url))
   // The command as the model runs it: `dispatch` is on the PATH of Claude's shell (bin/), and with
   // no --data it reads the marketplace install's folder; any other folder (a --plugin-dir session,
   // another marketplace) is named.
   const cmd = data === dataDir('', { ...env, CLAUDE_PLUGIN_DATA: '' }) ? 'dispatch' : `dispatch --data "${data}"`
-  const state = readState(data, sid)
   const ctx = { cfg: configDir(env), sid, data, days, settings, now: Date.now(), ownSubs: input.transcript_path ? subagentsDir(input.transcript_path) : null }
   const view = viewOf(ctx, deps.live())
   let candidates = []
@@ -69,23 +73,22 @@ function onAgent(input, data, env, deps, settings) {
   } else if (existsSync(join(data, 'index.json')) && indexed(ctx, { maxBytes: HOOK_READ }).entries) {
     const text = `${input.tool_input?.description || ''}\n${String(input.tool_input?.prompt || '').slice(0, 4000)}`
     const files = deps.paths(text)
-    candidates = rank(ctx.entries, { text, files, cwd: input.cwd }, view, { limit: 8 })
+    candidates = rank(ctx.entries, { text, files, cwd: input.cwd }, view, { limit: 12 })
   } else deps.buildIndex(root, data) // no index yet, or more to read than the budget
-  const d = decide({
-    input: input.tool_input || {},
-    inSubagent: false,
-    state,
-    candidates,
-    busy: view.busy,
-    cmd,
-    max: maxOf(state, settings),
-    route: routeAgents,
-    limit: limitAgents,
+  const call = { input: input.tool_input || {}, inSubagent: false, candidates, busy: view.busy, cmd, max: maxOf(state, settings), route: routeAgents, limit: limitAgents }
+  if (!limitAgents && decide({ ...call, state }).decision !== 'deny') return ''
+  // Again on the state under its lock: of two calls made at once, one hears what the other was told,
+  // and finds the place the other took, whether its agent has started yet or did while this one searched.
+  let d
+  updateState(data, sid, (s) => {
+    const starting = (s.starting || []).filter((at) => at > ctx.now - STARTING)
+    const busy = new Set(view.busy)
+    for (const [id, w] of Object.entries(s.workers)) if (w.since >= ctx.now) w.busy ? busy.add(id) : busy.delete(id)
+    d = decide({ ...call, state: s, busy, starting: starting.length })
+    if (d.notes) s.passed = [...(s.passed || []).filter((k) => !d.notes.includes(k)), ...d.notes].slice(-PASSED_KEEP)
+    else if (limitAgents && takesPlace(call.input.subagent_type)) s.starting = [...starting, ctx.now]
   })
   if (d.decision !== 'deny') return ''
-  updateState(data, sid, (s) => {
-    s.passed = [...(s.passed || []).filter((k) => k !== d.key), d.key].slice(-PASSED_KEEP)
-  })
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: d.reason } })
 }
 

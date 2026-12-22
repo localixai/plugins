@@ -1,6 +1,6 @@
 # The audit
 
-38 checks of your Claude Code settings against Claude Code's current docs, each finding linked to the page it rests on. The audit only reads; a fix is written only when you apply it.
+51 checks of your Claude Code settings and instructions against Claude Code's current docs, each finding linked to the page it rests on. The audit only reads; a fix is written only when you apply it.
 
 ## Run it
 
@@ -13,18 +13,18 @@ tokendoctor-audit [--project <dir>] [--json]
 A finding that has a fix is applied with `/tokendoctor fix <finding-id>`, `/tokendoctor:apply <finding-id>` or `tokendoctor-apply`, which shows a dry run first:
 
 ```sh
-$ tokendoctor-apply compact-window-unset
+$ tokendoctor-apply compact-window-large
 Would change (user): ~/.claude/settings.json
-- {}
-+ {
-+   "autoCompactWindow": 400000
-+ }
+-       "effortLevel": "high",
+-       "autoCompactWindow": 1000000
++       "effortLevel": "high"
+
 Dry run. Re-run with --write to apply.
 ```
 
 An existing file is copied to `<file>.tokendoctor-<timestamp>.bak` before it is written, and [undo](undo.md) puts the change back.
 
-## The 38 checks
+## The 51 checks
 
 Errors are settings that are wrong or ignored, warnings are likely to cost real money, and info is worth a look. Rules that depend on a Claude Code release are skipped on older versions.
 
@@ -33,7 +33,9 @@ Errors are settings that are wrong or ignored, warnings are likely to cost real 
 | `settings-unreadable` | error | A settings file that exists but is not valid JSON, so nothing in it applies. |
 | `compact-threshold-undocumented` | error | `autoCompactThreshold` is not a Claude Code setting; the real key is `autoCompactWindow`. Fix removes it. |
 | `compact-env-bare-number` | error | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` below 100,000 (a bare number is tokens, not thousands). |
-| `compact-window-unset` | warn | Models with a native 1M window compact only near 967K by default. Fix sets 400,000. |
+| `compact-window-unset` | warn | On Claude Code before 2.1.334, models with a native 1M window compact only near 967K. Says to update; the fix sets 400,000, which later releases do by themselves. |
+| `compact-window-large` | warn | A window saved above Claude Code's own 400K, for one model (`/autocompact 1M`, or "Keep" in the one-time prompt) or for every model. Fix takes it out. |
+| `compact-window-default` | info | `autoCompactWindow: 400000`, which earlier versions of tokendoctor wrote and Claude Code now does by itself; it would hold later models to 400K. Fix takes it out. |
 | `compact-window-small` | warn | A window so small that frequent compaction breaks the prompt cache. |
 | `prompt-caching-disabled` | warn | A `DISABLE_PROMPT_CACHING*` variable is set. |
 | `subagent-model-force` | warn | Every subagent, including reasoning ones, is forced onto one model. |
@@ -62,12 +64,23 @@ Errors are settings that are wrong or ignored, warnings are likely to cost real 
 | `code-intelligence-missing` | info | The project has files for a language with an official language-server plugin (`typescript-lsp`, `pyright-lsp`, `gopls-lsp`, …) and it is not enabled. |
 | `settings-key-undocumented` | warn | A settings key that is not in today's settings reference: misspelled or removed, so it does nothing. |
 | `env-undocumented` | info | A `CLAUDE_…`/`ANTHROPIC_…`-style variable under `env` that today's docs do not list. |
+| `setting-retired` | warn/info | A key or variable today's docs call deprecated or removed, quoted in their own words. Fix takes out the ones that do nothing. |
 | `setting-needs-newer-version` | warn | A key or variable the docs say needs a newer Claude Code than the one installed. |
 | `slide-blocked-by-guard` | warn | The slide is on, but Claude Code's built-in guard sends compaction past the mods you install (a Team or Enterprise login, or managed settings), so it summarizes instead. Says to run `tokendoctor-org-install`. |
 | `compact-pct-override` | info/warn/error | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`: where it puts the compaction point; a warning below 50%, an error when it is not a percent. |
 | `skill-model-switch` | info | A skill whose frontmatter names another model: each use reads the conversation uncached on that model. `context: fork` avoids it. |
 | `opusplan-cache` | info | `opusplan` switches models, and so caches, on every plan-mode toggle. |
 | `no-statusline` | info | No status line. Fix installs `tokendoctor-statusline.sh` and points `statusLine` at it (needs `jq`). |
+| `adaptive-thinking-off` | info | `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING` with no thinking budget, on a model where it still acts. |
+| `effort-env-high` | info | `CLAUDE_CODE_EFFORT_LEVEL` at `max` or `xhigh`: it overrides `/effort` and every skill's and subagent's own effort. |
+| `prompt-cache-ttl-5m` | info | The main conversation's cache lifetime set to five minutes where the hour is available. |
+| `file-read-limit-raised` | info | `CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS` above the 25,000 default. |
+| `experimental-betas-off` | warn/info | `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` strips pre-release API features, MCP tool search with them. |
+| `instruction-boosters` | info | Instructions that shout: a label such as `IMPORTANT:` or `MUST`/`NEVER` before a verb. Current models take capitals as a push for effort on every task; the finding quotes each line. |
+| `instruction-verification-ritual` | info | A general order to check one's own work again ("double-check your work"), with no criterion to check it against. A named check run once on finished work is not flagged. |
+| `instruction-scripted-reasoning` | warn | A script for reasoning: "think step by step", `<thinking>` tags, "write out your reasoning". Thinking is built in and billed as output. |
+| `instruction-forced-delegation` | info | An order to hand work to subagents whatever the task. [Sessions](sessions.md) counts how often the main conversation read a subagent's files again. |
+| `prompt-audit-available` | info | Points to `/doctor prompt-audit` (Claude Code 2.1.283 and later), which reviews the same instructions with a model. |
 
 ### The status line
 
@@ -77,7 +90,7 @@ The `no-statusline` fix installs one quiet line:
 Opus 5.5 · api main* · 120k/367k · cache 1h · 5h 51% · week 35% · $24
 ```
 
-Tokens are shown against the point where Claude Code compacts; `cache 1h` is how long the prompt cache stays warm; a limit adds `→ 100% in 48m` only when, at the recent pace (5h: the last hour, week: the last day), it runs out before it resets. The finding also mentions the `token-weather` mod from [anthropics/claude-code-playground](https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/token-weather) as an alternative (needs Claude Code 2.1.287+, shared as-is).
+Tokens are shown against the point where Claude Code compacts, read from your settings and from what Claude Code reports; `cache 1h` is how long the prompt cache stays warm; a limit adds `→ 100% in 48m` only when, at the recent pace (5h: the last hour, week: the last day), it runs out before it resets. The finding also mentions the `token-weather` mod from [anthropics/claude-code-playground](https://github.com/anthropics/claude-code-playground/tree/main/claude-code/mods/token-weather) as an alternative (needs Claude Code 2.1.287+, shared as-is).
 
 ### Agents and files the fixes install
 
@@ -87,7 +100,7 @@ Tokens are shown against the point where Claude Code compacts; `cache 1h` is how
 
 Claude Code changes every few days, so the audit does not trust a list frozen into the plugin. It reads the current settings reference and environment variable list from code.claude.com, as Markdown (every docs page is served at `…/docs/en/<page>.md`, indexed for models at [llms.txt](https://code.claude.com/docs/llms.txt)). They are cached a day in `~/.claude/tokendoctor/docs`; `--offline` uses the cache only. Only those public pages are fetched; nothing is sent.
 
-From them it flags settings keys Claude Code does not document (`settings-key-undocumented`: a misspelled or removed key does nothing), variables of Claude Code's own families it does not know (`env-undocumented`), and keys that need a newer release than yours (`setting-needs-newer-version`). The `/tokendoctor:audit` and `/tokendoctor:optimize` skills read a finding's doc page before they explain or recommend it.
+From them it flags settings keys Claude Code does not document (`settings-key-undocumented`: a misspelled or removed key does nothing), variables of Claude Code's own families it does not know (`env-undocumented`), keys the docs call deprecated or removed (`setting-retired`), and keys that need a newer release than yours (`setting-needs-newer-version`). The `/tokendoctor:audit` and `/tokendoctor:optimize` skills read a finding's doc page before they explain or recommend it.
 
 ## What really loaded
 

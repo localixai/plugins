@@ -5,6 +5,7 @@ import { prefixOf, ttlOf } from './keepalive.mjs'
 import { compactedBetween, compactionsOf } from './compaction.mjs'
 import { hiddenUsd, ownTotal, rates, usd } from './prices.mjs'
 import { add, contextOf, cost, family, localDay, responseId, responses } from './requests.mjs'
+import { overlap } from './overlap.mjs'
 import { blankTools, tally } from './tooltally.mjs'
 
 const BIG_CONTEXT = 400000
@@ -35,9 +36,15 @@ export function analyzeSession(rows, subagents = [], id = null) {
   const main = responses(rows).filter((r) => !r.isSidechain)
   const s = {
     turns: main.length, start: main[0]?.timestamp ?? null, end: main.at(-1)?.timestamp ?? null,
-    cost: 0, mainCost: 0, hiddenCost: 0, hiddenFrom: null, unpriced: 0, maxContext: 0, bigContextCost: 0, output: 0, thinking: 0,
+    cost: 0, mainCost: 0, hiddenCost: 0, hiddenFrom: null, unpriced: 0, assumed: {}, maxContext: 0, bigContextCost: 0, output: 0, thinking: 0,
     byModel: {}, agents: {}, rebuilds: {}, compactions: [], reads: {}, days: {}, pauses: [],
     tools: { main: blankTools(), subagents: blankTools() }, runs: [],
+  }
+  // A response the price table cannot price, or prices as an older version of its model (lib/prices.mjs).
+  const noted = (r) => {
+    const p = usd(r.message.usage, r.message.model)
+    if (!p) s.unpriced++
+    else if (p.assumed) add(s.assumed, `${r.message.model} as ${p.assumed}`, 1)
   }
   const day = (r) => (s.days[localDay(r.timestamp)] ??= { cost: 0, mainCost: 0, bigContextCost: 0, turns: 0, sessions: 1, byModel: {} })
   const { list, marks, times: compactions } = compactionsOf(rows, main)
@@ -60,7 +67,7 @@ export function analyzeSession(rows, subagents = [], id = null) {
   for (const r of main) {
     const u = r.message.usage
     const c = cost(u, r.message.model)
-    if (!usd(u, r.message.model)) s.unpriced++
+    noted(r)
     const ctx = contextOf(u)
     s.mainCost += c
     add(s.byModel, family(r.message.model), c)
@@ -97,7 +104,7 @@ export function analyzeSession(rows, subagents = [], id = null) {
     s.runs.push(run)
     for (const r of responses(subRows)) {
       const c = cost(r.message.usage, r.message.model)
-      if (!usd(r.message.usage, r.message.model)) s.unpriced++
+      noted(r)
       run.requests++
       run.cost += c
       run.model = family(r.message.model)
@@ -109,6 +116,8 @@ export function analyzeSession(rows, subagents = [], id = null) {
       add(d.byModel, family(r.message.model), c)
     }
   }
+  // What the main conversation read again of what its subagents had read (lib/overlap.mjs).
+  s.overlap = overlap(rows.filter((r) => !r.isSidechain), withInline(rows, subagents))
   // Reads by path, to spot the same image read again and again.
   const uses = {}
   for (const r of rows) if (r.type === 'assistant') for (const c of r.message?.content ?? []) if (c.type === 'tool_use' && c.name === 'Read') uses[c.id] = c.input?.file_path
@@ -116,7 +125,10 @@ export function analyzeSession(rows, subagents = [], id = null) {
     if (r.type !== 'user' || !Array.isArray(r.message?.content)) continue
     for (const c of r.message.content) {
       const path = c.type === 'tool_result' && uses[c.tool_use_id]
-      if (path) add(s.reads, path, 1)
+      if (!path) continue
+      add(s.reads, path, 1)
+      // Once: a slide writes the results it keeps into the transcript again.
+      delete uses[c.tool_use_id]
     }
   }
   // What Claude Code billed beyond these responses (lib/prices.mjs): its own total where it holds,

@@ -3,6 +3,8 @@
 // model and effortLevel (settings.md#when-edits-take-effect); env values are read at session start.
 // Hooks, permissions and anything that widens what Claude
 // may do are deliberately absent, so a model driving this tool cannot grant itself more.
+import { optionOps } from './own-options.mjs'
+
 const n = (min, max) => (v) => Number.isInteger(v) && v >= min && v <= max
 const oneOf = (...xs) => (v) => xs.includes(v)
 const bool = (v) => typeof v === 'boolean'
@@ -18,11 +20,11 @@ const subagent = (v) => typeof v === 'string' && (/^(inherit|best|fable|opus|son
 const envNum = (min, max) => (v) => /^\d+$/.test(String(v)) && Number(v) >= min && Number(v) <= max
 
 export const TUNABLES = {
-  autoCompactWindow: { check: n(100000, 1000000), live: true, about: 'tokens in context before auto-compaction' },
+  autoCompactWindow: { check: n(100000, 1000000), live: true, about: 'tokens in context before auto-compaction, for every model (unset: tuned per model, 400K on a 1M one)' },
   autoCompactEnabled: { check: bool, live: true, about: 'automatic compaction on or off' },
   idleCompaction: { check: bool, live: true, about: 'compact a long idle conversation before its one-hour cache expires' },
   model: { check: model, live: false, about: 'default model for new sessions' },
-  advisorModel: { check: advisor, live: true, about: 'advisor model' },
+  advisorModel: { check: advisor, live: true, about: 'advisor model (deprecated: Claude Code turns the advisor off from January 2027)' },
   effortLevel: { check: oneOf('low', 'medium', 'high', 'xhigh'), live: false, about: 'reasoning effort' },
   alwaysThinkingEnabled: { check: bool, live: true, about: 'extended thinking by default' },
   fastMode: { check: bool, live: true, about: 'fast mode (higher price per token)' },
@@ -37,10 +39,10 @@ export const TUNABLES = {
   disableClaudeAiConnectors: { check: bool, live: true, about: 'claude.ai connectors off' },
   promptCacheTtl: { check: oneOf('5m', '1h'), live: true, about: 'main-conversation prompt cache TTL' },
   subagentPromptCacheTtl: { check: oneOf('5m', '1h'), live: true, about: 'subagent prompt cache TTL' },
-  // tokendoctor's own options, kept where Claude Code keeps a plugin's: pluginConfigs.
-  'tokendoctor.slide': { path: 'pluginConfigs.tokendoctor@tokendoctor.options.slide', check: bool, live: false, about: 'where Claude Code compacts, elide old tool outputs instead of summarizing the conversation' },
-  'tokendoctor.slideTo': { path: 'pluginConfigs.tokendoctor@tokendoctor.options.slideTo', check: n(20, 90), live: false, about: 'how far a slide frees the context, in percent of where Claude Code compacts' },
-  'tokendoctor.keepalive': { path: 'pluginConfigs.tokendoctor@tokendoctor.options.keepalive', check: bool, live: true, about: 'keep the one-hour prompt cache of a long conversation warm through a pause, with a one-word fork shortly before it expires' },
+  // tokendoctor's own options, kept where Claude Code keeps a plugin's (lib/own-options.mjs).
+  'tokendoctor.slide': { option: 'slide', check: bool, live: false, about: 'where Claude Code compacts, elide old tool outputs instead of summarizing the conversation' },
+  'tokendoctor.slideTo': { option: 'slideTo', check: n(20, 90), live: false, about: 'how far a slide frees the context, in percent of where Claude Code compacts' },
+  'tokendoctor.keepalive': { option: 'keepalive', check: bool, live: true, about: 'keep the one-hour prompt cache of a long conversation warm through a pause, with a one-word fork shortly before it expires' },
   'env.CLAUDE_CODE_SUBAGENT_MODEL': { check: subagent, live: false, about: 'model for subagents without their own' },
   'env.CLAUDE_CODE_EFFORT_LEVEL': { check: oneOf('low', 'medium', 'high', 'xhigh', 'max'), live: false, about: 'effort, over /effort and effortLevel' },
   // A plain token count: the k and M suffixes need Claude Code 2.1.304, and outside 100K to 1M the value is clamped with a warning.
@@ -65,13 +67,23 @@ export function parseValue(raw) {
   }
 }
 
-// Returns the settings op for a change, or throws with the reason it is refused.
-export function tunableOp(key, value) {
+/** The value as the settings hold it (a variable is always text), or throws with the reason it is refused. */
+export function checked(key, value) {
   const t = TUNABLES[key]
   if (!t) throw new Error(`"${key}" is not a setting tokendoctor changes. Allowed: ${Object.keys(TUNABLES).join(', ')}`)
-  const path = t.path ?? key
-  if (value === undefined) return { op: 'unset', key: path }
+  if (value === undefined) return undefined
   const v = key.startsWith('env.') ? String(value) : value
   if (!t.check(v)) throw new Error(`${JSON.stringify(value)} is not a valid value for ${key} (${t.about})`)
-  return { op: 'set', key: path, value: v }
+  return v
+}
+
+/**
+ * The settings ops for a change (`value` undefined unsets it), or throws with the reason it is refused.
+ * tokendoctor's own options go under `id`, the copy's own; `settings` is the file about to change.
+ */
+export function tunableOps(key, value, { id, settings } = {}) {
+  const v = checked(key, value)
+  const { option } = TUNABLES[key]
+  if (option) return optionOps(settings, id, option, v)
+  return [v === undefined ? { op: 'unset', key } : { op: 'set', key, value: v }]
 }

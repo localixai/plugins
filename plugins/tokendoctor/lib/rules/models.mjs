@@ -128,7 +128,8 @@ export const modelRules = [
         detail:
           `\`fastMode: true\` is saved in ${fast.scope} settings. Fast mode costs more per token (on the ` +
           'Anthropic API it runs on Fable 5.2, Opus 5.5 and Opus 5), so every session on those models pays ' +
-          'that rate whether or not it needs the speed. `fastModePerSessionOptIn: true` keeps the saved ' +
+          'that rate whether or not it needs the speed. Opus 5.6 has no fast mode there: a session that would ' +
+          'start on it starts on Opus 5.5 instead. `fastModePerSessionOptIn: true` keeps the saved ' +
           'setting but makes you run /fast in the sessions where you want it.',
         doc: `${DOCS.reference}#fastmodepersessionoptin`,
         fixes: WRITABLE.includes(fast.scope) ? [{ scope: fast.scope, ops: [{ op: 'set', key: 'fastModePerSessionOptIn', value: true }] }] : undefined,
@@ -144,7 +145,7 @@ export const modelRules = [
         severity: 'info',
         title: '`MAX_THINKING_TOKENS` only applies to fixed-budget models',
         detail:
-          `Set to ${raw}. Adaptive-reasoning models ignore a nonzero budget, and Opus 5.5, Sonnet 5.5, ` +
+          `Set to ${raw}. Adaptive-reasoning models ignore a nonzero budget, and Opus and Sonnet from 5.5 on, ` +
           'Haiku 5.5 and the Fable models cannot turn thinking off. On those, lower the effort level ' +
           'with /effort or modelSettings instead.',
         doc: `${DOCS.costs}#adjust-extended-thinking`,
