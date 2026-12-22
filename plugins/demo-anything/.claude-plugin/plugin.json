@@ -1,7 +1,7 @@
 {
   "name": "demo-anything",
   "displayName": "demo-anything",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster.",
   "author": {
     "name": "Localix Lab"
