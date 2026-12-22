@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **A session with no loop hardly pays for the guard.** It started Node and git before every Read,
   Edit and Bash, some 70 ms each time on a Mac, only to find no loop; a small shell script looks

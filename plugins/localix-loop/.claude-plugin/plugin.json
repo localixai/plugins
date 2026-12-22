@@ -1,7 +1,7 @@
 {
   "name": "localix-loop",
   "displayName": "localix-loop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
   "author": {
     "name": "Localix Lab"
