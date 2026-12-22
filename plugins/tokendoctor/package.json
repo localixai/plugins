@@ -1,6 +1,6 @@
 {
   "name": "tokendoctor",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "See where your Claude Code tokens go. Replays your own past sessions to show what each change would have saved, then changes only what you pick.",
   "type": "module",
