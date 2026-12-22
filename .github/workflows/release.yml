@@ -64,6 +64,12 @@ jobs:
           node scripts/release.mjs notes "$TAG" > "$RUNNER_TEMP/notes.md"
           mkdir "$RUNNER_TEMP/assets"
           node scripts/release.mjs pack "$TAG" "$RUNNER_TEMP/assets"
+      # Two plugins' checks run on Bun, the version CI has; no cache, as for Node above.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.due.outputs.go == 'yes' && (steps.tag.outputs.plugin == 'test-anything' || steps.tag.outputs.plugin == 'demo-anything')
+        with:
+          bun-version: 1.4.5
+          no-cache: true
       - name: The plugin's checks
         if: steps.due.outputs.go == 'yes'
         env:
