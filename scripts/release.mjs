@@ -9,6 +9,9 @@
 //   scripts/release.mjs notes <tag>                 the release's notes: the changelog's section, how to install (CI)
 //   scripts/release.mjs pack <tag> <dir>            the plugin as <name>-<version>.zip and its .sha256 in <dir> (CI)
 //
+// Several plugins at once: release each, then push main with at most three tags at a time. GitHub starts
+// nothing for more; `gh workflow run release.yml -f tag=<tag>` publishes a tag it passed over.
+//
 // The version lives in a plugin's .claude-plugin/plugin.json and, if it has them, its package.json and
 // the Agent Plugins manifest (plugin.json at its top); they move together. The changelog's `## Unreleased` becomes `## <version>`: what is released is
 // what was written down, and a release with nothing written down is refused.
@@ -161,7 +164,7 @@ function release(name, version, flags) {
 
 const [first, second, ...rest] = process.argv.slice(2);
 if (!first || first === '-h' || first === '--help') {
-  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 14).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 17).join('\n').replace(/^\/\/ ?/gm, ''));
 } else if (first === 'verify') {
   const { name, version } = verify(second);
   console.log(`${second}: ${name} ${version}, manifests and changelog agree`);

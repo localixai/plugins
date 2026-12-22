@@ -8,13 +8,21 @@ name: release
 on:
   push:
     tags: ['*-v[0-9]+.[0-9]+.[0-9]+']
+  # For a tag that is here and started nothing: GitHub sends no event for tags pushed more than three
+  # at once. `gh workflow run release.yml -f tag=dispatch-v0.2.0`
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A release tag already pushed, <plugin>-v<version>
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 # One release of a tag at a time, never cancelled: a re-run finishes what is left.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -27,6 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -38,7 +47,7 @@ jobs:
         id: due
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           if [ ! -f scripts/release.mjs ]; then echo "::notice::$TAG predates the release workflow"; echo "go=no" >> "$GITHUB_OUTPUT"
           elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::notice::$TAG has its release already"; echo "go=no" >> "$GITHUB_OUTPUT"
@@ -47,7 +56,7 @@ jobs:
         if: steps.due.outputs.go == 'yes'
         id: tag
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           node scripts/release.mjs verify "$TAG"
           echo "plugin=${TAG%-v*}" >> "$GITHUB_OUTPUT"
@@ -64,7 +73,7 @@ jobs:
         if: steps.due.outputs.go == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
           PLUGIN: ${{ steps.tag.outputs.plugin }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$PLUGIN $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/assets/*
