@@ -53,7 +53,7 @@ Each plugin's folder has its README and changelog; guides are on
 `claude plugin marketplace update localix-lab`. An install from the old `localixai/tokendoctor`
 address keeps working and updates from here.
 
-[Issues](https://github.com/localixai/plugins/issues/new/choose) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Buy us a coffee](https://buymeacoffee.com/localix) · [MIT](LICENSE)
+[Issues](https://github.com/localixai/plugins/issues/new/choose) · [r/LocalixLab](https://www.reddit.com/r/LocalixLab/) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Buy us a coffee](https://buymeacoffee.com/localix) · [MIT](LICENSE)
 
 <p align="center">
   <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>
