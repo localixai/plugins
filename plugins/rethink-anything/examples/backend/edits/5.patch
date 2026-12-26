@@ -1,0 +1,80 @@
+algorithm: the column in one number, in Rust too
+line rust
+
+--- a/search.rs
++++ b/search.rs
+@@ -55,6 +55,62 @@
+     row[b.len()]
+ }
+ 
++/// The same distance, a whole column of its table at a time; for a query of 1 to 64 plain letters.
++struct Bits {
++    places: [u64; 128],
++    length: usize,
++}
++
++impl Bits {
++    fn of(query: &[u16]) -> Option<Self> {
++        if query.is_empty() || query.len() > 64 || query.iter().any(|&letter| letter > 127) {
++            return None;
++        }
++        let mut places = [0; 128];
++        for (i, &letter) in query.iter().enumerate() {
++            places[usize::from(letter)] |= 1 << i;
++        }
++        Some(Self { places, length: query.len() })
++    }
++
++    fn distance(&self, name: &[u16]) -> usize {
++        let last = 1u64 << (self.length - 1);
++        let (mut up, mut down, mut far) = (!0u64, 0u64, self.length);
++        for &letter in name {
++            let hit = self.places.get(usize::from(letter)).copied().unwrap_or(0);
++            let diagonal = ((hit & up).wrapping_add(up) ^ up) | hit | down;
++            let right = down | !(diagonal | up);
++            let left = up & diagonal;
++            far += usize::from(right & last != 0);
++            far -= usize::from(left & last != 0);
++            let right = right << 1 | 1;
++            up = left << 1 | !(diagonal | right);
++            down = right & diagonal;
++        }
++        far
++    }
++}
++
++/// The ten closest of `names`, as (distance, index); `first` is the index of the first of them.
++fn closest(query: &[u16], names: &[Vec<u16>], first: usize) -> Vec<(usize, usize)> {
++    let bits = Bits::of(query);
++    let mut best: Vec<(usize, usize)> = Vec::with_capacity(11);
++    for (index, name) in names.iter().enumerate() {
++        // Only a name closer than the tenth so far can still enter.
++        let most = if best.len() == 10 { best[9].0 } else { usize::MAX };
++        if name.len().abs_diff(query.len()) >= most {
++            continue;
++        }
++        let far = bits.as_ref().map_or_else(|| distance(query, name), |bits| bits.distance(name));
++        if far < most {
++            let at = best.partition_point(|&(other, _)| other <= far);
++            best.insert(at, (far, first + index));
++            best.truncate(10);
++        }
++    }
++    best
++}
++
+ static NAMES: OnceLock<Vec<Vec<u16>>> = OnceLock::new();
+ 
+ /// Takes the names, one a line.
+@@ -67,9 +123,8 @@
+ /// The ten names closest to a query, as `index distance` lines.
+ extern "C" fn find(env: Env, info: Info) -> Value {
+     let [query] = arguments(env, info);
+-    let mut found: Vec<(usize, usize)> = NAMES.get().into_iter().flatten().enumerate().map(|(index, name)| (distance(&query, name), index)).collect();
+-    found.sort_unstable();
+-    let lines: Vec<String> = found.iter().take(10).map(|(far, index)| format!("{index} {far}")).collect();
++    let found = closest(&query, NAMES.get().map_or(&[], Vec::as_slice), 0);
++    let lines: Vec<String> = found.iter().map(|(far, index)| format!("{index} {far}")).collect();
+     let text = lines.join("\n");
+     let mut result = null_mut();
+     unsafe { napi_create_string_utf8(env, text.as_ptr().cast(), text.len(), &mut result) };

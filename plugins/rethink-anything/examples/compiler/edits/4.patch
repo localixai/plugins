@@ -1,0 +1,99 @@
+runtime: the same, with products that wrap at 32 bits
+
+
+--- a/lang.mjs
++++ b/lang.mjs
+@@ -79,63 +79,43 @@
+   return program
+ }
+ 
+-/** Gives every name a number of its own, in place. */
+-function number(body, slots) {
+-  const of = (name) => slots.get(name) ?? slots.set(name, slots.size).size - 1
+-  const visit = (node) => {
+-    if (['name', 'item', 'set', 'put'].includes(node[0])) node[1] = of(node[1])
+-    for (const part of node.slice(1)) if (Array.isArray(part)) part.every(Array.isArray) ? part.forEach(visit) : visit(part)
+-  }
+-  body.forEach(visit)
+-  return body
+-}
+-
+-/** Runs a program on one number; returns what it prints. Every node becomes a function, once. */
+-export function run(source, input) {
+-  const values = []
+-  const printed = []
++/** A program as JavaScript, for the engine underneath to compile to machine code. */
++function script(program) {
++  const names = new Set()
++  const local = (name) => { names.add(name); return `$${name}` }
+   const value = (node) => {
+-    const [kind, slot] = node
+-    switch (kind) {
+-      case 'number': return () => slot
+-      case 'input': return () => input
+-      case 'name': return () => values[slot]
+-      case 'array': { const size = value(slot); return () => new Int32Array(size()) }
+-      case 'item': { const index = value(node[2]); return () => values[slot][index()] }
++    switch (node[0]) {
++      case 'number': return `(${node[1]})`
++      case 'input': return 'input'
++      case 'name': return local(node[1])
++      case 'array': return `new Int32Array(${value(node[1])})`
++      case 'item': return `${local(node[1])}[${value(node[2])}]`
+     }
++    const sign = node[1]
+     const left = value(node[2])
+     const right = value(node[3])
+-    switch (node[1]) {
+-      case '+': return () => (left() + right()) | 0
+-      case '-': return () => (left() - right()) | 0
+-      case '*': return () => Math.imul(left(), right())
+-      case '/': return () => (left() / right()) | 0
+-      case '%': return () => (left() % right()) | 0
+-      case '&': return () => left() & right()
+-      case '|': return () => left() | right()
+-      case '^': return () => left() ^ right()
+-      case '<<': return () => left() << right()
+-      case '>>': return () => left() >> right()
+-      case '<': return () => (left() < right() ? 1 : 0)
+-      case '<=': return () => (left() <= right() ? 1 : 0)
+-      case '>': return () => (left() > right() ? 1 : 0)
+-      case '==': return () => (left() === right() ? 1 : 0)
+-    }
++    if (sign === '*') return `Math.imul(${left}, ${right})` // a double would lose the low bits
++    if (['<', '<=', '>'].includes(sign)) return `(${left} ${sign} ${right} ? 1 : 0)`
++    if (sign === '==') return `(${left} === ${right} ? 1 : 0)`
++    return `(${left} ${sign} ${right} | 0)`
+   }
+-  const block = (body) => {
+-    const steps = body.map(statement)
+-    return () => { for (let i = 0; i < steps.length; i++) steps[i]() }
+-  }
++  const block = (body) => body.map(statement).join('\n')
+   const statement = (node) => {
+-    const [kind, slot] = node
+-    switch (kind) {
+-      case 'set': { const made = value(node[2]); return () => { values[slot] = made() } }
+-      case 'put': { const index = value(node[2]); const made = value(node[3]); return () => { values[slot][index()] = made() } }
+-      case 'print': { const made = value(slot); return () => { printed.push(made()) } }
+-      case 'if': { const test = value(slot); const yes = block(node[2]); const no = block(node[3]); return () => (test() ? yes() : no()) }
+-      case 'while': { const test = value(slot); const body = block(node[2]); return () => { while (test()) body() } }
++    switch (node[0]) {
++      case 'set': return `${local(node[1])} = ${value(node[2])}`
++      case 'put': return `${local(node[1])}[${value(node[2])}] = ${value(node[3])}`
++      case 'print': return `printed.push(${value(node[1])})`
++      case 'if': return `if (${value(node[1])}) {\n${block(node[2])}\n} else {\n${block(node[3])}\n}`
++      case 'while': return `while (${value(node[1])}) {\n${block(node[2])}\n}`
+     }
+   }
+-  block(number(parse(source), new Map()))()
++  const body = block(program)
++  return `let ${[...names].map((name) => `$${name}`).join(', ') || '_'}\n${body}`
++}
++
++/** Runs a program on one number; returns what it prints. */
++export function run(source, input) {
++  const printed = []
++  new Function('input', 'printed', script(parse(source)))(input, printed)
+   return printed
+ }

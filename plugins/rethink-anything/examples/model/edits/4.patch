@@ -1,0 +1,57 @@
+data: weights by row, so that a sum runs along memory
+
+
+--- a/model.c
++++ b/model.c
+@@ -4,7 +4,7 @@
+ #include <math.h>
+ #include <string.h>
+ 
+-// Weights lie by column: weight (row, column) of a matrix is at [column * rows + row].
++// Weights lie by row: weight (row, column) of a matrix is at [row * columns + column].
+ static float embed[DIM * VOCAB], place[DIM * CONTEXT], speak[VOCAB * DIM];
+ static float query[LAYERS][DIM * DIM], key[LAYERS][DIM * DIM], value[LAYERS][DIM * DIM], join[LAYERS][DIM * DIM];
+ static float widen[LAYERS][HIDDEN * DIM], narrow[LAYERS][DIM * HIDDEN];
+@@ -13,29 +13,31 @@
+ 
+ static unsigned state;
+ 
+-static void fill(float *weights, int count, float scale) {
+-  for (int i = 0; i < count; i++) {
+-    state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+-    weights[i] = ((float)(state >> 8) / 8388608.0f - 1.0f) * scale;
+-  }
++// The weights come in by column.
++static void fill(float *weights, int rows, int columns, float scale) {
++  for (int c = 0; c < columns; c++)
++    for (int r = 0; r < rows; r++) {
++      state ^= state << 13; state ^= state >> 17; state ^= state << 5;
++      weights[r * columns + c] = ((float)(state >> 8) / 8388608.0f - 1.0f) * scale;
++    }
+ }
+ 
+ void load(unsigned seed) {
+   state = seed;
+-  fill(embed, DIM * VOCAB, 1);
+-  fill(place, DIM * CONTEXT, 1);
+-  fill(speak, VOCAB * DIM, 1);
++  fill(embed, DIM * VOCAB, 1, 1); // a token's own numbers lie together already
++  fill(place, DIM * CONTEXT, 1, 1);
++  fill(speak, VOCAB, DIM, 1);
+   for (int l = 0; l < LAYERS; l++) {
+     float scale = 1.7f / sqrtf(DIM);
+-    fill(query[l], DIM * DIM, scale); fill(key[l], DIM * DIM, scale); fill(value[l], DIM * DIM, scale); fill(join[l], DIM * DIM, scale);
+-    fill(widen[l], HIDDEN * DIM, scale); fill(narrow[l], DIM * HIDDEN, scale / 2);
++    fill(query[l], DIM, DIM, scale); fill(key[l], DIM, DIM, scale); fill(value[l], DIM, DIM, scale); fill(join[l], DIM, DIM, scale);
++    fill(widen[l], HIDDEN, DIM, scale); fill(narrow[l], DIM, HIDDEN, scale / 2);
+   }
+ }
+ 
+ static void multiply(const float *weights, const float *in, float *out, int rows, int columns) {
+   for (int r = 0; r < rows; r++) {
+     float sum = 0;
+-    for (int c = 0; c < columns; c++) sum += weights[c * rows + r] * in[c];
++    for (int c = 0; c < columns; c++) sum += weights[r * columns + c] * in[c];
+     out[r] = sum;
+   }
+ }

@@ -13,6 +13,7 @@ read it before changing that plugin.
 | `plugins/tokendoctor/` | tokendoctor; guide `plugins/tokendoctor/AGENTS.md` (rules T1–T15) |
 | `plugins/awake/` | awake, also an Agent Plugins core package; guide `plugins/awake/AGENTS.md` |
 | `plugins/localix-loop/` | localix-loop; guide `plugins/localix-loop/AGENTS.md` (rules L1–L7) |
+| `plugins/rethink-anything/` | rethink-anything; guide `plugins/rethink-anything/AGENTS.md` (rules R1–R12). No page on the site yet: its docs are in its folder |
 | `plugins/dispatch/` | dispatch; guide `plugins/dispatch/AGENTS.md` (rules D1–D7) |
 | `plugins/test-anything/`, `plugins/demo-anything/` | test-anything and demo-anything, also Agent Plugins packages; guides `plugins/<name>/AGENTS.md`. Each is built from a TypeScript workspace in its `source/` |
 | `scripts/check` | The hub's one entry point: the marketplace, then each plugin's own checks |

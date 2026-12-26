@@ -1,0 +1,19 @@
+constants: learning rate and memory from a sweep of 24 settings
+
+
+--- a/codec.c
++++ b/codec.c
+@@ -40,10 +40,10 @@
+ static void learn(int bit) {
+   float miss = (float)bit - mixed;
+   for (int m = 0; m < MODELS; m++) {
+-    weight[node][m] += 0.02f * miss * in[m];
++    weight[node][m] += 0.01f * miss * in[m];
+     int32_t p = seen[m][at[m]], n = count[m][at[m]];
+-    seen[m][at[m]] = (uint16_t)(p + ((bit ? 65535 : 0) - p) / (n + 1.6f));
+-    if (n < 30) count[m][at[m]]++;
++    seen[m][at[m]] = (uint16_t)(p + ((bit ? 65535 : 0) - p) / (n + 1.3f));
++    if (n < 250) count[m][at[m]]++;
+   }
+   node = node ? node * 2 + bit : 1;
+   if (node >= 256) {

@@ -1,0 +1,37 @@
+hardware: four threads for every product
+
+
+--- a/model.c
++++ b/model.c
+@@ -2,6 +2,7 @@
+ // values, is kept.
+ #include "model.h"
+ #include <math.h>
++#include <pthread.h>
+ #include <string.h>
+ 
+ // Weights lie by row: weight (row, column) of a matrix is at [row * columns + column].
+@@ -52,8 +53,22 @@
+   return total;
+ }
+ 
++typedef struct { const float *weights, *in; float *out; int from, to, columns; } Part;
++
++static void *some(void *given) {
++  Part *p = given;
++  for (int r = p->from; r < p->to; r++) p->out[r] = dot(p->weights + r * p->columns, p->in, p->columns);
++  return 0;
++}
++
+ static void multiply(const float *weights, const float *in, float *out, int rows, int columns) {
+-  for (int r = 0; r < rows; r++) out[r] = dot(weights + r * columns, in, columns);
++  pthread_t thread[4];
++  Part part[4];
++  for (int i = 0; i < 4; i++) {
++    part[i] = (Part){weights, in, out, rows * i / 4, rows * (i + 1) / 4, columns};
++    pthread_create(&thread[i], 0, some, &part[i]);
++  }
++  for (int i = 0; i < 4; i++) pthread_join(thread[i], 0);
+ }
+ 
+ static void normalize(const float *in, float *out) {

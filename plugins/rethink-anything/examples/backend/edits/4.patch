@@ -1,0 +1,84 @@
+system: the whole search in Rust, one call a request
+line rust
+
+--- a/search.mjs
++++ b/search.mjs
+@@ -1,13 +1,15 @@
+ import { createRequire } from 'node:module'
+ 
+-/** How many letters have to be added, removed or changed to get from one word to the other; search.rs. */
+-const { distance } = createRequire(import.meta.url)('./search.node')
++// search.rs: it keeps the names and does the whole search.
++const native = createRequire(import.meta.url)('./search.node')
++let loaded
+ 
+ /** The ten names closest to `query`, the closest first; of equals, the one listed first. */
+ export function find(names, query) {
+-  return names
+-    .map((name, index) => ({ name, index, distance: distance(query, name) }))
+-    .sort((a, b) => a.distance - b.distance || a.index - b.index)
+-    .slice(0, 10)
+-    .map(({ name, distance }) => ({ name, distance }))
++  if (loaded !== names) native.load(names.join('\n'))
++  loaded = names
++  return native.find(query).split('\n').map((line) => {
++    const [index, distance] = line.split(' ').map(Number)
++    return { name: names[index], distance }
++  })
+ }
+--- a/search.rs
++++ b/search.rs
+@@ -1,6 +1,8 @@
+-// The distance between two words, for Node, whose C interface is written out by hand.
++// The search, for Node, whose C interface is written out by hand. The names stay on this side: a
++// request brings the query in and takes ten numbers out.
+ use std::ffi::{c_char, c_int, c_void};
+ use std::ptr::null_mut;
++use std::sync::OnceLock;
+ 
+ type Env = *mut c_void;
+ type Value = *mut c_void;
+@@ -12,7 +14,7 @@
+     fn napi_set_named_property(env: Env, object: Value, name: *const c_char, value: Value) -> c_int;
+     fn napi_get_cb_info(env: Env, info: Info, count: *mut usize, values: *mut Value, this: *mut Value, data: *mut *mut c_void) -> c_int;
+     fn napi_get_value_string_utf16(env: Env, value: Value, buffer: *mut u16, size: usize, length: *mut usize) -> c_int;
+-    fn napi_create_uint32(env: Env, value: u32, result: *mut Value) -> c_int;
++    fn napi_create_string_utf8(env: Env, text: *const c_char, length: usize, result: *mut Value) -> c_int;
+ }
+ 
+ /// The call's arguments, in the letters JavaScript counts in.
+@@ -53,15 +55,30 @@
+     row[b.len()]
+ }
+ 
+-extern "C" fn call_distance(env: Env, info: Info) -> Value {
+-    let [a, b] = arguments(env, info);
++static NAMES: OnceLock<Vec<Vec<u16>>> = OnceLock::new();
++
++/// Takes the names, one a line.
++extern "C" fn load(env: Env, info: Info) -> Value {
++    let [text] = arguments(env, info);
++    NAMES.get_or_init(|| text.split(|&letter| letter == u16::from(b'\n')).map(<[u16]>::to_vec).collect());
++    null_mut()
++}
++
++/// The ten names closest to a query, as `index distance` lines.
++extern "C" fn find(env: Env, info: Info) -> Value {
++    let [query] = arguments(env, info);
++    let mut found: Vec<(usize, usize)> = NAMES.get().into_iter().flatten().enumerate().map(|(index, name)| (distance(&query, name), index)).collect();
++    found.sort_unstable();
++    let lines: Vec<String> = found.iter().take(10).map(|(far, index)| format!("{index} {far}")).collect();
++    let text = lines.join("\n");
+     let mut result = null_mut();
+-    unsafe { napi_create_uint32(env, distance(&a, &b) as u32, &mut result) };
++    unsafe { napi_create_string_utf8(env, text.as_ptr().cast(), text.len(), &mut result) };
+     result
+ }
+ 
+ #[no_mangle]
+ pub extern "C" fn napi_register_module_v1(env: Env, exports: Value) -> Value {
+-    export(env, exports, c"distance", call_distance);
++    export(env, exports, c"load", load);
++    export(env, exports, c"find", find);
+     exports
+ }

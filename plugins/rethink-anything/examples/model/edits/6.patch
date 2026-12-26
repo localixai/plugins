@@ -1,0 +1,48 @@
+hardware: 32 products at a time
+
+
+--- a/model.c
++++ b/model.c
+@@ -34,12 +34,26 @@
+   }
+ }
+ 
++typedef float Eight __attribute__((vector_size(32)));
++
++// Four sums of eight run side by side; `count` is a multiple of 32.
++static float dot(const float *a, const float *b, int count) {
++  Eight sum[4] = {{0}};
++  for (int i = 0; i < count; i += 32)
++    for (int s = 0; s < 4; s++) {
++      Eight u, v;
++      memcpy(&u, a + i + s * 8, sizeof u);
++      memcpy(&v, b + i + s * 8, sizeof v);
++      sum[s] += u * v;
++    }
++  Eight all = sum[0] + sum[1] + sum[2] + sum[3];
++  float total = 0;
++  for (int i = 0; i < 8; i++) total += all[i];
++  return total;
++}
++
+ static void multiply(const float *weights, const float *in, float *out, int rows, int columns) {
+-  for (int r = 0; r < rows; r++) {
+-    float sum = 0;
+-    for (int c = 0; c < columns; c++) sum += weights[r * columns + c] * in[c];
+-    out[r] = sum;
+-  }
++  for (int r = 0; r < rows; r++) out[r] = dot(weights + r * columns, in, columns);
+ }
+ 
+ static void normalize(const float *in, float *out) {
+@@ -60,9 +74,7 @@
+     int size = DIM / HEADS, from = h * size;
+     float weight[CONTEXT], total = 0;
+     for (int p = 0; p <= t; p++) {
+-      float match = 0;
+-      for (int i = from; i < from + size; i++) match += q[i] * keys[l][p][i];
+-      total += weight[p] = expf(match / sqrtf((float)size));
++      total += weight[p] = expf(dot(q + from, keys[l][p] + from, size) / sqrtf((float)size));
+     }
+     for (int p = 0; p <= t; p++)
+       for (int i = from; i < from + size; i++) seen[i] += weight[p] / total * values[l][p][i];

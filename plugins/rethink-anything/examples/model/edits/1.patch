@@ -1,0 +1,15 @@
+question: score the vocabulary for the last token only
+
+
+--- a/model.c
++++ b/model.c
+@@ -98,8 +98,6 @@
+       attend(l, x, length);
+       for (int t = 0; t < length; t++) think(l, x[t]);
+     }
+-    int next = 0;
+-    for (int t = 0; t < length; t++) next = likeliest(x[t]);
+-    text[length] = next;
++    text[length] = likeliest(x[length - 1]);
+   }
+ }

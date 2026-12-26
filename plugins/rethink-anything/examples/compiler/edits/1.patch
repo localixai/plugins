@@ -1,0 +1,55 @@
+data: variables in numbered slots, not looked up by name
+
+
+--- a/lang.mjs
++++ b/lang.mjs
+@@ -79,17 +79,28 @@
+   return program
+ }
+ 
++/** Gives every name a number of its own, in place. */
++function number(body, slots) {
++  const of = (name) => slots.get(name) ?? slots.set(name, slots.size).size - 1
++  const visit = (node) => {
++    if (['name', 'item', 'set', 'put'].includes(node[0])) node[1] = of(node[1])
++    for (const part of node.slice(1)) if (Array.isArray(part)) part.every(Array.isArray) ? part.forEach(visit) : visit(part)
++  }
++  body.forEach(visit)
++  return body
++}
++
+ /** Runs a program on one number; returns what it prints. */
+ export function run(source, input) {
+-  const names = new Map()
++  const values = []
+   const printed = []
+   const value = (node) => {
+     switch (node[0]) {
+       case 'number': return node[1]
+       case 'input': return input
+-      case 'name': return names.get(node[1])
++      case 'name': return values[node[1]]
+       case 'array': return new Int32Array(value(node[1]))
+-      case 'item': return names.get(node[1])[value(node[2])]
++      case 'item': return values[node[1]][value(node[2])]
+     }
+     const left = value(node[2])
+     const right = value(node[3])
+@@ -113,14 +124,14 @@
+   const perform = (body) => {
+     for (const node of body) {
+       switch (node[0]) {
+-        case 'set': names.set(node[1], value(node[2])); break
+-        case 'put': names.get(node[1])[value(node[2])] = value(node[3]); break
++        case 'set': values[node[1]] = value(node[2]); break
++        case 'put': values[node[1]][value(node[2])] = value(node[3]); break
+         case 'print': printed.push(value(node[1])); break
+         case 'if': perform(value(node[1]) ? node[2] : node[3]); break
+         case 'while': while (value(node[1])) perform(node[2])
+       }
+     }
+   }
+-  perform(parse(source))
++  perform(number(parse(source), new Map()))
+   return printed
+ }

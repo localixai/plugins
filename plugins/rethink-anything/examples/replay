@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Replays an example's search on this machine: its edits, good and bad, are given to the judge in
+# order, each on top of the best version of its line. Writes the report beside the example.
+#
+#   examples/replay codec
+#
+# An edit is a patch under three lines: "<level>: <idea>", its line of design ("line rust original";
+# empty for the main one) and an empty one.
+set -eu
+example=$(cd "$(dirname "$0")/$1" && pwd)
+rethink() { node "$example/../../scripts/rethink.mjs" "$@"; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -R "$example/." "$work"
+cd "$work"
+rm -rf edits REPORT.md
+git init -q
+rethink start
+for edit in "$example"/edits/*.patch; do
+  line=$(sed -n 2p "$edit")
+  # shellcheck disable=SC2086 # "line rust original" is three words
+  rethink ${line:-line main} >/dev/null
+  git apply "$edit"
+  rethink try "$(sed -n 1p "$edit")"
+done
+rethink finish "the edits are used up"
+cp .git/rethink-anything/searches/*/REPORT.md "$example/REPORT.md"

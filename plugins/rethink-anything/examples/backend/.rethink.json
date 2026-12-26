@@ -1,0 +1,23 @@
+{
+  "goal": "The service answers sooner, with the same answers",
+  "build": "sh build.sh",
+  "score": {
+    "line": "ms",
+    "better": "lower"
+  },
+  "limits": {
+    "memory": {
+      "atMostTimes": 1.3
+    }
+  },
+  "protect": [
+    "bench"
+  ],
+  "scenarios": [
+    {
+      "name": "typing",
+      "prepare": "node bench/make.mjs {seed} \"$RETHINK_INPUT\"",
+      "run": "node bench/drive.mjs \"$RETHINK_INPUT\""
+    }
+  ]
+}

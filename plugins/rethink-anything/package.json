@@ -1,0 +1,18 @@
+{
+  "name": "rethink-anything",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "claude plugin validate .",
+    "check": "scripts/check"
+  },
+  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/rethink-anything",
+  "repository": "github:localixai/plugins"
+}

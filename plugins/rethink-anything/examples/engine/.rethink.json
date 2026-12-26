@@ -1,0 +1,14 @@
+{
+  "goal": "The collision step of 40 frames is faster, every contact the same",
+  "build": "cc -O2 -o sim sim.c",
+  "scenarios": [
+    {
+      "name": "small",
+      "run": "./sim 3000 {seed}"
+    },
+    {
+      "name": "crowd",
+      "run": "./sim 8000 {seed}"
+    }
+  ]
+}

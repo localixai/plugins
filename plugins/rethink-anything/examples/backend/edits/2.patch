@@ -1,0 +1,51 @@
+algorithm: a whole column of the table in one number
+
+
+--- a/search.mjs
++++ b/search.mjs
+@@ -18,13 +18,44 @@
+   return row[b.length]
+ }
+ 
++/** For every letter the places of `query` that hold it, as the bits of one number. */
++function placesOf(query) {
++  const places = new Int32Array(128)
++  for (let i = 0; i < query.length; i++) places[query.charCodeAt(i)] |= 1 << i
++  return places
++}
++
++/** The same distance, a whole column of its table at a time: `up` and `down` say where it changes by one. */
++function distanceByBits(places, length, name) {
++  const last = 1 << (length - 1)
++  let up = -1
++  let down = 0
++  let far = length
++  for (let i = 0; i < name.length; i++) {
++    const hit = places[name.charCodeAt(i)]
++    const diagonal = (((hit & up) + up) ^ up) | hit | down
++    let right = down | ~(diagonal | up)
++    let left = up & diagonal
++    if (right & last) far += 1
++    else if (left & last) far -= 1
++    right = (right << 1) | 1
++    left <<= 1
++    up = left | ~(diagonal | right)
++    down = right & diagonal
++  }
++  return far
++}
++
+ /** The ten names closest to `query`, the closest first; of equals, the one listed first. */
+ export function find(names, query) {
+   const best = []
++  // The bits of one number hold a query of up to 32 plain letters.
++  const places = /^[\x00-\x7f]{1,32}$/.test(query) ? placesOf(query) : undefined
+   for (const name of names) {
+     // Only a name closer than the tenth so far can still enter.
+     const most = best.length === 10 ? best[9].distance - 1 : Infinity
+-    const far = distance(query, name, most)
++    if (Math.abs(name.length - query.length) > most) continue
++    const far = places ? distanceByBits(places, query.length, name) : distance(query, name, most)
+     if (far > most) continue
+     let at = best.length
+     while (at > 0 && best[at - 1].distance > far) at -= 1

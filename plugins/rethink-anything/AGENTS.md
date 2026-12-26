@@ -1,0 +1,66 @@
+# AGENTS.md: rethink-anything
+
+A Claude Code plugin for algorithmic analysis. Claude studies what limits a system, redesigns it on
+every level from the algorithm to the hardware, and a judge with no model in it decides which versions
+are better and still right. `README.md` says what it does; this file is how it is built and the rules for
+changing it.
+
+## Words
+
+- **system**: whatever is studied: a model, an engine, a compiler, a codec, a server, a query.
+- **original**: the system as it was at the start, or the simplest method that works.
+- **version**: a tree of files the agent has the judge try. **Candidate**: the one being judged.
+- **line**: a design with a best version of its own. **Champion**: the best version of all lines.
+- **rival**: a known tool for the same job, run on the same inputs.
+- **trap**: an input on which a version once answered wrong.
+- **level**: where a change is made: question, algorithm, data, system, runtime, hardware, constants.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `lib/judge.mjs`, `lib/rules.mjs` | A try from the snapshot to the verdict; the rules when two versions meet: the limits first, then the score |
+| `lib/start.mjs`, `lib/finish.mjs` | Opening a search; its last race, against the original and the rivals |
+| `lib/lines.mjs` | Lines of design, the champion, going back, taking a wrong version from its place |
+| `lib/race.mjs`, `lib/inputs.mjs` | Two versions compared: turns A B then B A, an input for every round, rounds until it is clear |
+| `lib/stats.mjs` | What a set of ratios proves. Pure |
+| `lib/answers.mjs`, `lib/limits.mjs`, `lib/traps.mjs`, `lib/rivals.mjs` | Whether an answer is right; what a gain may not be paid with; inputs that broke a version; the field |
+| `lib/lanes.mjs`, `lib/run.mjs`, `lib/git.mjs`, `lib/store.mjs`, `lib/lock.mjs` | Clean checkouts, their builds and the one place where they run; a measured command; versions as git trees; the state; the locks |
+| `lib/config.mjs`, `lib/levels.mjs`, `lib/budget.mjs` | `.rethink.json`; the levels; when a search ends by itself |
+| `lib/text.mjs`, `lib/report.mjs`, `lib/words.mjs` | What the agent and the person read |
+| `scripts/rethink.mjs` | The skills' command; `stop.mjs` and `session.mjs` are the hooks |
+| `skills/study/` | The analysis: its method, the moves by level, notes for six fields |
+| `skills/start/` | The search: its steps, setting up a measurement, inventing a method. `status` and `stop` beside it |
+| `agents/` | `scout` (what is known already), `builder` (one line in a worktree of its own), `skeptic` (the champion's reviewer) |
+| `docs/` | The definition file and how the judge works, for people; the README's picture |
+| `examples/` | Five systems with a search each, the edits tried on them and the reports; `examples/replay <name>` runs one again (half a minute to two), `examples/picture.mjs` draws the README's picture from the reports |
+| `test/` | `node --test`, on throwaway repositories |
+
+State lives in `<git common dir>/rethink-anything/searches/<id>/`, the study above it in `study.md`; versions are
+kept by refs under `refs/rethink-anything/<id>/`. Checkouts, builds and inputs lie in the temporary folder,
+`rethink-<id>/`: inside the repository a tool that looks through the folders above would find the person's files.
+
+## Rules
+
+| Id | Rule | Checked by |
+| --- | --- | --- |
+| R1 | **The judge decides.** Nothing the agent says or writes changes a verdict. `unclear` is a no. | `test/judge.test.mjs`, `test/cheats.test.mjs` |
+| R2 | **The original is the truth.** Answers are judged by the frozen original's, or by a protected check, never by the champion's alone: small errors cannot add up over many versions. | `test/judge.test.mjs`, `test/traps.test.mjs` |
+| R3 | **Every run starts alike.** The same path, the checkout as its build left it, a fresh copy of the input, turns in both orders. What touches one side only, or what one run leaves the next, is a bug. | `test/cheats.test.mjs`, `test/lanes.test.mjs` |
+| R4 (LS-EVID-1) | **New inputs each time.** Every round draws its own. The last race has inputs of its own, and its numbers are the only ones given as the result. The README's figures are the reports' in `examples/`. | `test/cheats.test.mjs`; the figures by `test/text.test.mjs` |
+| R5 (LS-EVT-1) | **One measurement at a time.** What changes a search or measures goes through `alone`: first the repository's lock, then the machine's. The kernel holds them; nobody asks on a period. | `test/lock.test.mjs` |
+| R6 | **Only what holds is handed over.** A version caught wrong loses its place, whatever it won before, and the input stays as a trap. One that is worse or over a limit in the last race gives way to an earlier one. A single failure of the machine takes nobody's place. | `test/traps.test.mjs`, `test/noise.test.mjs` |
+| R7 | **A design may be young.** A new line needs only a right answer to begin. It leads only when proven better than the champion and inside the limits. | `test/lines.test.mjs`, `test/limits.test.mjs` |
+| R8 | **The person's files are theirs.** Never commit, never touch the index or the branch. The end writes only files that a version changed; an edit nobody judged is kept under a ref before it is replaced, and named. A repository inside this one and files that are ignored are never removed. | `test/files.test.mjs` |
+| R9 | **Silent without a search.** The hooks print nothing in a session that opened none, and let a turn end while builders are at work. | `test/hooks.test.mjs` |
+| R10 (LS-SEC-5) | **Every run has a deadline and an end.** What a command leaves running is stopped with it, and what a killed judge left is stopped before the next run. | `test/lanes.test.mjs` |
+| R11 | **No dependencies.** Node 20, git and what the system brings. | review |
+| R12 | **Knowledge is general.** The notes of a field say what limits it, what to try and how to judge it. A number in them has its source or its conditions, and is marked when only its authors report it. | review |
+
+No source file over 300 lines of code. English in code and docs; comments say what and why.
+
+## Checks
+
+`scripts/check` (`--fast` without the tests); the hub's `scripts/check` and its hooks run it too. After a
+change to `race.mjs`, `stats.mjs`, `lanes.mjs` or `judge.mjs`, also run `examples/replay` on each example,
+one after the other: the tests measure nothing real on purpose.

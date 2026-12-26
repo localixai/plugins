@@ -11,7 +11,7 @@
   <strong>Claude Code plugins from Localix Lab, in one marketplace</strong>
   <br>
   See where your tokens go, wake the agent that already knows the code, loop until the tests prove it,
-  test and film your app, and keep the computer awake while the agent works.
+  find a better algorithm, test and film your app, and keep the computer awake while the agent works.
 </p>
 
 <p align="center">
@@ -41,6 +41,7 @@ marketplace add localixai/plugins`, then `claude plugin install <name>@localix-l
 | [tokendoctor](plugins/tokendoctor) | Replays your own past sessions to show what each change would have saved, then changes only what you pick. | Its slide instead of a summary: a day of coding cost 40% less and took 29% less time. Work that only reads cost 12 to 15% more. |
 | [dispatch](plugins/dispatch) | Finds the subagent or past session that already did the work, and wakes it with its memory. | A follow-up by the woken agent cost 45% less and took 56% less time than by a fresh one. |
 | [localix-loop](plugins/localix-loop) | A hook runs your checks after every change, keeps only what improves the score, and rolls back the rest. | Never said "done" while the acceptance test failed. It takes longer than one prompt. |
+| [rethink-anything](plugins/rethink-anything) | Your agent finds what limits a system (a model, an engine, a codec, a compiler, a server), redesigns it on every level and has each version judged. | On five small systems of ours: 4.8× to 85×, every wrong or useless edit turned down. The edits were ours, not an agent’s. |
 | [awake](plugins/awake) | Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet. | Claude Code stops holding a Mac awake 30 seconds after it answers. awake holds until the background work is done. |
 | [test-anything](plugins/test-anything) | Your agent explores a web or native app, reports bugs with a clip and leaves tests that replay with no model. | All 6 seeded bugs found on Linux, Android and macOS, 5 on an iPhone, no false reports, $1.26 to $1.66 a run. |
 | [demo-anything](plugins/demo-anything) | Your agent writes a short scenario; the plugin plays it like a person and cuts an MP4, a GIF and a poster. | A 23-second film recorded and cut in 34 seconds. |

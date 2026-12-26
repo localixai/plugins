@@ -1,0 +1,14 @@
+data: weights rounded to 4 bits
+
+
+--- a/model.c
++++ b/model.c
+@@ -18,7 +18,7 @@
+   for (int c = 0; c < columns; c++)
+     for (int r = 0; r < rows; r++) {
+       state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+-      weights[r * columns + c] = ((float)(state >> 8) / 8388608.0f - 1.0f) * scale;
++      weights[r * columns + c] = roundf(((float)(state >> 8) / 8388608.0f - 1.0f) * 7) / 7 * scale;
+     }
+ }
+ 

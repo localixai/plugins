@@ -1,0 +1,48 @@
+question: stop counting once a name cannot enter the first ten
+
+
+--- a/search.mjs
++++ b/search.mjs
+@@ -1,11 +1,18 @@
+-/** How many letters have to be added, removed or changed to get from `a` to `b`. */
+-function distance(a, b) {
++/**
++ * How many letters have to be added, removed or changed to get from `a` to `b`; when it is more than
++ * `most`, any number above that.
++ */
++function distance(a, b, most) {
++  if (Math.abs(a.length - b.length) > most) return most + 1
+   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+   for (let i = 1; i <= a.length; i++) {
+     const next = [i]
++    let least = i
+     for (let j = 1; j <= b.length; j++) {
+       next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
++      if (next[j] < least) least = next[j]
+     }
++    if (least > most) return most + 1
+     row = next
+   }
+   return row[b.length]
+@@ -13,9 +20,16 @@
+ 
+ /** The ten names closest to `query`, the closest first; of equals, the one listed first. */
+ export function find(names, query) {
+-  return names
+-    .map((name, index) => ({ name, index, distance: distance(query, name) }))
+-    .sort((a, b) => a.distance - b.distance || a.index - b.index)
+-    .slice(0, 10)
+-    .map(({ name, distance }) => ({ name, distance }))
++  const best = []
++  for (const name of names) {
++    // Only a name closer than the tenth so far can still enter.
++    const most = best.length === 10 ? best[9].distance - 1 : Infinity
++    const far = distance(query, name, most)
++    if (far > most) continue
++    let at = best.length
++    while (at > 0 && best[at - 1].distance > far) at -= 1
++    best.splice(at, 0, { name, distance: far })
++    if (best.length > 10) best.pop()
++  }
++  return best
+ }

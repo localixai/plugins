@@ -1,0 +1,82 @@
+algorithm: weigh six guesses, from 1 to 6 past bytes and the word so far
+
+
+--- a/codec.c
++++ b/codec.c
+@@ -1,29 +1,65 @@
+ // A compressor: `codec pack` and `codec unpack`, from stdin to stdout. It guesses every next bit
+-// and an arithmetic coder spends the fewer bits the better the guess was. The guess here knows
+-// which byte tends to follow the last two.
++// and an arithmetic coder spends the fewer bits the better the guess was. Six guesses, from
++// the last 1 to 6 bytes and from the word so far, are weighed by how well each has done lately.
++#include <math.h>
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-static uint16_t seen[1 << 24];
+-static uint32_t past = 0; // the last two bytes
+-static int node = 0; // 0: is there another byte? else its bits so far, after a leading 1
++enum { MODELS = 6, BITS = 22 };
++static uint16_t seen[MODELS][1 << BITS]; // the chance of a 1 in each context, of 65536
++static uint8_t count[MODELS][1 << BITS]; // how often the context was met: the first times teach most
++static uint32_t base[MODELS], at[MODELS];
++static float weight[256][MODELS], in[MODELS], mixed;
++static uint64_t past = 0; // the last eight bytes
++static uint32_t text = 0; // a hash of the letters since the last one that is none
++static int node = 0;      // 0: is there another byte? else its bits so far, after a leading 1
+ 
+-static uint16_t *slot(void) { return &seen[past << 8 | (uint32_t)node]; }
++static float stretch(float p) { return logf(p / (1 - p)); }
+ 
++static uint32_t hash(uint64_t x, uint32_t salt) { return (uint32_t)((x + salt) * 0x9E3779B97F4A7C15ull >> 32); }
++
++static void look(void) {
++  for (int m = 0; m < MODELS; m++) {
++    at[m] = hash(base[m] + (uint64_t)node * 0x2545F491ull, (uint32_t)m) >> (32 - BITS);
++    in[m] = stretch((seen[m][at[m]] + 0.5f) / 65536);
++  }
++}
++
+ // The chance that the next bit is 1, of 65536.
+-static uint32_t guess(void) { return *slot(); }
++static uint32_t guess(void) {
++  float sum = 0;
++  for (int m = 0; m < MODELS; m++) sum += weight[node][m] * in[m];
++  mixed = 1 / (1 + expf(-sum));
++  return (uint32_t)(mixed * 65535);
++}
+ 
+ static void learn(int bit) {
+-  uint16_t *p = slot();
+-  *p += bit ? (65535 - *p) >> 4 : -(*p >> 4);
++  float miss = (float)bit - mixed;
++  for (int m = 0; m < MODELS; m++) {
++    weight[node][m] += 0.02f * miss * in[m];
++    int32_t p = seen[m][at[m]], n = count[m][at[m]];
++    seen[m][at[m]] = (uint16_t)(p + ((bit ? 65535 : 0) - p) / (n + 1.6f));
++    if (n < 30) count[m][at[m]]++;
++  }
+   node = node ? node * 2 + bit : 1;
+-  if (node >= 256) { past = (past << 8 | (uint32_t)(node & 255)) & 0xffff; node = 0; }
++  if (node >= 256) {
++    uint32_t c = (uint32_t)(node & 255), letter = c | 32;
++    past = past << 8 | c;
++    text = letter >= 'a' && letter <= 'z' ? (text + c + 1) * 0x2F0B4C47u : 0;
++    static const int length[MODELS - 1] = {1, 2, 3, 4, 6};
++    for (int m = 0; m < MODELS - 1; m++) base[m] = hash(past & ((1ull << 8 * length[m]) - 1), 77);
++    base[MODELS - 1] = hash(text, 99);
++    node = 0;
++  }
++  look();
+ }
+ 
+ static void setup(void) {
+-  for (int i = 0; i < 1 << 24; i++) seen[i] = 32768;
++  memset(seen, 128, sizeof seen);
++  for (int i = 0; i < 256; i++) for (int m = 0; m < MODELS; m++) weight[i][m] = 0.3f;
++  look();
+ }
+ 
+ static uint32_t low = 0, high = 0xffffffff, code = 0;

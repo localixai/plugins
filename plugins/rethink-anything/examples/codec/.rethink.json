@@ -1,0 +1,19 @@
+{
+  "goal": "The packed files are smaller, and unpack to the same bytes",
+  "build": "cc -O2 -o codec codec.c -lm",
+  "score": { "line": "bytes", "better": "lower" },
+  "limits": { "time": { "atMost": 3000 }, "memory": { "atMost": 200000000 } },
+  "protect": ["bench"],
+  "scenarios": [
+    { "name": "log", "prepare": "node bench/make.mjs log {seed} > $RETHINK_INPUT/file", "run": "sh bench/measure.sh $RETHINK_INPUT/file './codec pack' './codec unpack'" },
+    { "name": "records", "prepare": "node bench/make.mjs records {seed} > $RETHINK_INPUT/file", "run": "sh bench/measure.sh $RETHINK_INPUT/file './codec pack' './codec unpack'" },
+    { "name": "code", "prepare": "node bench/make.mjs code {seed} > $RETHINK_INPUT/file", "run": "sh bench/measure.sh $RETHINK_INPUT/file './codec pack' './codec unpack'" }
+  ],
+  "rivals": [
+    { "name": "gzip -9", "run": "sh bench/measure.sh $RETHINK_INPUT/file 'gzip -9 -c' 'gzip -dc'" },
+    { "name": "bzip2 -9", "run": "sh bench/measure.sh $RETHINK_INPUT/file 'bzip2 -9 -c' 'bzip2 -dc'" },
+    { "name": "xz -9e", "run": "sh bench/measure.sh $RETHINK_INPUT/file 'xz -9e -c' 'xz -dc'" },
+    { "name": "zstd -19", "run": "sh bench/measure.sh $RETHINK_INPUT/file 'zstd -19 -c' 'zstd -dc'" },
+    { "name": "brotli -11", "run": "sh bench/measure.sh $RETHINK_INPUT/file 'brotli -q 11 -c' 'brotli -dc'" }
+  ]
+}

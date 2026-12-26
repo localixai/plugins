@@ -1,0 +1,22 @@
+{
+  "goal": "The model writes the same tokens in less time",
+  "build": "cc -O2 -o model bench/main.c model.c -lm -lpthread",
+  "score": {
+    "line": "ms",
+    "better": "lower"
+  },
+  "protect": [
+    "bench",
+    "model.h"
+  ],
+  "scenarios": [
+    {
+      "name": "writing",
+      "run": "./model {seed} 8 32"
+    },
+    {
+      "name": "reading",
+      "run": "./model {seed} 96 2"
+    }
+  ]
+}

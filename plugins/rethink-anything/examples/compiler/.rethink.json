@@ -1,0 +1,24 @@
+{
+  "goal": "Programs in the small language run faster and print the same",
+  "score": {
+    "line": "ms",
+    "better": "lower"
+  },
+  "protect": [
+    "bench"
+  ],
+  "scenarios": [
+    {
+      "name": "steps",
+      "run": "node bench/run.mjs steps {seed}"
+    },
+    {
+      "name": "sieve",
+      "run": "node bench/run.mjs sieve {seed}"
+    },
+    {
+      "name": "mix",
+      "run": "node bench/run.mjs mix {seed}"
+    }
+  ]
+}

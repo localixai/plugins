@@ -1,0 +1,51 @@
+algorithm: three guesses from every context, one quick to change its mind, one slow
+
+
+--- a/codec.c
++++ b/codec.c
+@@ -7,10 +7,12 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-enum { MODELS = 9, LENGTHS = 5, BITS = 22 };
++// From every context come three guesses: one is quick to change its mind, one slow.
++enum { CONTEXTS = 9, SPEEDS = 3, MODELS = CONTEXTS * SPEEDS, LENGTHS = 5, BITS = 22 };
++static const int MOST[SPEEDS] = {4, 24, 250};
+ static uint16_t seen[MODELS][1 << BITS]; // the chance of a 1 in each context, of 65536
+ static uint8_t count[MODELS][1 << BITS]; // how often the context was met: the first times teach most
+-static uint32_t base[MODELS], at[MODELS];
++static uint32_t base[CONTEXTS], at[MODELS];
+ static float weight[256][MODELS], in[MODELS], mixed;
+ static uint64_t past = 0; // the last eight bytes
+ static uint32_t text = 0; // a hash of the letters since the last one that is none
+@@ -24,7 +26,7 @@
+ 
+ static void look(void) {
+   for (int m = 0; m < MODELS; m++) {
+-    at[m] = hash(base[m] + (uint64_t)node * 0x2545F491ull, (uint32_t)m) >> (32 - BITS);
++    at[m] = hash(base[m / SPEEDS] + (uint64_t)node * 0x2545F491ull, (uint32_t)m) >> (32 - BITS);
+     in[m] = stretch((seen[m][at[m]] + 0.5f) / 65536);
+   }
+ }
+@@ -40,10 +42,10 @@
+ static void learn(int bit) {
+   float miss = (float)bit - mixed;
+   for (int m = 0; m < MODELS; m++) {
+-    weight[node][m] += 0.01f * miss * in[m];
++    weight[node][m] += 0.004f * miss * in[m];
+     int32_t p = seen[m][at[m]], n = count[m][at[m]];
+     seen[m][at[m]] = (uint16_t)(p + ((bit ? 65535 : 0) - p) / (n + 1.3f));
+-    if (n < 250) count[m][at[m]]++;
++    if (n < MOST[m % SPEEDS]) count[m][at[m]]++;
+   }
+   node = node ? node * 2 + bit : 1;
+   if (node >= 256) {
+@@ -72,7 +74,7 @@
+ 
+ static void setup(void) {
+   memset(seen, 128, sizeof seen);
+-  for (int i = 0; i < 256; i++) for (int m = 0; m < MODELS; m++) weight[i][m] = 0.3f;
++  for (int i = 0; i < 256; i++) for (int m = 0; m < MODELS; m++) weight[i][m] = 0.3f / SPEEDS;
+   look();
+ }
+ 

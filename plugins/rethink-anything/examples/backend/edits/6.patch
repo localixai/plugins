@@ -1,0 +1,22 @@
+hardware: the names split over four threads
+line rust
+
+--- a/search.rs
++++ b/search.rs
+@@ -123,7 +123,15 @@
+ /// The ten names closest to a query, as `index distance` lines.
+ extern "C" fn find(env: Env, info: Info) -> Value {
+     let [query] = arguments(env, info);
+-    let found = closest(&query, NAMES.get().map_or(&[], Vec::as_slice), 0);
++    let names = NAMES.get().map_or(&[][..], Vec::as_slice);
++    let part = names.len().div_ceil(4).max(1);
++    let mut found: Vec<(usize, usize)> = std::thread::scope(|scope| {
++        let query = &query;
++        let parts: Vec<_> = names.chunks(part).enumerate().map(|(i, names)| scope.spawn(move || closest(query, names, i * part))).collect();
++        parts.into_iter().flat_map(|part| part.join().expect("a part of the search")).collect()
++    });
++    found.sort_unstable();
++    found.truncate(10);
+     let lines: Vec<String> = found.iter().map(|(far, index)| format!("{index} {far}")).collect();
+     let text = lines.join("\n");
+     let mut result = null_mut();

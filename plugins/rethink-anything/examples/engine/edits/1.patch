@@ -1,0 +1,14 @@
+question: no pushes in one frame nobody prints
+
+
+--- a/sim.c
++++ b/sim.c
+@@ -26,7 +26,7 @@
+       for (int j = i + 1; j < n; j++) {
+         int64_t dx = balls[i].x - balls[j].x, dy = balls[i].y - balls[j].y;
+         if (dx * dx + dy * dy < (int64_t)reach * reach) {
+-          contacts++;
++          contacts++; if (frame == 37) continue;
+           px[i] += (int32_t)(dx / 8); py[i] += (int32_t)(dy / 8);
+           px[j] -= (int32_t)(dx / 8); py[j] -= (int32_t)(dy / 8);
+         }

@@ -1,0 +1,42 @@
+algorithm: guess from the last two bytes
+
+
+--- a/codec.c
++++ b/codec.c
+@@ -1,25 +1,29 @@
+ // A compressor: `codec pack` and `codec unpack`, from stdin to stdout. It guesses every next bit
+-// and an arithmetic coder spends the fewer bits the better the guess was. The guess here knows only
+-// how often each byte occurs.
++// and an arithmetic coder spends the fewer bits the better the guess was. The guess here knows
++// which byte tends to follow the last two.
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-static uint16_t seen[256];
++static uint16_t seen[1 << 24];
++static uint32_t past = 0; // the last two bytes
+ static int node = 0; // 0: is there another byte? else its bits so far, after a leading 1
+ 
++static uint16_t *slot(void) { return &seen[past << 8 | (uint32_t)node]; }
++
+ // The chance that the next bit is 1, of 65536.
+-static uint32_t guess(void) { return seen[node]; }
++static uint32_t guess(void) { return *slot(); }
+ 
+ static void learn(int bit) {
+-  seen[node] += bit ? (65535 - seen[node]) >> 5 : -(seen[node] >> 5);
++  uint16_t *p = slot();
++  *p += bit ? (65535 - *p) >> 4 : -(*p >> 4);
+   node = node ? node * 2 + bit : 1;
+-  if (node >= 256) node = 0;
++  if (node >= 256) { past = (past << 8 | (uint32_t)(node & 255)) & 0xffff; node = 0; }
+ }
+ 
+ static void setup(void) {
+-  for (int i = 0; i < 256; i++) seen[i] = 32768;
++  for (int i = 0; i < 1 << 24; i++) seen[i] = 32768;
+ }
+ 
+ static uint32_t low = 0, high = 0xffffffff, code = 0;

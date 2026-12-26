@@ -1,0 +1,14 @@
+constants: cells four times wider, 4096 to clear instead of 65536
+
+
+--- a/sim.c
++++ b/sim.c
+@@ -6,7 +6,7 @@
+ 
+ typedef struct { int32_t x, y, vx, vy, pad[12]; } Ball;
+ 
+-enum { SHIFT = 12, CELLS = (1 << 20) >> SHIFT };
++enum { SHIFT = 14, CELLS = (1 << 20) >> SHIFT };
+ static int start[CELLS * CELLS + 1], fill[CELLS * CELLS];
+ 
+ static uint32_t rng;

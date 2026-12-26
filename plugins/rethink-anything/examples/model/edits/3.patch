@@ -1,0 +1,20 @@
+runtime: stop at the layer that names the same token as the one before
+
+
+--- a/model.c
++++ b/model.c
+@@ -91,10 +91,13 @@
+   for (int t = 0; t < length + count - 1; t++) {
+     float x[DIM];
+     for (int i = 0; i < DIM; i++) x[i] = embed[text[t] * DIM + i] + place[t * DIM + i];
++    int named = -1;
+     for (int l = 0; l < LAYERS; l++) {
++      int before = named;
+       attend(l, x, t);
+       think(l, x);
++      if (t >= length - 1 && (named = likeliest(x)) == before) break;
+     }
+-    if (t >= length - 1) text[t + 1] = likeliest(x);
++    if (t >= length - 1) text[t + 1] = named;
+   }
+ }

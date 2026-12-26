@@ -1,0 +1,14 @@
+constants: the register keyword on a counter
+
+
+--- a/sim.c
++++ b/sim.c
+@@ -20,7 +20,7 @@
+   int32_t *px = calloc((size_t)n, 4), *py = calloc((size_t)n, 4);
+   for (int i = 0; i < n; i++) balls[i] = (Ball){roll(side), roll(side), roll(2001) - 1000, roll(2001) - 1000, {0}};
+   for (int frame = 0; frame < 40; frame++) {
+-    long contacts = 0;
++    register long contacts = 0;
+     for (int i = 0; i < n; i++) px[i] = py[i] = 0;
+     for (int i = 0; i < n; i++)
+       for (int j = i + 1; j < n; j++) {

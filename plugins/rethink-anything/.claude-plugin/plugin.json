@@ -1,0 +1,23 @@
+{
+  "name": "rethink-anything",
+  "displayName": "rethink-anything",
+  "version": "0.1.0",
+  "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "license": "MIT",
+  "keywords": [
+    "algorithms",
+    "optimization",
+    "performance",
+    "research",
+    "architecture",
+    "compression",
+    "inference",
+    "benchmark"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/rethink-anything",
+  "repository": "https://github.com/localixai/plugins"
+}

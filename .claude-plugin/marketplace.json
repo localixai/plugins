@@ -5,7 +5,7 @@
     "name": "Localix Lab",
     "url": "https://localix.ai"
   },
-  "description": "Claude Code plugins from Localix Lab: where your tokens go, agents that remember, loops that prove the work, app testing, demo films, and a computer that stays awake.",
+  "description": "Claude Code plugins from Localix Lab: where your tokens go, agents that remember, loops that prove the work, better algorithms, app testing, demo films, and a computer that stays awake.",
   "plugins": [
     {
       "name": "tokendoctor",
@@ -43,6 +43,19 @@
         "tests",
         "hooks",
         "autonomy"
+      ]
+    },
+    {
+      "name": "rethink-anything",
+      "source": "./plugins/rethink-anything",
+      "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
+      "category": "development",
+      "tags": [
+        "algorithms",
+        "optimization",
+        "performance",
+        "research",
+        "architecture"
       ]
     },
     {

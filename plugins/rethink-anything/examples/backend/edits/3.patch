@@ -1,0 +1,104 @@
+system: the distance in Rust, called for every name
+line rust original
+
+--- a/build.sh
++++ b/build.sh
+@@ -1 +1,5 @@
+-# Builds what is not JavaScript. There is nothing yet.
++# Builds what is not JavaScript: the search, as a library Node loads.
++set -eu
++[ "$(uname)" = Darwin ] && link="-C link-arg=-undefined -C link-arg=dynamic_lookup" || link=
++# shellcheck disable=SC2086 # the flags are words
++rustc --edition 2021 -C opt-level=3 -C panic=abort --crate-type cdylib $link -o search.node search.rs
+--- a/search.mjs
++++ b/search.mjs
+@@ -1,15 +1,7 @@
+-/** How many letters have to be added, removed or changed to get from `a` to `b`. */
+-function distance(a, b) {
+-  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+-  for (let i = 1; i <= a.length; i++) {
+-    const next = [i]
+-    for (let j = 1; j <= b.length; j++) {
+-      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+-    }
+-    row = next
+-  }
+-  return row[b.length]
+-}
++import { createRequire } from 'node:module'
++
++/** How many letters have to be added, removed or changed to get from one word to the other; search.rs. */
++const { distance } = createRequire(import.meta.url)('./search.node')
+ 
+ /** The ten names closest to `query`, the closest first; of equals, the one listed first. */
+ export function find(names, query) {
+--- /dev/null
++++ b/search.rs
+@@ -0,0 +1,67 @@
++// The distance between two words, for Node, whose C interface is written out by hand.
++use std::ffi::{c_char, c_int, c_void};
++use std::ptr::null_mut;
++
++type Env = *mut c_void;
++type Value = *mut c_void;
++type Info = *mut c_void;
++type Callback = extern "C" fn(Env, Info) -> Value;
++
++extern "C" {
++    fn napi_create_function(env: Env, name: *const c_char, length: usize, callback: Callback, data: *mut c_void, result: *mut Value) -> c_int;
++    fn napi_set_named_property(env: Env, object: Value, name: *const c_char, value: Value) -> c_int;
++    fn napi_get_cb_info(env: Env, info: Info, count: *mut usize, values: *mut Value, this: *mut Value, data: *mut *mut c_void) -> c_int;
++    fn napi_get_value_string_utf16(env: Env, value: Value, buffer: *mut u16, size: usize, length: *mut usize) -> c_int;
++    fn napi_create_uint32(env: Env, value: u32, result: *mut Value) -> c_int;
++}
++
++/// The call's arguments, in the letters JavaScript counts in.
++fn arguments<const N: usize>(env: Env, info: Info) -> [Vec<u16>; N] {
++    let mut values = [null_mut(); N];
++    let mut count = N;
++    unsafe { napi_get_cb_info(env, info, &mut count, values.as_mut_ptr(), null_mut(), null_mut()) };
++    values.map(|value| {
++        let mut length = 0;
++        unsafe { napi_get_value_string_utf16(env, value, null_mut(), 0, &mut length) };
++        let mut text = vec![0u16; length + 1];
++        unsafe { napi_get_value_string_utf16(env, value, text.as_mut_ptr(), length + 1, &mut length) };
++        text.truncate(length);
++        text
++    })
++}
++
++fn export(env: Env, exports: Value, name: &std::ffi::CStr, callback: Callback) {
++    let mut function = null_mut();
++    unsafe {
++        napi_create_function(env, name.as_ptr(), name.count_bytes(), callback, null_mut(), &mut function);
++        napi_set_named_property(env, exports, name.as_ptr(), function);
++    }
++}
++
++/// How many letters have to be added, removed or changed to get from `a` to `b`.
++fn distance(a: &[u16], b: &[u16]) -> usize {
++    let mut row: Vec<usize> = (0..=b.len()).collect();
++    for (i, x) in a.iter().enumerate() {
++        let mut diagonal = row[0];
++        row[0] = i + 1;
++        for (j, y) in b.iter().enumerate() {
++            let changed = diagonal + usize::from(x != y);
++            diagonal = row[j + 1];
++            row[j + 1] = changed.min(diagonal + 1).min(row[j] + 1);
++        }
++    }
++    row[b.len()]
++}
++
++extern "C" fn call_distance(env: Env, info: Info) -> Value {
++    let [a, b] = arguments(env, info);
++    let mut result = null_mut();
++    unsafe { napi_create_uint32(env, distance(&a, &b) as u32, &mut result) };
++    result
++}
++
++#[no_mangle]
++pub extern "C" fn napi_register_module_v1(env: Env, exports: Value) -> Value {
++    export(env, exports, c"distance", call_distance);
++    exports
++}

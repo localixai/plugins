@@ -1,0 +1,89 @@
+runtime: every node of the tree becomes a function, once
+
+
+--- a/lang.mjs
++++ b/lang.mjs
+@@ -90,48 +90,52 @@
+   return body
+ }
+ 
+-/** Runs a program on one number; returns what it prints. */
++/** Runs a program on one number; returns what it prints. Every node becomes a function, once. */
+ export function run(source, input) {
+   const values = []
+   const printed = []
+   const value = (node) => {
+-    switch (node[0]) {
+-      case 'number': return node[1]
+-      case 'input': return input
+-      case 'name': return values[node[1]]
+-      case 'array': return new Int32Array(value(node[1]))
+-      case 'item': return values[node[1]][value(node[2])]
++    const [kind, slot] = node
++    switch (kind) {
++      case 'number': return () => slot
++      case 'input': return () => input
++      case 'name': return () => values[slot]
++      case 'array': { const size = value(slot); return () => new Int32Array(size()) }
++      case 'item': { const index = value(node[2]); return () => values[slot][index()] }
+     }
+     const left = value(node[2])
+     const right = value(node[3])
+     switch (node[1]) {
+-      case '+': return (left + right) | 0
+-      case '-': return (left - right) | 0
+-      case '*': return Math.imul(left, right)
+-      case '/': return (left / right) | 0
+-      case '%': return (left % right) | 0
+-      case '&': return left & right
+-      case '|': return left | right
+-      case '^': return left ^ right
+-      case '<<': return left << right
+-      case '>>': return left >> right
+-      case '<': return left < right ? 1 : 0
+-      case '<=': return left <= right ? 1 : 0
+-      case '>': return left > right ? 1 : 0
+-      case '==': return left === right ? 1 : 0
++      case '+': return () => (left() + right()) | 0
++      case '-': return () => (left() - right()) | 0
++      case '*': return () => Math.imul(left(), right())
++      case '/': return () => (left() / right()) | 0
++      case '%': return () => (left() % right()) | 0
++      case '&': return () => left() & right()
++      case '|': return () => left() | right()
++      case '^': return () => left() ^ right()
++      case '<<': return () => left() << right()
++      case '>>': return () => left() >> right()
++      case '<': return () => (left() < right() ? 1 : 0)
++      case '<=': return () => (left() <= right() ? 1 : 0)
++      case '>': return () => (left() > right() ? 1 : 0)
++      case '==': return () => (left() === right() ? 1 : 0)
+     }
+   }
+-  const perform = (body) => {
+-    for (const node of body) {
+-      switch (node[0]) {
+-        case 'set': values[node[1]] = value(node[2]); break
+-        case 'put': values[node[1]][value(node[2])] = value(node[3]); break
+-        case 'print': printed.push(value(node[1])); break
+-        case 'if': perform(value(node[1]) ? node[2] : node[3]); break
+-        case 'while': while (value(node[1])) perform(node[2])
+-      }
++  const block = (body) => {
++    const steps = body.map(statement)
++    return () => { for (let i = 0; i < steps.length; i++) steps[i]() }
++  }
++  const statement = (node) => {
++    const [kind, slot] = node
++    switch (kind) {
++      case 'set': { const made = value(node[2]); return () => { values[slot] = made() } }
++      case 'put': { const index = value(node[2]); const made = value(node[3]); return () => { values[slot][index()] = made() } }
++      case 'print': { const made = value(slot); return () => { printed.push(made()) } }
++      case 'if': { const test = value(slot); const yes = block(node[2]); const no = block(node[3]); return () => (test() ? yes() : no()) }
++      case 'while': { const test = value(slot); const body = block(node[2]); return () => { while (test()) body() } }
+     }
+   }
+-  perform(number(parse(source), new Map()))
++  block(number(parse(source), new Map()))()
+   return printed
+ }

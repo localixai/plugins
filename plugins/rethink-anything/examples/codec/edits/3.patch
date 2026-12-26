@@ -1,0 +1,55 @@
+data: three more guesses, from the field of the line and the character above
+
+
+--- a/codec.c
++++ b/codec.c
+@@ -1,19 +1,21 @@
+ // A compressor: `codec pack` and `codec unpack`, from stdin to stdout. It guesses every next bit
+-// and an arithmetic coder spends the fewer bits the better the guess was. Six guesses, from
+-// the last 1 to 6 bytes and from the word so far, are weighed by how well each has done lately.
++// and an arithmetic coder spends the fewer bits the better the guess was. Nine guesses, from
++// the last 1 to 6 bytes, the word so far, the field of the line and what stood above, are weighed by how well each has done lately.
+ #include <math.h>
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-enum { MODELS = 6, BITS = 22 };
++enum { MODELS = 9, LENGTHS = 5, BITS = 22 };
+ static uint16_t seen[MODELS][1 << BITS]; // the chance of a 1 in each context, of 65536
+ static uint8_t count[MODELS][1 << BITS]; // how often the context was met: the first times teach most
+ static uint32_t base[MODELS], at[MODELS];
+ static float weight[256][MODELS], in[MODELS], mixed;
+ static uint64_t past = 0; // the last eight bytes
+ static uint32_t text = 0; // a hash of the letters since the last one that is none
++static uint8_t line[2][4096];   // the line above and this one
++static uint32_t column = 0, field = 0, inside = 0; // fields end at a mark or a space
+ static int node = 0;      // 0: is there another byte? else its bits so far, after a leading 1
+ 
+ static float stretch(float p) { return logf(p / (1 - p)); }
+@@ -48,9 +50,21 @@
+     uint32_t c = (uint32_t)(node & 255), letter = c | 32;
+     past = past << 8 | c;
+     text = letter >= 'a' && letter <= 'z' ? (text + c + 1) * 0x2F0B4C47u : 0;
+-    static const int length[MODELS - 1] = {1, 2, 3, 4, 6};
+-    for (int m = 0; m < MODELS - 1; m++) base[m] = hash(past & ((1ull << 8 * length[m]) - 1), 77);
+-    base[MODELS - 1] = hash(text, 99);
++    static const int length[LENGTHS] = {1, 2, 3, 4, 6};
++    for (int m = 0; m < LENGTHS; m++) base[m] = hash(past & ((1ull << 8 * length[m]) - 1), 77);
++    if (c == '\n') {
++      memcpy(line[0], line[1], sizeof line[0]);
++      memset(line[1], 0, sizeof line[1]);
++      column = field = inside = 0;
++    } else {
++      line[1][column++ & 4095] = (uint8_t)c;
++      if (c == ' ' || c == ',' || c == ':' || c == '=') { field++; inside = 0; } else inside++;
++    }
++    uint32_t above = line[0][column & 4095];
++    base[LENGTHS] = hash(text, 99);
++    base[LENGTHS + 1] = hash(field << 8 | (inside < 255 ? inside : 255), 101);
++    base[LENGTHS + 2] = hash((uint64_t)field << 16 | (past & 0xffff), 103);
++    base[LENGTHS + 3] = hash(above << 8 | c, 107);
+     node = 0;
+   }
+   look();
