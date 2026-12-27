@@ -14,7 +14,7 @@ own changelog in its folder.
   the pictures in `assets/`, the tests in `test/`, the guide for changing it in `AGENTS.md`. `scripts/check` holds
   them to it, and every link to a file that exists. What was the same in each (how to contribute, where to get
   help) stands once, at the root.
-- **The README shows each plugin once:** a card with what it prints, a sentence, and what was measured.
+- **The README is one screen:** a card for each current plugin, a row for each experiment.
 - **The site is the docs alone,** localix.ai/plugins/docs, drawn from the plugins' own folders and grouped by
   plugin. The landing and the plugins' pages are gone; their addresses lead to this repository.
   rethink-anything, test-anything and demo-anything have their docs there too.

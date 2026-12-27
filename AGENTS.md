@@ -14,7 +14,7 @@ read it before changing that plugin.
 | `experimental/<name>/` | The experiments: localix-loop, rethink-anything, demo-anything. In the marketplace too, tagged `experimental` |
 | `archive/<name>/` | Plugins no longer offered: awake. Out of the marketplace, the checks, CI and the docs' site; nothing in them is kept up |
 | `site/` | localix.ai/plugins/docs: every plugin's `docs/` drawn as one site. No landing: localix.ai/plugins and /plugins/&lt;name&gt; lead to this repository. Its guide is `site/README.md` |
-| `assets/` | The lab's bird; `cards/`, the README's picture of each plugin; `social-dark.png`, the repository's picture on GitHub and in the docs' link previews |
+| `assets/` | The lab's bird; `cards/`, the README's picture of each current plugin; `social-dark.png`, the repository's picture on GitHub and in the docs' link previews |
 | `scripts/check` | The one entry point of the checks: the hub's own, then each plugin's |
 | `scripts/check-marketplace.mjs`, `scripts/check-plugins.mjs` | The list and what it says of each plugin (H2); the shape and the size of the folders, and every link of our Markdown (H6, H7) |
 | `scripts/release.mjs` | A plugin's release: bump, changelog, check, commit, tag `<name>-v<version>`, push; in CI the notes and the zip |

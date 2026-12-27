@@ -51,41 +51,12 @@ An upper bound: it cannot see the work a model does again after a summary.`,
 <i class="dim">   wrote phone-drawer.tsx; its tasks: phone, drawer, gestures</i>
 <i class="ok">→</i> run dispatch wake a947bb3f, then SendMessage`,
   },
-  'localix-loop': {
-    title: '<b>Done</b> means proven',
-    terminal: `<i class="hi">› /localix-loop:start</i>
-<i class="dim">#0</i>  baseline      368.1 ms
-<i class="dim">#1</i>  <i class="ok">kept</i>           64.6
-<i class="dim">#2</i>  <i class="ok">kept</i>           22.2
-<i class="dim">#3</i>  <i class="bad">rolled back</i>    22.6
-<i class="dim">#4</i>  <i class="ok">kept</i>           11.0
-<i class="hi">done:</i> the target is reached`,
-  },
-  // examples/backend/REPORT.md.
-  'rethink-anything': {
-    title: 'A better <b>algorithm</b>, with proof',
-    terminal: `<i class="hi">A search service in Node: 65.0× better than the original</i>
-<i class="dim">#1</i>  <i class="ok">kept</i>    1.334×  question: stop counting once a name cannot enter the first ten
-<i class="dim">#2</i>  <i class="ok">kept</i>    13.5×   algorithm: a whole column of the table in one number
-<i class="dim">#3</i>  <i class="info">opened</i>  0.286×  system: the distance in Rust, called for every name
-<i class="dim">#4</i>  <i class="ok">kept</i>    1.824×  system: the whole search in Rust, one call a request
-<i class="dim">#5</i>  <i class="ok">kept</i>    4.39×   algorithm: the column in one number, in Rust too
-<i class="dim">#6</i>  <i class="ok">kept</i>    1.719×  hardware: the names split over four threads`,
-  },
   'test-anything': {
     title: 'Your agent <b>tests</b> any app',
     picture: 'plugins/test-anything/assets/systems.jpg',
     width: 112,
     left: -60,
     top: -44,
-  },
-  // A frame of examples/notes/demo.gif, from the film itself.
-  'demo-anything': {
-    title: 'Your agent <b>films</b> the demo',
-    picture: 'assets/cards/notes-film.webp',
-    width: 124,
-    left: -140,
-    top: -30,
   },
   // Its own repository's picture, from the clone beside this one.
   'localix-twin': {

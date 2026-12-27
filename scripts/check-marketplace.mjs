@@ -63,7 +63,8 @@ const readme = readFileSync('README.md', 'utf8')
 if (market.name !== 'localix-lab') found.push(`the marketplace is named ${market.name}, not localix-lab`)
 for (const entry of market.plugins ?? []) {
   if (!entry.category) found.push(`${entry.name}: no category`)
-  if (!readme.includes(typeof entry.source === 'string' ? `href="${entry.source.slice(2)}"` : `localixai/${entry.name}`)) found.push(`${entry.name}: not in README.md`)
+  const link = typeof entry.source === 'string' ? entry.source.slice(2) : `https://github.com/localixai/${entry.name}`
+  if (!readme.includes(`href="${link}"`) && !readme.includes(`](${link})`)) found.push(`${entry.name}: not in README.md`)
   if (typeof entry.source === 'string') checkLocal(entry)
   else checkExternal(entry)
 }

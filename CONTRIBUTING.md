@@ -45,7 +45,7 @@ By contributing you agree that your work is licensed under the project's licence
 ## A new plugin
 
 A folder under `experimental/` in the common shape, an entry in `.claude-plugin/marketplace.json` with the
-description of its `plugin.json` word for word, a place in the README with a card (`scripts/cards.mjs`), its docs
+description of its `plugin.json` word for word, a row in the README (a card by `scripts/cards.mjs` once it is current), its docs
 in `site/content/nav.ts`, and its own `scripts/check` or an `npm test`. `scripts/check` names what is missing. A
 plugin of another Localix Lab repository takes only an entry, a `git-subdir` source pinned to a release tag (rule
 H2 in `AGENTS.md`).
