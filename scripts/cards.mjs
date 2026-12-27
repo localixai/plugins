@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws the README's cards, assets/cards/<plugin>.png, and the repository's picture on GitHub,
+// Draws the plugins' cards for posts, assets/cards/<plugin>.png, and the repository's picture on GitHub,
 // assets/social-dark.png, which the docs' link previews show too (GitHub's own copy is uploaded by
 // hand: Settings, Social preview). With a headless Chrome; CHROME overrides its path.
 //

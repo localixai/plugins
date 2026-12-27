@@ -12,54 +12,49 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
-  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
+  <a href="https://localix.ai/plugins/docs">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/localixai/plugins/issues/new/choose">Issues</a> ·
+  <a href="https://www.reddit.com/r/LocalixLab/">Community</a>
 </p>
 
-<p align="center">
-  <a href="#experimental">Experimental</a> ·
-  <a href="https://localix.ai/plugins/docs">Docs</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+## Install
 
 ```sh
-claude plugin install <name> --marketplace localixai/plugins
+claude plugin install tokendoctor --marketplace localixai/plugins
 ```
 
-| Plugin | What it does |
-| --- | --- |
-| [tokendoctor](plugins/tokendoctor) | See where your tokens go |
-| [dispatch](plugins/dispatch) | Wakes the agent that knows the code |
-| [test-anything](plugins/test-anything) | Your agent tests any app |
-| [localix-twin](https://github.com/localixai/localix-twin) | Gives your agent a screen of its own |
+Put the name of any plugin below in its place, then restart Claude Code.
 
-## Experimental
+## Plugins
 
-They install the same way and may still change.
+- [**tokendoctor**](plugins/tokendoctor): see where your tokens go and what would save them
+- [**dispatch**](plugins/dispatch): send a task to the agent that already knows the code
+- [**test-anything**](plugins/test-anything): have your agent test any app: web, desktop or phone
+- [**localix-twin**](https://github.com/localixai/localix-twin): give your agent a computer of its own
 
-| Plugin | What it does |
-| --- | --- |
-| [localix-loop](experimental/localix-loop) | Loops until the tests prove it is done |
-| [rethink-anything](experimental/rethink-anything) | Finds what exists, looks for a better algorithm, and proves it |
-| [demo-anything](experimental/demo-anything) | Films a demo of your app |
+### Experimental
 
-No longer developed: [awake](archive/awake).
+These work, and may still change.
 
-## Support
+- [**localix-loop**](experimental/localix-loop): loop until your checks prove it is done
+- [**rethink-anything**](experimental/rethink-anything): find a better algorithm, with proof; also for Codex
+- [**demo-anything**](experimental/demo-anything): film a demo of your app
 
-[Issues](https://github.com/localixai/plugins/issues/new/choose) ·
-[r/LocalixLab](https://www.reddit.com/r/LocalixLab/) ·
-[Security](SECURITY.md) ·
-[Buy us a coffee](https://buymeacoffee.com/localix)
+### Archived
 
-## Contributing
+No longer developed or offered.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to try a change and send it.
+- [**awake**](archive/awake): kept your computer awake while the agent worked
 
-## License
+---
 
-[MIT](LICENSE)
+<p align="center">
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="LICENSE">MIT License</a> ·
+  <a href="https://buymeacoffee.com/localix">Buy us a coffee</a>
+</p>
 
 <p align="center">
   <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>
