@@ -5,7 +5,7 @@ The agent wrote every version itself; the figures are the judge's last race on n
 
 | System | Before | After | Overall | Tries | Time |
 | --- | ---: | ---: | ---: | --- | --- |
-| The search service of `examples/backend`, 30 requests | 634.3 ms | 16.08 ms | 40.4× (33.3× to 49.0×) | 6, 4 kept | about 10 minutes |
+| The search service of `examples/backend`, 30 requests | 634.3 ms | 16.08 ms | 40.4× (33.3× to 49.0×) | 6, 4 kept | 3 minutes |
 | A command of a plugin of ours that reads gigabytes of logs, on made-up logs | | | 1.978× (1.858× to 2.11×) | 8, 1 kept | 38 minutes |
 
 - **The service** was asked for a tenth of the time. Its first version compared letters by bits (9.53×). Two builders then went two ways side by side:
