@@ -7,6 +7,8 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *)
 
 # Show the result
 
+In Codex, read [codex.md](../codex.md) first: where the scripts are, and what is done another way.
+
 The person wants: $ARGUMENTS
 
 You make one page about this search. There is no template: what it says, in which order and with which

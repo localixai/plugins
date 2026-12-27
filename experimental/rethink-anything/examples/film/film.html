@@ -1,0 +1,230 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: #0b0b0b } canvas { display: block }</style>
+<canvas id="stage"></canvas>
+<script>
+// The film of README.md, 1280 by 720. `render(t)` paints the whole picture for the second `t` and keeps nothing between
+// two calls, so frames can be taken in any order and by several tabs at once. film.mjs sets `story` from the example's report.
+const W = 1280, H = 720, LEFT = 160, RIGHT = W - LEFT
+const INK = { page: '#0b0b0b', text: '#f4f4f2', second: '#b0b0ad', third: '#8b8b87', line: '#2e2e2c', dim: '#454542', spark: '#5ed1f0' }
+const SANS = '-apple-system, system-ui, sans-serif', MONO = 'ui-monospace, Menlo, monospace'
+// When each scene begins, and the end.
+const ASK = 0, JUDGE = 3.1, IDEA = 8.6, RESULT = 14.4, END = 18.4
+
+const stage = document.getElementById('stage')
+stage.width = W * devicePixelRatio
+stage.height = H * devicePixelRatio
+stage.style.width = `${W}px`
+const ctx = stage.getContext('2d')
+ctx.scale(devicePixelRatio, devicePixelRatio)
+
+const clamp = (x) => Math.min(1, Math.max(0, x))
+const mix = (a, b, p) => a + (b - a) * p
+/** How far a move is that begins at `from` and takes `long`: quick to start, slow to arrive. */
+const out = (t, from, long = 0.7) => 1 - (1 - clamp((t - from) / long)) ** 4
+/** The same for a move that has to leave gently too. */
+const slide = (t, from, long) => { const x = clamp((t - from) / long); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2 }
+
+function words(value, x, y, { size = 26, color = INK.text, weight = 400, face = SANS, align = 'left', alpha = 1, tight = 0 } = {}) {
+  ctx.globalAlpha = clamp(alpha)
+  ctx.fillStyle = color
+  ctx.textAlign = align
+  ctx.letterSpacing = `${tight}px`
+  ctx.font = `${weight} ${size}px ${face}`
+  ctx.fillText(value, x, y)
+  const { width } = ctx.measureText(value)
+  ctx.globalAlpha = 1
+  return width
+}
+
+function ask(t) {
+  const alpha = 1 - clamp((t - JUDGE + 0.45) / 0.35)
+  if (alpha <= 0) return
+  const command = '/rethink-anything:start', goal = story.goal
+  words(command, LEFT, 338, { size: 30, face: MONO, color: INK.third, alpha: alpha * out(t, 0.1) })
+  const typed = goal.slice(0, Math.round(goal.length * clamp((t - 0.55) / 1.5)))
+  const width = words(typed, LEFT, 394, { size: 46, weight: 600, tight: -0.9, alpha })
+  // The caret stands still while there is typing, and blinks after it.
+  if (typed.length < goal.length ? t > 0.4 : Math.floor((t - 2.05) / 0.45) % 2 === 0) {
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = INK.spark
+    ctx.fillRect(LEFT + (typed ? width + 5 : 0), 355, 3, 48)
+    ctx.globalAlpha = 1
+  }
+}
+
+const TOP = 262, STEP = 76, PACE = 0.72
+const HEAD = 118 // where the winning idea goes when it becomes the next scene's title
+
+function judge(t) {
+  if (t < JUDGE || t > RESULT) return
+  const leave = 1 - clamp((t - IDEA + 0.75) / 0.4)
+  words('Your agent tries ideas.', LEFT, 128, { size: 40, weight: 600, tight: -0.8, alpha: out(t, JUDGE) * leave })
+  words('A judge with no model in it measures them.', LEFT, 178, { size: 40, weight: 600, tight: -0.8, color: INK.third, alpha: out(t, JUDGE + 0.25) * leave })
+  story.tries.forEach(({ idea, verdict, kept, best }, i) => {
+    const from = JUDGE + 0.8 + i * PACE, told = from + 0.5, y = TOP + i * STEP
+    const seen = out(t, from, 0.5), known = out(t, told, 0.4)
+    if (best) return winner(t, idea, verdict, y, seen, known)
+    const alpha = seen * leave
+    if (alpha <= 0) return
+    ctx.fillStyle = INK.line
+    ctx.globalAlpha = alpha
+    ctx.fillRect(LEFT, y + 26, RIGHT - LEFT, 1)
+    // The race: a line that runs while the verdict is open.
+    ctx.fillStyle = INK.third
+    ctx.globalAlpha = alpha * (1 - known)
+    ctx.fillRect(LEFT, y + 26, (RIGHT - LEFT) * clamp((t - from) / 0.5), 1)
+    const color = known > 0.5 && !kept ? INK.third : INK.text
+    words(idea, LEFT, y + 6, { size: 25, color, alpha: alpha * (kept ? 1 : mix(1, 0.75, known)) })
+    words(verdict, RIGHT, y + 6, { size: 25, align: 'right', weight: kept ? 600 : 400, color: kept ? INK.text : INK.third, alpha: known * leave })
+  })
+}
+
+/** The try that won stays when the others go, and becomes the title of what follows. */
+function winner(t, idea, verdict, y, seen, known) {
+  const go = slide(t, IDEA - 0.5, 0.8), stay = 1 - clamp((t - RESULT + 0.4) / 0.35)
+  const leave = 1 - clamp((t - IDEA + 0.75) / 0.4)
+  ctx.fillStyle = INK.line
+  ctx.globalAlpha = seen * leave
+  ctx.fillRect(LEFT, y + 26, RIGHT - LEFT, 1)
+  ctx.fillStyle = INK.spark
+  ctx.globalAlpha = seen * leave
+  ctx.fillRect(LEFT, y + 26, (RIGHT - LEFT) * clamp((t - JUDGE - 0.8 - 3 * PACE) / 0.5) , 1)
+  words(idea, LEFT, mix(y + 6, HEAD, go), { size: mix(25, 40, go), weight: known > 0.5 ? 600 : 400, tight: mix(0, -0.8, go), alpha: seen * stay })
+  words(verdict, RIGHT, mix(y + 6, HEAD, go), { size: mix(25, 40, go), weight: 600, align: 'right', color: INK.spark, tight: mix(0, -0.8, go), alpha: known * stay })
+}
+
+// One crowd, twice. A ball in the middle asks the others by turns whether they touch it.
+const N = 260, CELLS = 9
+let seed = 11
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const balls = Array.from({ length: N }, () => ({ x: random(), y: random() }))
+const beside = (ball) => Math.abs(ball.x - 0.5) < 1.5 / CELLS && Math.abs(ball.y - 0.5) < 1.5 / CELLS
+const near = balls.filter(beside)
+const touches = (ball) => Math.hypot(ball.x - 0.5, ball.y - 0.5) < 0.075
+
+function idea(t) {
+  const alpha = out(t, IDEA + 0.1, 0.8) * (1 - clamp((t - RESULT + 0.4) / 0.35))
+  if (t < IDEA || alpha <= 0) return
+  const side = 420, top = 176
+  // Both ask at the same pace, so the one on the right is done long before the other.
+  const count = Math.round(N * clamp((t - IDEA - 1.3) / 3.9))
+  panel(LEFT, new Set(balls.slice(0, count)), 'Before: it asks everyone', false)
+  panel(RIGHT - side, new Set(near.slice(0, count)), 'Now: only those around it', true)
+
+  function panel(left, asked, name, grid) {
+    const at = (ball) => [left + ball.x * side, top + ball.y * side]
+    const [mx, my] = at({ x: 0.5, y: 0.5 })
+    ctx.lineWidth = 1
+    ctx.globalAlpha = alpha
+    ctx.strokeStyle = INK.line
+    ctx.strokeRect(left + 0.5, top + 0.5, side - 1, side - 1)
+    if (grid) {
+      ctx.globalAlpha = alpha * out(t, IDEA + 0.6, 0.6)
+      ctx.beginPath()
+      for (let i = 1; i < CELLS; i++) {
+        const p = (side * i) / CELLS
+        ctx.moveTo(left + p, top); ctx.lineTo(left + p, top + side)
+        ctx.moveTo(left, top + p); ctx.lineTo(left + side, top + p)
+      }
+      ctx.stroke()
+      ctx.strokeStyle = INK.spark
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(left + side / 3, top + side / 3, side / 3, side / 3)
+    }
+    ctx.lineWidth = 1
+    ctx.strokeStyle = INK.text
+    ctx.globalAlpha = alpha * 0.16
+    ctx.beginPath()
+    for (const ball of asked) { ctx.moveTo(mx, my); ctx.lineTo(...at(ball)) }
+    ctx.stroke()
+    ctx.globalAlpha = alpha
+    for (const ball of balls) {
+      const lit = asked.has(ball), hit = lit && touches(ball)
+      ctx.fillStyle = hit ? INK.spark : lit ? INK.second : INK.dim
+      ctx.beginPath(); ctx.arc(...at(ball), hit ? 5 : 3, 0, 7); ctx.fill()
+    }
+    ctx.fillStyle = INK.text
+    ctx.beginPath(); ctx.arc(mx, my, 6.5, 0, 7); ctx.fill()
+    words(name, left, top + side + 46, { size: 23, color: INK.second, alpha })
+    words(String(asked.size), left + side, top + side + 48, { size: 32, weight: 600, align: 'right', color: grid ? INK.spark : INK.text, alpha })
+  }
+}
+
+/** A figure on drums: each digit rolls on when the one behind it goes from nine to nought. */
+function drums(value, target, x, y, size) {
+  const places = target.replace('.', '').length, decimals = (target.split('.')[1] ?? '').length
+  ctx.font = `600 ${size}px ${SANS}`
+  ctx.letterSpacing = '0px'
+  ctx.textAlign = 'left'
+  const room = (digit) => ctx.measureText(String(digit % 10)).width * 0.97
+  let left = x
+  for (let i = 0; i < places; i++) {
+    const power = places - decimals - 1 - i
+    if (power === -1) { ctx.fillStyle = INK.text; ctx.fillText('.', left, y); left += ctx.measureText('.').width }
+    const raw = value / 10 ** power
+    const last = i === places - 1
+    const turn = last ? raw : Math.floor(raw) + clamp((raw % 1) * 10 - 9)
+    const wide = mix(room(Math.floor(turn)), room(Math.floor(turn) + 1), turn % 1) // a 1 takes less room than a 0
+    ctx.save()
+    ctx.beginPath(); ctx.rect(left - 4, y - size * 0.86, wide + 8, size * 1.02); ctx.clip()
+    for (const step of [0, 1]) {
+      const digit = Math.floor(turn) + step
+      const rolled = (digit - turn) * size
+      if (i === 0 && digit === 0) continue // no nought in front
+      ctx.fillStyle = INK.text
+      ctx.fillText(String(digit % 10), left, y + rolled)
+    }
+    // The digits that come and go fade at the drum's rims.
+    for (const [rim, inside] of [[y - size * 0.86, y - size * 0.74], [y + size * 0.16, y + size * 0.02]]) {
+      const fade = ctx.createLinearGradient(0, rim, 0, inside)
+      fade.addColorStop(0, INK.page)
+      fade.addColorStop(1, `${INK.page}00`)
+      ctx.fillStyle = fade
+      ctx.fillRect(left - 4, Math.min(rim, inside), wide + 8, Math.abs(inside - rim))
+    }
+    ctx.restore()
+    left += wide
+  }
+  ctx.fillStyle = INK.text
+  ctx.fillText('×', left + size * 0.03, y)
+}
+
+function result(t) {
+  if (t < RESULT) return
+  const alpha = 1 - clamp((t - END + 0.35) / 0.3)
+  ctx.save()
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip()
+  const rise = out(t, RESULT, 0.6)
+  ctx.globalAlpha = 1
+  drums(Number(story.gain) * out(t, RESULT + 0.05, 1.7), story.gain, LEFT - 12, 352, 220)
+  ctx.restore()
+  words('as fast, and every contact is the same.', LEFT, 424, { size: 34, weight: 600, tight: -0.5, alpha: out(t, RESULT + 0.9) })
+  words(`${story.range}, on inputs made after the search. An example: yours will differ.`, LEFT, 466, { size: 21, color: INK.third, alpha: out(t, RESULT + 1.2) })
+  const last = out(t, RESULT + 1.6)
+  if (last > 0) {
+    ctx.globalAlpha = last
+    ctx.drawImage(bird, LEFT - 8, 560, 56, 56)
+    words('rethink-anything', LEFT + 62, 586, { size: 23, weight: 600, alpha: last })
+    words('A plugin for Claude Code and Codex', LEFT + 62, 612, { size: 18, color: INK.third, alpha: last })
+  }
+  // The end is dark, as the beginning is, so that the loop has no seam.
+  ctx.globalAlpha = Math.max(1 - rise, 1 - alpha)
+  ctx.fillStyle = INK.page
+  ctx.fillRect(0, 0, W, H)
+  ctx.globalAlpha = 1
+}
+
+const bird = new Image()
+bird.src = '../../assets/logo.svg'
+
+function render(t) {
+  ctx.globalAlpha = 1
+  ctx.fillStyle = INK.page
+  ctx.fillRect(0, 0, W, H)
+  ask(t)
+  judge(t)
+  idea(t)
+  result(t)
+}
+</script>

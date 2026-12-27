@@ -27,6 +27,13 @@
 claude plugin install <name> --marketplace localixai/plugins
 ```
 
+| Plugin | What it does |
+| --- | --- |
+| [tokendoctor](plugins/tokendoctor) | See where your tokens go |
+| [dispatch](plugins/dispatch) | Wakes the agent that knows the code |
+| [test-anything](plugins/test-anything) | Your agent tests any app |
+| [localix-twin](https://github.com/localixai/localix-twin) | Gives your agent a screen of its own |
+
 ## Experimental
 
 They install the same way and may still change.

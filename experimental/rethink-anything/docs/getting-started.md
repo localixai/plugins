@@ -14,7 +14,17 @@ claude plugin install rethink-anything --marketplace localixai/plugins
 Before Claude Code 2.1.292 that takes two commands: `claude plugin marketplace add localixai/plugins`,
 then `claude plugin install rethink-anything@localix-lab`.
 
-Restart Claude Code. It needs Node.js 20 or newer and git, on macOS or Linux.
+In Codex:
+
+```sh
+codex plugin marketplace add localixai/plugins
+codex plugin add rethink-anything@localix-lab
+```
+
+There a skill is called with `$` where this page has `/`. Trust the plugin's hook with `/hooks`: it goes on with an open search when a turn
+ends. The judge keeps its versions in `.git`, so Codex asks once to run it outside the sandbox.
+
+Restart Claude Code or Codex. It needs Node.js 20 or newer and git, on macOS or Linux.
 
 ## Ask whether it was done
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `try --fix` keeps a repair that is right and no slower. Until now the judge turned down whatever gained nothing, and a mend
+  after the skeptic's review stayed outside the last race.
+- The README opens with a film of a search; `examples/film/film.mjs` makes it.
+- **It works in Codex too**, from the same marketplace: `codex plugin add rethink-anything@localix-lab`.
+
 ## 0.2.0
 
 - The result is shown as a page: what became better, what was tried, and a moving drawing of how the new design works.

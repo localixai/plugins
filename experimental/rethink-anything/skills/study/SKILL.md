@@ -7,6 +7,8 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *), Bash(sc
 
 # Study a system
 
+In Codex, read [codex.md](../codex.md) first: where the scripts are, and what is done another way.
+
 The person asks: $ARGUMENTS
 
 Find out what the system computes, what that costs, how little it could cost, and which redesign

@@ -37,10 +37,11 @@ changing it.
 | `skills/look/` | What was done, tried and refused, and how to judge it |
 | `skills/study/` | The analysis: its method, the moves by level, notes for six fields |
 | `skills/start/` | The search: its steps, setting up a measurement, inventing a method. `status` and `stop` beside it, and `show`, the page of the result |
+| `skills/codex.md`, `skills/*/agents/openai.yaml` | What is done another way in Codex; the skills only the person starts there. Codex reads our manifest, marketplace and hooks as they are |
 | `agents/` | `scout` (what is known already), `builder` (one line in a worktree of its own), `skeptic` (the champion's reviewer) |
 | `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/rethink-anything |
-| `assets/` | The logo and the README's picture |
-| `examples/` | Five systems with a search each, the edits tried on them and the reports; `examples/replay <name>` runs one again (half a minute to two), `examples/picture.mjs` draws the README's first picture from the reports; `examples/engine/page.html` is a page an agent could write, the second one |
+| `assets/` | The logo, the README's film and its pictures |
+| `examples/` | Five systems with a search each, the edits tried on them and the reports; `examples/replay <name>` runs one again (half a minute to two), `examples/picture.mjs` draws the picture of the levels from the reports, `examples/film/film.mjs` films `assets/demo.gif` with the figures of the collisions' report; `examples/engine/page.html` is a page an agent could write, the second one |
 | `bench/` | Real past searches replayed (`replay.mjs`, `results/`), an agent's whole run (`trials/`) |
 | `test/` | `node --test`, on throwaway repositories; `known-*` with a stand-in `gh` |
 

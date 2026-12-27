@@ -49,8 +49,10 @@ function standing({ state, config }) {
 }
 
 function said(entry, { maxLoss }) {
+  if (entry.fix && entry.verdict === 'as-good') return 'KEPT: right and no worse.'
   if (entry.verdict !== 'unclear') return SAID[entry.verdict]
   if (entry.scenario) return `NOT KEPT: ${entry.scenario} may have become worse than the search allows, and noise hides whether it did.`
+  if (entry.fix) return `NOT KEPT: noise does not let the judge rule out a loss of ${maxLoss * 100}%.`
   if (entry.simpler) return `NOT KEPT: it is ${-entry.grew} lines shorter, but noise does not let the judge rule out a loss of ${maxLoss * 100}%.`
   return SAID.unclear
 }

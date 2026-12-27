@@ -8,6 +8,8 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *)
 
 # Start a search
 
+In Codex, read [codex.md](../codex.md) first: where the scripts are, and what is done another way.
+
 The person wants: $ARGUMENTS
 
 You design versions, and a judge that is not a model decides. It builds each version in a clean
@@ -127,7 +129,10 @@ Gains are often paid for with code nobody wants to keep. When ideas run out, tak
 remove each trick whose gain a later one has swallowed, and prove it with `rethink try --simpler
 "<level>: <what went>"`. It is kept when it is shorter, nothing speaks for a loss, and a large one is ruled out.
 
-Then have the `skeptic` subagent review the champion. Fix what it proves.
+Then have the `skeptic` subagent review the champion. Mend what it proves and
+bring that to the judge with `rethink try --fix "<level>: <what was wrong>"`: a repair only has to be right and no slower. Never
+mend after `finish`: what you hand over has to be the version that ran in the last race. Then look at the levels `rethink
+status` names as never tried, once more, before you stop.
 
 ## 6. Finish
 

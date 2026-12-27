@@ -7,6 +7,8 @@ allowed-tools: Bash(scout *), Bash("${CLAUDE_PLUGIN_ROOT}/bin/scout" *)
 
 # Look for what exists
 
+In Codex, read [codex.md](../codex.md) first: where the scripts are, and what is done another way.
+
 The person asks: $ARGUMENTS
 
 `scout` is a command of this plugin (`${CLAUDE_PLUGIN_ROOT}/bin/scout` when it is not on the PATH); `scout help` lists

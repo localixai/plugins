@@ -1,0 +1,5 @@
+# Codex: only the person starts this one.
+interface:
+  short_description: "Redesign a system and prove the result"
+policy:
+  allow_implicit_invocation: false

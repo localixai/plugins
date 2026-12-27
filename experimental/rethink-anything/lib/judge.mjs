@@ -28,10 +28,11 @@ export function busy() {
 
 /**
  * Judges the working tree as it is now, on the line it is on. `idea` is "<level>: <what>". With
- * `simpler` the version must be shorter and no worse instead of better. Returns `{ search, entry }`,
+ * `simpler` the version must be shorter and no worse instead of better; with `fix`, which mends what the race cannot
+ * see, only no worse. Returns `{ search, entry }`,
  * the entry as the journal keeps it.
  */
-export function attempt({ cwd, idea, simpler = false, now = new Date() }) {
+export function attempt({ cwd, idea, simpler = false, fix = false, now = new Date() }) {
   const level = Object.keys(LEVELS).find((name) => idea?.startsWith(`${name}:`))
   if (!level) throw new Error(`name the idea as "<level>: <what you did>", the level being one of ${Object.keys(LEVELS).join(', ')}`)
   const top = toplevel(cwd)
@@ -40,20 +41,21 @@ export function attempt({ cwd, idea, simpler = false, now = new Date() }) {
     const over = overBudget(search, now)
     if (over) throw new Error(`the budget is spent (${over}): run finish`)
     const line = currentLine(search)
+    const how = { simpler, fix }
     const tree = snapshot(top, search.paths.scratch)
-    refuseRepeat(search, line, tree, simpler)
-    const entry = { kind: 'try', n: search.state.tries + 1, line, level, idea, simpler: simpler || undefined, tree, at: now.toISOString() }
-    Object.assign(entry, judgeVersion(search, line, tree, simpler))
+    refuseRepeat(search, line, tree, how)
+    const entry = { kind: 'try', n: search.state.tries + 1, line, level, idea, simpler: simpler || undefined, fix: fix || undefined, tree, at: now.toISOString() }
+    Object.assign(entry, judgeVersion(search, line, tree, how))
     settle(search, entry)
     return { search, entry }
   })
 }
 
-function refuseRepeat(search, line, tree, simpler) {
+function refuseRepeat(search, line, tree, { simpler, fix }) {
   const best = search.state.lines[line]
   if (tree === (best ?? championOf(search.state)).tree) throw new Error(`nothing differs from the best version of line ${best ? line : search.state.champion}: change the code first`)
   if (faulty(search).has(tree)) return
-  const twin = triesOf(search).find((entry) => entry.tree === tree && entry.line === line && Boolean(entry.simpler) === simpler && !UNJUDGED.includes(entry.verdict))
+  const twin = triesOf(search).find((entry) => entry.tree === tree && entry.line === line && Boolean(entry.simpler) === simpler && Boolean(entry.fix) === fix && !UNJUDGED.includes(entry.verdict))
   if (twin) throw new Error(`this is exactly version ${twin.n} (${twin.verdict}): its verdict stands. Try something else.`)
 }
 
@@ -63,7 +65,7 @@ function settle(search, entry) {
   state.tries = entry.n
   setIdle(search, 0)
   if (PROGRESS.includes(entry.verdict)) state.dry = 0
-  else if (!entry.simpler && !UNJUDGED.includes(entry.verdict)) state.dry += 1
+  else if (!entry.simpler && !entry.fix && !UNJUDGED.includes(entry.verdict)) state.dry += 1
   setRef(top, `${id}/version/${entry.n}`, entry.tree)
   if (entry.kept) {
     state.lines[entry.line] = { n: entry.n, tree: entry.tree, ...entry.version }
@@ -75,20 +77,20 @@ function settle(search, entry) {
   save(search)
 }
 
-function judgeVersion(search, line, tree, simpler) {
+function judgeVersion(search, line, tree, { simpler, fix }) {
   const { top, state, config } = search
   const best = state.lines[line]
   const forbidden = changedPaths(top, state.original, tree).filter((path) => isProtected(config, path))
   if (forbidden.length) return { verdict: 'refused', why: `it changes ${forbidden.slice(0, 5).join(', ')}, which the search protects` }
   const grew = growth(top, (best ?? championOf(state)).tree, tree)
-  if (simpler && !best) return { verdict: 'refused', why: 'a new line has nothing to simplify yet' }
+  if ((simpler || fix) && !best) return { verdict: 'refused', why: `a new line has nothing to ${fix ? 'fix' : 'simplify'} yet` }
   if (simpler && grew >= 0) return { verdict: 'refused', why: `a simplification must remove lines; this one adds ${grew}` }
   const candidate = openLane(search, 'candidate')
   const built = build(search, candidate, tree)
   if (!built.ok) return { verdict: 'broken', why: built.why }
   try {
     askTraps(search, candidate)
-    return { grew, ...raceOn(search, candidate, line, simpler) }
+    return { grew, ...raceOn(search, candidate, line, simpler || fix) }
   } catch (error) {
     if (!(error instanceof Disqualified)) throw error
     return disqualify(search, line, error)
@@ -113,7 +115,7 @@ function disqualify(search, line, { lane, heat, kind, message }) {
 }
 
 /** Races the candidate against its line's best, and against the champion when it may lead. */
-function raceOn(search, candidate, line, simpler) {
+function raceOn(search, candidate, line, noWorse) {
   const { state } = search
   const champion = championOf(state)
   const best = state.lines[line]
@@ -125,7 +127,7 @@ function raceOn(search, candidate, line, simpler) {
     return WON.includes(met.verdict) ? crowned(met) : { ...met, verdict: 'first', met: met.verdict }
   }
   const against = leading ? 'champion' : 'line'
-  const step = { ...meet(search, best, against, candidate, { floor: leading, simpler }), against }
+  const step = { ...meet(search, best, against, candidate, { floor: leading, noWorse }), against }
   if (!WON.includes(step.verdict)) return step
   if (leading) return crowned(step)
   if (!ahead(step.version, champion)) return step

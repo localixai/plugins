@@ -37,6 +37,15 @@ test('a simplification needs fewer lines and no loss', (t) => {
   assert.equal(tryIt(cwd, { 'prog.sh': program(100) }, { simpler: true }).verdict, 'as-good')
 })
 
+test('a repair may add lines, and is kept when it loses nothing', (t) => {
+  const mended = { 'prog.sh': `# a guard\n${program(100)}` }
+  const cwd = opened(t)
+  assert.equal(tryIt(cwd, mended).kept, false)
+  assert.equal(tryIt(cwd, { 'prog.sh': `# a guard\n${program(104)}` }, { fix: true }).verdict, 'worse')
+  const entry = tryIt(cwd, mended, { fix: true })
+  assert.deepEqual([entry.verdict, entry.kept, entry.leads], ['as-good', true, true])
+})
+
 test('the same version is not judged twice, and an idea names its level', (t) => {
   const cwd = opened(t)
   tryIt(cwd, { 'prog.sh': program(130) })

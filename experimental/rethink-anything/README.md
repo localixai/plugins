@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 31 times by the algorithm; a compressor 4.8 times by the algorithm">
+  <img src="assets/demo.gif" width="860" alt="An agent is asked to make collisions many times faster. A judge turns down three of its five ideas and keeps two; the one that compares only neighbours asks 35 balls instead of 260. The result is 31.1 times as fast with the same contacts">
 </p>
 
 > [!NOTE]
@@ -49,6 +49,9 @@ Restart Claude Code, then in a git repository:
 ```
 /rethink-anything:study why does the search take so long, and would Rust help?
 ```
+
+In Codex: `codex plugin marketplace add localixai/plugins`, then `codex plugin add rethink-anything@localix-lab`. Type `$` and the
+skill's name where a command here has `/`, and trust the plugin's hook with `/hooks`.
 
 Or ask what exists first: `/rethink-anything:look a faster way to count lines` ([GitHub command](https://cli.github.com) needed).
 
@@ -113,6 +116,10 @@ works. It composes each page anew from ready components; the figures in it are t
 </p>
 
 ## Measured
+
+<p align="center">
+  <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 31 times by the algorithm; a compressor 4.8 times by the algorithm">
+</p>
 
 Five small systems of ours, each written the plain way, with a list of edits made in advance and some of
 them bad on purpose. This measures the judge. It does not say how good an agent's ideas will be on your code.

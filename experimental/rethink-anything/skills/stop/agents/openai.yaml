@@ -1,0 +1,5 @@
+# Codex: only the person starts this one.
+interface:
+  short_description: "End the search now"
+policy:
+  allow_implicit_invocation: false

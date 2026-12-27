@@ -5,7 +5,7 @@
 
 import { ending } from '../lib/budget.mjs'
 import { finish } from '../lib/finish.mjs'
-import { emit, sessionSearch } from '../lib/hook.mjs'
+import { emit, keepOn, sessionSearch } from '../lib/hook.mjs'
 import { handedText, report } from '../lib/report.mjs'
 import { idleTurns, setIdle } from '../lib/store.mjs'
 import { goOn } from '../lib/text.mjs'
@@ -24,7 +24,7 @@ try {
     if (reason) {
       const ended = finish({ cwd: search.top, reason })
       emit({ systemMessage: `rethink-anything: ${report(ended)}\n${handedText(ended)}` })
-    } else emit({ hookSpecificOutput: { hookEventName: 'Stop', additionalContext: goOn(search) } })
+    } else emit(keepOn(goOn(search)))
   }
 } catch (error) {
   // The turn ends: an agent must not be kept going by a judge that cannot judge.

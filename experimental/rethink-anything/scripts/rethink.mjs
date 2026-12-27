@@ -17,6 +17,7 @@ import { brief, broughtText, startText, verdictText } from '../lib/text.mjs'
 const USAGE = `rethink.mjs study [file]                    the study of this system; with a file, keep that as the study
 rethink.mjs start                           freeze the system, race it against itself, open the search
 rethink.mjs try [--simpler] "<level>: <what>"  judge the working tree; --simpler: it only has to be shorter and no worse
+rethink.mjs try --fix "<level>: <what>"    the same for a repair: it only has to be right and no worse
 rethink.mjs line <name> [original | <n>]    go to a line of design; a new one starts from the champion, the original or version n
 rethink.mjs back [<n>]                      the working tree back to its line's best version, or to version n
 rethink.mjs learned "<fact>"                keep a finding for the rest of the search and for the report
@@ -26,7 +27,8 @@ rethink.mjs page <file> [--look [<moment>]]   the page of the last finished sear
 
 const [command, ...rest] = process.argv.slice(2)
 const simpler = rest.includes('--simpler')
-const words = rest.filter((word) => word !== '--simpler')
+const fix = rest.includes('--fix')
+const words = rest.filter((word) => !['--simpler', '--fix'].includes(word))
 const cwd = process.cwd()
 const version = (word) => word?.replace(/^#/, '')
 
@@ -56,9 +58,11 @@ function page([file, flag, moment = '1']) {
 
 const commands = {
   study: () => study(words[0]),
-  start: () => startText(start({ cwd, sessionId: process.env.CLAUDE_CODE_SESSION_ID })),
+  // Both names, because an agent started by another one inherits the other's.
+  start: () => startText(start({ cwd, sessionId: [process.env.CLAUDE_CODE_SESSION_ID, process.env.CODEX_THREAD_ID].filter(Boolean) })),
   try: () => {
-    const result = attempt({ cwd, idea: words.join(' '), simpler })
+    if (simpler && fix) throw new Error('--simpler or --fix, not both')
+    const result = attempt({ cwd, idea: words.join(' '), simpler, fix })
     const over = ending(result.search)
     return verdictText(result) + (over ? `\n${over[0].toUpperCase()}${over.slice(1)}: run finish.` : '')
   },

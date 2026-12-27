@@ -10,6 +10,11 @@ function hook(name, event) {
   assert.equal(run.status, 0, run.stderr)
   return run.stdout === '' ? null : JSON.parse(run.stdout)
 }
+const inCodex = (cwd) => {
+  const env = { ...process.env, PLUGIN_ROOT: '/plugin' }
+  const run = spawnSync('node', [fileURLToPath(new URL('../scripts/stop.mjs', import.meta.url))], { input: JSON.stringify({ cwd, session_id: 's', turn_id: '1' }), encoding: 'utf8', env })
+  return JSON.parse(run.stdout)
+}
 const said = (answer) => answer.hookSpecificOutput.additionalContext
 
 test('the hooks say nothing without a search and to a session that did not open it', (t) => {
@@ -37,4 +42,10 @@ test('while builders work the turn may end, and the search waits for them', (t) 
   assert.ok(openSearch(cwd))
   const server = { ...event, background_tasks: [{ id: '2', type: 'shell', status: 'running', command: 'npm run dev' }] }
   assert.match(said(hook('stop', server)), /still open/)
+})
+
+test('Codex is told to go on in its own form', (t) => {
+  const answer = inCodex(opened(t))
+  assert.equal(answer.decision, 'block')
+  assert.match(answer.reason, /still open/)
 })

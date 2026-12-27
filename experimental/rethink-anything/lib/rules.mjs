@@ -21,13 +21,13 @@ export function ahead(a, b) {
 
 /**
  * Has `candidate`, a lane, meet the version `against`, which is built in the lane named `lane`. With
- * `floor` no scenario may fall below the original; with `simpler` the candidate only has to be as good.
+ * `floor` no scenario may fall below the original; with `noWorse` the candidate only has to be as good.
  * Returns what the race returns, with `version`: how the candidate stands to the original now.
  */
-export function meet(search, against, lane, candidate, { floor, simpler, ...how } = {}) {
+export function meet(search, against, lane, candidate, { floor, noWorse, ...how } = {}) {
   const holder = hold(search, openLane(search, lane), against.tree)
   const { minGain, maxLoss } = search.config
-  const judge = simpler ? judgeSimpler : judgeBetter
+  const judge = noWorse ? judgeSimpler : judgeBetter
   const decide = (summary, medians, paid) => {
     const { excess, why } = outside(search, sideOf(medians, 'challenger'), sum(against.paid, paid))
     const now = { excess, why: why.length ? why.join('\n') : undefined }
