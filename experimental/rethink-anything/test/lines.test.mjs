@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { switchLine } from '../lib/lines.mjs'
+import { back, switchLine } from '../lib/lines.mjs'
 import { openSearch } from '../lib/store.mjs'
 import { gain, opened, program, read, tryIt, worktree } from './helpers.mjs'
 
@@ -17,6 +17,7 @@ test('a new design may start out worse, grows on its own line, and leads once it
   assert.deepEqual([tryIt(cwd, { 'prog.sh': program(20) }).leads, lead(cwd), gain(cwd)], [true, 'other', 5])
   switchLine({ cwd, name: 'main' })
   assert.equal(read(cwd, 'prog.sh'), program(50))
+  assert.equal(back({ cwd }).champion, 'other', 'the best version is on another line, and `back` says so')
 })
 
 test('a first version that is better already leads at once', (t) => {

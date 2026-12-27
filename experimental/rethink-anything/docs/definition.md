@@ -62,7 +62,7 @@ memory, so let a program with a very large one print a checksum of it.
 | `limits` | none | By measure, bounds a version has to keep: `atMost` and `atLeast` in the measure's unit (milliseconds, bytes), `atMostTimes` and `atLeastTimes` against the original on the same input |
 | `rivals` | none | Known tools to run on the same inputs: `name` and `run`. They are the bar: measured at the start and at the end, and the report opens with where the result stands to them |
 | `minGain` | 0.01 | The least gain that counts. 0.001 when the score has no noise, as a size has none |
-| `maxLoss` | 0.05 | How far a scenario may fall below the original. For a simplification or a repair (`--fix`), the loss that has to be ruled out |
+| `maxLoss` | 0.05 | How far a scenario may fall below the original. For a simplification, the loss that has to be ruled out; for a repair (`--fix`), the one that has to be proven to turn it down |
 | `rounds` | `[5, 10, 20]` | After how many rounds the judge asks whether the answer is clear. `[3, 6]` for runs that take a minute |
 
 Memory is the peak of the biggest process that a scenario starts; `cpu` is the time of all its processes on all cores together. The

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **A repair is no longer turned down for noise.** `try --fix` keeps a right version unless a loss above `maxLoss` is proven: in a
+  live run a guard against a crash fell because the program had become too fast to measure within 5%.
+- `back` says when the best version is on another line, and a finished search leaves no worktrees of its builders behind.
+
 ## 0.3.0
 
 - `try --fix` keeps a repair that is right and no slower. Until now the judge turned down whatever gained nothing, and a mend

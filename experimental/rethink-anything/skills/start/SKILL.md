@@ -110,6 +110,7 @@ returns the files to the best version.
 5. **Build lines side by side** when there are several: one `builder` subagent each, all in one message,
    with the line's name, the core idea, what limits the system and a number of tries. The judge takes
    their versions one at a time. Measure nothing heavy yourself meanwhile.
+   When they are done, `rethink line <the champion's line>` brings the best version into your own tree.
 6. **Count again after every kept version.** What limits the system has moved.
 7. **Leave dead ends**, unless what killed them has changed. `rethink status` lists them, and the levels
    nobody has tried.
@@ -130,7 +131,8 @@ remove each trick whose gain a later one has swallowed, and prove it with `rethi
 "<level>: <what went>"`. It is kept when it is shorter, nothing speaks for a loss, and a large one is ruled out.
 
 Then have the `skeptic` subagent review the champion. Mend what it proves and
-bring that to the judge with `rethink try --fix "<level>: <what was wrong>"`: a repair only has to be right and no slower. Never
+bring that to the judge with `rethink try --fix "<level>: <what was wrong>"`: a repair has to be right, and is
+turned down only for a proven loss. Leave a try or two of the budget for it. Never
 mend after `finish`: what you hand over has to be the version that ran in the last race. Then look at the levels `rethink
 status` names as never tried, once more, before you stop.
 
@@ -148,6 +150,9 @@ way to an earlier version. Tell the person:
 
 Then show it: the `rethink-anything:show` skill makes a page of the result, with a drawing of how the new design
 works, and opens it in the browser.
+
+When builders worked, remove what they leave in the project, their worktrees under `.claude/worktrees/` and the branches of those
+(`git worktree remove --force <path>`, `git branch -D <its branch>`), and only theirs: every judged version is kept by the judge.
 
 Say "new" of a method only after the `scout` has looked for it under other names and found nothing, and
 say where it looked. The working tree holds the champion, uncommitted: run the project's own tests on it

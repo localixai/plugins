@@ -29,7 +29,7 @@ export function busy() {
 /**
  * Judges the working tree as it is now, on the line it is on. `idea` is "<level>: <what>". With
  * `simpler` the version must be shorter and no worse instead of better; with `fix`, which mends what the race cannot
- * see, only no worse. Returns `{ search, entry }`,
+ * see, it falls only when a real loss is proven. Returns `{ search, entry }`,
  * the entry as the journal keeps it.
  */
 export function attempt({ cwd, idea, simpler = false, fix = false, now = new Date() }) {
@@ -90,7 +90,7 @@ function judgeVersion(search, line, tree, { simpler, fix }) {
   if (!built.ok) return { verdict: 'broken', why: built.why }
   try {
     askTraps(search, candidate)
-    return { grew, ...raceOn(search, candidate, line, simpler || fix) }
+    return { grew, ...raceOn(search, candidate, line, simpler ? 'simpler' : fix ? 'fix' : 'gain') }
   } catch (error) {
     if (!(error instanceof Disqualified)) throw error
     return disqualify(search, line, error)
@@ -115,7 +115,7 @@ function disqualify(search, line, { lane, heat, kind, message }) {
 }
 
 /** Races the candidate against its line's best, and against the champion when it may lead. */
-function raceOn(search, candidate, line, noWorse) {
+function raceOn(search, candidate, line, as) {
   const { state } = search
   const champion = championOf(state)
   const best = state.lines[line]
@@ -127,7 +127,7 @@ function raceOn(search, candidate, line, noWorse) {
     return WON.includes(met.verdict) ? crowned(met) : { ...met, verdict: 'first', met: met.verdict }
   }
   const against = leading ? 'champion' : 'line'
-  const step = { ...meet(search, best, against, candidate, { floor: leading, noWorse }), against }
+  const step = { ...meet(search, best, against, candidate, { floor: leading, as }), against }
   if (!WON.includes(step.verdict)) return step
   if (leading) return crowned(step)
   if (!ahead(step.version, champion)) return step

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { interval, isFlat, judgeBetter, judgeSimpler, median, summarize } from '../lib/stats.mjs'
+import { interval, isFlat, judgeBetter, judgeRepair, judgeSimpler, median, summarize } from '../lib/stats.mjs'
 import { times } from '../lib/words.mjs'
 
 const scenarios = [{ name: 'a', weight: 1 }, { name: 'b', weight: 1 }]
@@ -59,6 +59,13 @@ test('a simplification passes when nothing speaks for a loss and a large one is 
   assert.equal(judgeSimpler(rounds(-0.004, -0.004, 0.4), limits).verdict, 'unclear')
   assert.equal(judgeSimpler(rounds(-0.03, -0.03, 0.01), limits).verdict, 'worse')
   assert.equal(judgeSimpler(rounds(0.2, -0.2, 0.01), limits).verdict, 'worse-on')
+})
+
+test('a repair falls only when a real loss is proven', () => {
+  assert.equal(judgeRepair(rounds(-0.014, -0.014, 0.4), limits).verdict, 'as-good')
+  assert.equal(judgeRepair(rounds(-0.03, -0.03, 0.01), limits).verdict, 'as-good')
+  assert.equal(judgeRepair(rounds(-0.2, -0.2, 0.01), limits).verdict, 'worse-on')
+  assert.equal(judgeRepair(rounds(-0.2, 0, 0.5), limits).verdict, 'unclear')
 })
 
 test('the middle of an even number of runs lies between the two in the middle', () => {

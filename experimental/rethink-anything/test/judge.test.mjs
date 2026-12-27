@@ -37,11 +37,11 @@ test('a simplification needs fewer lines and no loss', (t) => {
   assert.equal(tryIt(cwd, { 'prog.sh': program(100) }, { simpler: true }).verdict, 'as-good')
 })
 
-test('a repair may add lines, and is kept when it loses nothing', (t) => {
+test('a repair may add lines, and falls only on a proven loss', (t) => {
   const mended = { 'prog.sh': `# a guard\n${program(100)}` }
   const cwd = opened(t)
   assert.equal(tryIt(cwd, mended).kept, false)
-  assert.equal(tryIt(cwd, { 'prog.sh': `# a guard\n${program(104)}` }, { fix: true }).verdict, 'worse')
+  assert.equal(tryIt(cwd, { 'prog.sh': `# a guard\n${program(120)}` }, { fix: true }).verdict, 'worse-on')
   const entry = tryIt(cwd, mended, { fix: true })
   assert.deepEqual([entry.verdict, entry.kept, entry.leads], ['as-good', true, true])
 })

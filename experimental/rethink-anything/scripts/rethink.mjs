@@ -17,7 +17,7 @@ import { brief, broughtText, startText, verdictText } from '../lib/text.mjs'
 const USAGE = `rethink.mjs study [file]                    the study of this system; with a file, keep that as the study
 rethink.mjs start                           freeze the system, race it against itself, open the search
 rethink.mjs try [--simpler] "<level>: <what>"  judge the working tree; --simpler: it only has to be shorter and no worse
-rethink.mjs try --fix "<level>: <what>"    the same for a repair: it only has to be right and no worse
+rethink.mjs try --fix "<level>: <what>"    a repair: it has to be right, and falls only on a proven loss
 rethink.mjs line <name> [original | <n>]    go to a line of design; a new one starts from the champion, the original or version n
 rethink.mjs back [<n>]                      the working tree back to its line's best version, or to version n
 rethink.mjs learned "<fact>"                keep a finding for the rest of the search and for the report

@@ -59,6 +59,18 @@ export function judgeSimpler(summary, { minGain, maxLoss }) {
   return { verdict: 'unclear', scenario: doubt }
 }
 
+/**
+ * The verdict on a repair. It mends what is wrong, so the doubt speaks for it: it falls only when a loss above `maxLoss` is
+ * proven, and waits for more rounds while one looks likely.
+ */
+export function judgeRepair({ total, each }, { maxLoss }) {
+  const lost = Object.keys(each).find((name) => each[name].high < log(-maxLoss))
+  if (lost) return { verdict: 'worse-on', scenario: lost }
+  if (total.high < log(-maxLoss)) return { verdict: 'worse' }
+  const doubt = Object.keys(each).find((name) => each[name].mean < log(-maxLoss))
+  return doubt ? { verdict: 'unclear', scenario: doubt } : { verdict: 'as-good' }
+}
+
 /** Whether every round gave the very same ratios. */
 export const isFlat = (rounds) => rounds.every((round) => Object.keys(round).every((name) => round[name] === rounds[0][name]))
 

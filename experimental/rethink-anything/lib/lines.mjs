@@ -53,10 +53,13 @@ function treeOf(search, from) {
   return entry.tree
 }
 
-/** Brings the working tree back to its line's best version, or to version `n`. */
+/** Brings the working tree back to its line's best version, or to version `n`. `champion` names the line that leads, when it is another. */
 export function back({ cwd, n }) {
   const search = mustBeOpen(cwd)
-  return bring(search, treeOf(search, n) ?? (search.state.lines[currentLine(search)] ?? championOf(search.state)).tree)
+  const { state } = search
+  const here = currentLine(search)
+  const brought = bring(search, treeOf(search, n) ?? (state.lines[here] ?? championOf(state)).tree)
+  return n === undefined && state.lines[here] && here !== state.champion ? { ...brought, champion: state.champion } : brought
 }
 
 /**

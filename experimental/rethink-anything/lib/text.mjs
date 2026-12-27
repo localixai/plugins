@@ -49,10 +49,9 @@ function standing({ state, config }) {
 }
 
 function said(entry, { maxLoss }) {
-  if (entry.fix && entry.verdict === 'as-good') return 'KEPT: right and no worse.'
+  if (entry.fix && entry.verdict === 'as-good') return 'KEPT: right, and no real loss is proven.'
   if (entry.verdict !== 'unclear') return SAID[entry.verdict]
   if (entry.scenario) return `NOT KEPT: ${entry.scenario} may have become worse than the search allows, and noise hides whether it did.`
-  if (entry.fix) return `NOT KEPT: noise does not let the judge rule out a loss of ${maxLoss * 100}%.`
   if (entry.simpler) return `NOT KEPT: it is ${-entry.grew} lines shorter, but noise does not let the judge rule out a loss of ${maxLoss * 100}%.`
   return SAID.unclear
 }
@@ -134,10 +133,11 @@ export function goOn(search) {
 }
 
 /** What a change of the working tree says: how much, and where unjudged edits went. */
-export function broughtText({ paths, unjudged, ref }) {
-  if (paths.length === 0) return 'The files already were that version.'
+export function broughtText({ paths, unjudged, ref, champion }) {
+  const best = champion ? ` The champion is on another line: \`line ${champion}\` brings it.` : ''
+  if (paths.length === 0) return `The files already were that version.${best}`
   const kept = unjudged.length ? ` Edits that nobody had judged were replaced in ${listed(unjudged)}. They are kept: \`git restore --source=${ref} -- <path>\`.` : ''
-  return `Restored ${paths.length} file(s): read them again before you edit them.${kept}`
+  return `Restored ${paths.length} file(s): read them again before you edit them.${kept}${best}`
 }
 
 export const listed = (paths) => (paths.length > 6 ? `${paths.slice(0, 6).join(', ')} and ${paths.length - 6} more` : paths.join(', '))

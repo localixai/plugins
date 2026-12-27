@@ -36,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> **Experimental.** The judge is tested; how good an agent's own ideas are on real code is not measured yet.
+> **Experimental.** The judge is tested; an agent's own ideas have been measured in [three runs](#an-agent-on-its-own), too few to promise you anything.
 
 ## Install
 
@@ -156,6 +156,9 @@ the project that answers the question:
 table again.</sub>
 
 ### An agent on its own
+
+In [two live sessions](bench/trials/2026-12-27-live-sessions.md) with Sonnet 5.6 the agent made the Node service above 40.4 times as fast in six tries, and a
+log reader of ours 1.98 times as fast in eight: one with much room, one where the limit was the parser.
 
 [One run](bench/trials/2026-12-27-count-lines.md), with an earlier form of these skills: asked for a better `sort | uniq -c | sort -rn`, a fresh
 agent built in 27 minutes one that is 12 to 36 times faster than that pipeline and 1.6 to 3.9 times faster than ClickHouse, the best it found. It
