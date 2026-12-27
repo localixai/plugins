@@ -27,13 +27,6 @@
 claude plugin install <name> --marketplace localixai/plugins
 ```
 
-<p align="center">
-  <a href="plugins/tokendoctor"><img src="assets/cards/tokendoctor.png" width="49%" alt="tokendoctor: see where your tokens go"></a>
-  <a href="plugins/dispatch"><img src="assets/cards/dispatch.png" width="49%" alt="dispatch: wake the agent that knows"></a>
-  <a href="plugins/test-anything"><img src="assets/cards/test-anything.png" width="49%" alt="test-anything: your agent tests any app"></a>
-  <a href="https://github.com/localixai/localix-twin"><img src="assets/cards/localix-twin.png" width="49%" alt="localix-twin: give your agent a screen"></a>
-</p>
-
 ## Experimental
 
 They install the same way and may still change.
