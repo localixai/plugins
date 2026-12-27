@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - `try --fix` keeps a repair that is right and no slower. Until now the judge turned down whatever gained nothing, and a mend
   after the skeptic's review stayed outside the last race.
