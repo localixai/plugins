@@ -1,4 +1,4 @@
-// Usage statistics: Google Analytics 4 behind a visitor's yes (content/docs/analytics.md). Off
+// Usage statistics: Google Analytics 4 behind a visitor's yes. Off
 // for a site without `analytics` in content/site.ts: then every call here does nothing.
 import { SITE } from '@/shared/config';
 import { cookieNames, forgetCookies, storeAnswer, storedAnswer, type Answer } from './consent';

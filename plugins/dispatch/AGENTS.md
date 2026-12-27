@@ -56,6 +56,8 @@ These facts were checked on Claude Code 2.1.346, and the whole chain again on 2.
 | `bin/dispatch` | The same command on the PATH of Claude's shell while the plugin is enabled (a shell script, so any Node 20 runs it) |
 | `scripts/hook.mjs` | The hooks' entry: reads the event, prints what `lib/hooks.mjs` says, swallows failures |
 | `skills/route/`, `skills/queue/` | `/dispatch:route` (search, choose, wake, queue) and `/dispatch:queue` |
+| `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/dispatch |
+| `assets/` | The logo and the README's picture |
 | `test/` | `node --test`, on throwaway configuration folders (`test/helpers.mjs`) |
 | `bench/` | The search measured on a real past session: `replay.mjs` (the ranked search and the hook), `organic.mjs` (a model with Grep and Read on the cards), `history.mjs` (the session as of each moment), `holds.mjs` (how often the hook names the right agent, over many sessions); `live.mjs`, the whole chain in real sessions; `value.mjs`, what waking is worth against a fresh agent. Results in `bench/RESULTS.md` |
 
@@ -114,18 +116,21 @@ English in code and docs, comments that say what and why.
 
 ## Settings
 
-`.claude-plugin/plugin.json` declares six `userConfig` options (see the README). A hook gets them
+`.claude-plugin/plugin.json` declares six `userConfig` options (`docs/settings.md` says what each does). A hook gets them
 as `CLAUDE_PLUGIN_OPTION_<KEY>` when Claude Code passes them. Claude Code 2.1.346 did not pass a
 default with `--plugin-dir`. A command the model runs gets no such variable. So `lib/settings.mjs`
 falls back to `pluginConfigs["dispatch@<marketplace>"].options` in `<config>/settings.json`, where
 Claude Code saves them, and then to the defaults. A new option goes into all three: the manifest,
-`OPTIONS` and the README's table.
+`OPTIONS` and the table in `docs/settings.md`.
 
 ## Checks
 
 ```
 npm test && npm run validate
 ```
+
+A defect gets a test first: reproduce it with the transcripts `test/helpers.mjs` writes, see it fail,
+then fix it.
 
 A change to the digest, the ranking or the hook's notion of "warm" is measured before and after
 with `node bench/replay.mjs <session id> --summary` on a session that dispatched work and with

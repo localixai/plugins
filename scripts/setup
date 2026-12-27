@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Wires this clone's git hooks (LS-GATE-3): pre-commit runs scripts/check --fast, pre-push
+# scripts/check. Run once after cloning.
+set -eu
+cd "$(dirname "$0")/.."
+git config core.hooksPath .githooks
+echo "setup: git hooks from .githooks/"

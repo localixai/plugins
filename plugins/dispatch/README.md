@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo.svg">
-    <img src="docs/logo-light.svg" width="72" height="72" alt="dispatch">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="dispatch">
   </picture>
 </p>
 
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/plugins?filter=dispatch-v*&label=version&color=black" alt="Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-black" alt="macOS and Linux">
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
@@ -26,13 +26,12 @@
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#measured">Measured</a> ·
-  <a href="https://localix.ai/plugins/docs/dispatch/getting-started">Docs</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://localix.ai/plugins/dispatch">localix.ai/plugins/dispatch</a>
+  <a href="#documentation">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="860" alt="A real Claude Code session: asked to have a subagent add a per-user limit to the rate limiter, Claude goes to start a fresh one; dispatch holds the call and names the subagent that built the limiter in an earlier session; Claude wakes it with dispatch wake, the woken agent adds the limit in its own style, and the tests pass">
+  <img src="assets/demo.gif" width="860" alt="A real Claude Code session: asked to have a subagent add a per-user limit to the rate limiter, Claude goes to start a fresh one; dispatch holds the call and names the subagent that built the limiter in an earlier session; Claude wakes it with dispatch wake, the woken agent adds the limit in its own style, and the tests pass">
 </p>
 
 A subagent that spent an hour on your rate limiter knows the files, the decisions and what you
@@ -77,7 +76,7 @@ own and makes no network calls.
 The same follow-up task, once with dispatch and once without, 3 times each (Claude Code 2.1.354,
 Haiku 5.5): a subagent had written a command, and a new session asks for two more options of it.
 
-| | The agent that wrote it, woken | A fresh agent | |
+| What it took | The agent that wrote it, woken | A fresh agent | Difference |
 | --- | ---: | ---: | ---: |
 | Cost | $0.025 | $0.046 | **−45%** |
 | Time | 141 s | 323 s | **−56%** |
@@ -86,7 +85,7 @@ Haiku 5.5): a subagent had written a command, and a new session asks for two mor
 What was asked worked in all six. This is the case dispatch is for, a follow-up on code an agent knows.
 A day later the agent's prompt cache is cold, and the saving is 31%.
 
-| | |
+| What it costs | Measured |
 | --- | ---: |
 | When the hook holds a call, the agent it names first is the one a person had chosen (15 real sessions, 80 calls held) | 53% |
 | What a wrong hold costs | one repeated call |
@@ -96,31 +95,17 @@ A day later the agent's prompt cache is cold, and the saving is 31%.
 
 <sub>Source: [`bench/RESULTS.md`](bench/RESULTS.md), with the commands that measure each row.</sub>
 
-## Use
+## Commands
 
 It works by itself once installed. To steer it:
 
-| | What it does |
+| Command | What it does |
 | --- | --- |
 | `/dispatch:route <task>` | Find the agent that did this work, wake it and hand it the task |
 | `/dispatch:queue` | What is at work, what waits and why, what can go now |
 | `dispatch find "<task>"` | The shortlist with reasons, in Claude's shell (`!dispatch help` lists every command) |
 
-<details>
-<summary><strong>Settings</strong></summary>
-
-In `/config`, or with `claude plugin configure dispatch@localix-lab`.
-
-| Setting | Default | |
-| --- | --- | --- |
-| `max_agents` | 2 | How many agents the queue hands work to at once |
-| `route_agents` | on | Point a new subagent's work at an agent that already did it |
-| `limit_agents` | off | Send a new subagent to the queue at `max_agents`, a search or a review aside. `dispatch max <n>` turns it on for one session |
-| `track_agents` | on | Record which subagents are at work |
-| `restore_queue` | on | Give Claude the queue back after a compaction |
-| `days` | 30 | How far back the cards reach |
-
-</details>
+Its six [settings](docs/settings.md), such as how many agents the queue hands work to at once, are in `/config`.
 
 ## FAQ
 
@@ -152,22 +137,31 @@ when it is over 150k tokens.
 
 ## Documentation
 
-[localix.ai/plugins/docs/dispatch](https://localix.ai/plugins/docs/dispatch/getting-started) has
-[getting started](https://localix.ai/plugins/docs/dispatch/getting-started),
-[how it finds the agent](https://localix.ai/plugins/docs/dispatch/how-it-finds) and
-[the settings and commands](https://localix.ai/plugins/docs/dispatch/settings).
+| Page | What it covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | What happens when Claude starts a subagent, and the queue |
+| [How it finds](docs/how-it-finds.md) | The cards, the shortlist, and how often it names the right agent |
+| [Settings](docs/settings.md) | The six settings, every command, the limits |
+
+The same pages, with a search: [localix.ai/plugins/docs](https://localix.ai/plugins/docs/dispatch).
 
 ## Support
 
 dispatch is free and made by a small lab without investors. If it saves you time, you can
-[buy us a coffee](https://buymeacoffee.com/localix). Questions and bugs:
-[open an issue](https://github.com/localixai/plugins/issues/new/choose).
+[buy us a coffee](https://buymeacoffee.com/localix).
+
+Questions and bugs: [open an issue](https://github.com/localixai/plugins/issues/new/choose).
+A security problem: privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Contributing
 
-Start with [AGENTS.md](AGENTS.md): the rules (D1 to D7) and the checks.
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
+[AGENTS.md](AGENTS.md) has how waking works, the layout, the rules (D1 to D7) and the checks. The repository's
+[CONTRIBUTING.md](https://github.com/localixai/plugins/blob/main/CONTRIBUTING.md) says how to send a change.
 
 ## License
 
 [MIT](LICENSE).
+
+<p align="center">
+  <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>
+</p>

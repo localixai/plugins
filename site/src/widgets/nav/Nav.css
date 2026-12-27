@@ -53,20 +53,6 @@
   margin-left: auto;
   height: 100%;
 }
-.nav-links > a.label {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--soft);
-}
-.nav-links > a.label[aria-current] {
-  color: var(--white);
-}
-@media (hover: hover) and (pointer: fine) {
-  .nav-links > a.label:hover {
-    color: var(--white);
-  }
-}
 /* The cup to the tip page: an icon alone, its target as tall as a link's and as wide. */
 .nav-support {
   display: inline-flex;
@@ -82,64 +68,9 @@
     color: var(--white);
   }
 }
-/* On a phone: the brand stays on the left, the first link and the action on the right. */
+/* On a phone the brand keeps the left and the action the right; the cup is in the footer too. */
 @media (max-width: 34rem) {
-  .nav-links > a.label:not(:first-of-type),
-  .nav-bar:has(.nav-brand) .nav-support {
+  .nav-support {
     display: none;
   }
-}
-
-/* A product's page has a longer path on the left. The links give way to it, since the path leads to
-   the same places, and on the narrowest phones its first step does too. */
-@media (max-width: 46rem) {
-  .nav-bar:has(.nav-parent ~ .nav-parent) .nav-links > a.label {
-    display: none;
-  }
-}
-@media (max-width: 24rem) {
-  .nav-brand:has(.nav-parent ~ .nav-parent) > .nav-parent:first-child,
-  .nav-brand:has(.nav-parent ~ .nav-parent) > .nav-parent:first-child + .nav-sep {
-    display: none;
-  }
-}
-
-/* On the landing the bar stays over the page, with no band and no rule under it: what scrolls
-   beneath meets a veil, the ground blurred at the top and gone a little below the bar. */
-.nav-over {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 50;
-}
-.nav-over::before {
-  position: absolute;
-  inset: 0 0 -2rem;
-  z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--black) 95%, transparent),
-    color-mix(in srgb, var(--black) 90%, transparent) 60%,
-    transparent
-  );
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent);
-  mask-image: linear-gradient(to bottom, black 60%, transparent);
-  content: '';
-  pointer-events: none;
-}
-/* At the top there is nothing under the bar to soften: the veil comes with the first scroll. */
-@supports (animation-timeline: scroll()) {
-  .nav-over::before {
-    animation: nav-veil linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 7.5rem;
-  }
-}
-@keyframes nav-veil {
-  from { opacity: 0; }
-}
-/* The landing starts under its bar. */
-.nav-over ~ main {
-  padding-top: var(--bar);
 }

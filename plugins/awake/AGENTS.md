@@ -1,8 +1,7 @@
 # awake
 
 A plugin from Localix Lab that keeps the computer awake while an agent works and lets it sleep once
-the agent goes quiet. It loads in Claude Code and in any client of the Agent Plugins core. GitHub
-`localixai/plugins` (folder `plugins/awake`).
+the agent goes quiet. It loads in Claude Code and in any client of the Agent Plugins core.
 
 ## How it works
 
@@ -33,8 +32,10 @@ README what is true.
 | `lib/keeper.mjs` | The keeper: `launch`, `run`, `status` |
 | `lib/holder.mjs` | The system's keep-awake program per platform, tied to the keeper's process |
 | `lib/state.mjs` | The shared folder: the activity, the `waiting` marks, `keeper.pid` and its claim lock, the failure, the log |
+| `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/awake |
+| `assets/` | The logo and the README's pictures |
 | `test/` | Node tests (`npm test`): the units, the hook and keeper end to end, the real holder on macOS |
-| `tests/` | The hooks module's tests (`npm run test:mod`, through `claude plugin test`) |
+| `test/mod/` | The hooks module's tests (`npm run test:mod`, through `claude plugin test`) |
 
 ## Commands
 
@@ -42,7 +43,7 @@ README what is true.
 | --- | --- |
 | `npm test` | Every test. The end-to-end ones put a stand-in holder on `PATH`; `real.test.mjs` runs `caffeinate` on macOS. CI runs Linux and macOS on Node 20 and 22. |
 | `npm run test:mod` | The hooks module: the label and the status line on a mocked clock and folder. Needs `claude`. |
-| `npm run validate` | `claude plugin validate . --strict`: the manifests, and the module and `tests/` type-checked against the running Claude Code's types |
+| `npm run validate` | `claude plugin validate . --strict`: the manifests, and the module and `test/mod/` type-checked against the running Claude Code's types |
 | `claude --plugin-dir .` | The working tree in a real session. `bin/awake status` shows what it holds. |
 
 ## Rules
@@ -67,5 +68,6 @@ README what is true.
   a path taken from the command line and one Node resolved are compared by their real paths.
 - **Both forms stay equivalent.** An event added to `hooks/hooks.json` that the core also defines is
   added to `hooks.json`; the two manifests carry the same name, version and description.
-- **A change raises `version`** in both manifests and `package.json`, with its `CHANGELOG.md` entry.
+- **A change says so** under Unreleased in `CHANGELOG.md`; the version moves at a release only, by the
+  hub's `scripts/release.mjs` (H4).
 - English only. Commit only when asked; never push unasked.

@@ -42,6 +42,7 @@ if [ "$1" = stop ]; then event=$(cat); else cat >/dev/null; fi
 
 case ${AWAKE:-on} in 0 | off | false | no) exit 0 ;; esac
 
+# shellcheck disable=SC2174 # the mode is for our folder; the ones above it are the system's
 [ -d "$dir" ] || mkdir -p -m 700 "$dir" 2>/dev/null || exit 0
 touch "$dir/activity" 2>/dev/null || exit 0
 

@@ -1,8 +1,8 @@
 # AGENTS.md — demo-anything
 
 The guide for any agent working on demo-anything, the plugin that films a demo of an app from a
-scenario. It lives in the Localix Lab plugins hub (`plugins/demo-anything/`, the hub's rules H1–H5
-in its root `AGENTS.md`), starts from the lab's TypeScript monorepo template and meets the lab's
+scenario. It lives in the Localix Lab plugins hub (`plugins/demo-anything/`, the hub's own rules
+are in its root `AGENTS.md`), starts from the lab's TypeScript monorepo template and meets the lab's
 engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKILL.md`.
 
 ## Design
@@ -29,6 +29,7 @@ engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKIL
 | `plugin.json`, `mcp.json`, `skills/` |       | The Agent Plugins 1.1 plugin: manifest, the MCP server, the `demo` skill; `.claude-plugin/` and `.mcp.json` the same for Claude Code      |
 | `fixtures/notes`                     |       | A small notes app to film, with its scenario                                                                                              |
 | `examples/`                          |       | Scenarios the README's films were made from, `notes/demo.gif`, and `results.json`, the measured figures the README cites                  |
+| `docs/`, `assets/logo*.svg`          |       | The docs, a page a file, which the hub's site draws on localix.ai/plugins/docs/demo-anything; the logo |
 | `config/`, `scripts/`                |       | The layer map, the ratchet, the checks, the bundle build                                                                                  |
 
 ## Commands
@@ -39,7 +40,12 @@ engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKIL
 - `bun install` in `source/`: the dependencies (no hooks: the hub's `.githooks` own them).
 - `bun run build` in `source/`: the committed bundles, after any change to `apps/` or `packages/` or the skill.
 - `bun test <file>` in `source/`: one test file.
+- `bun source/apps/cli/src/main.ts record fixtures/notes/demo.json --out /tmp/notes`: films the fixture
+  from the sources.
 - `claude --plugin-dir plugins/demo-anything` from the hub: the working tree in a real session.
+
+A change to the camera, the edit or the render says what it does to the films: render the examples again
+and look at `sheet.png` at full size.
 
 ## Rules
 

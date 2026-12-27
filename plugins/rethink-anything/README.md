@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo.svg">
-    <img src="docs/logo-light.svg" width="72" height="72" alt="rethink-anything">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="rethink-anything">
   </picture>
 </p>
 
@@ -24,7 +24,6 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#what-it-looks-at">What it looks at</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#measured">Measured</a> ·
   <a href="#documentation">Docs</a> ·
@@ -32,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 27 times by the algorithm; a compressor 4.8 times by the algorithm">
+  <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 27 times by the algorithm; a compressor 4.8 times by the algorithm">
 </p>
 
 ## Install
@@ -115,7 +114,7 @@ and 41 times the memory, and its method has been known for decades.
 
 These systems had never been tuned. In code that experts have worked on, expect percents, or a new design.
 
-## Use
+## Commands
 
 | Command | What it does |
 | --- | --- |
@@ -157,7 +156,7 @@ machine's noise stays unproven even when it is real. And it is no sandbox: it ru
 <details>
 <summary><strong>How is it different from localix-loop?</strong></summary>
 
-[localix-loop](../localix-loop) works until your tests pass. rethink-anything starts from a system that is right
+[localix-loop](https://github.com/localixai/plugins/tree/main/plugins/localix-loop) works until your tests pass. rethink-anything starts from a system that is right
 already and looks for a better design of it.
 
 </details>
@@ -166,22 +165,31 @@ already and looks for a better design of it.
 
 | Page | What it covers |
 | --- | --- |
+| [Getting started](docs/getting-started.md) | A first study, a first search, and what you have when it ends |
 | [The definition file](docs/definition.md) | Every field of `.rethink.json` |
 | [How the judge works](docs/how-it-judges.md) | What it does with a version, what it stops, what it cannot see |
 | [Setting up a measurement](skills/start/measuring.md) | A recipe for each kind of system, and the mistakes that make a judge lie |
 | [Notes by field](skills/study/fields/) | What limits it, what to try, how to judge it |
 
+The same pages, with a search: [localix.ai/plugins/docs](https://localix.ai/plugins/docs/rethink-anything).
+
 ## Support
 
 rethink-anything is free and made by a small lab without investors. If it saves you time, you can
-[buy us a coffee](https://buymeacoffee.com/localix). Questions and bugs:
-[open an issue](https://github.com/localixai/plugins/issues/new/choose).
+[buy us a coffee](https://buymeacoffee.com/localix).
+
+Questions and bugs: [open an issue](https://github.com/localixai/plugins/issues/new/choose).
+A security problem: privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Contributing
 
-Start with [AGENTS.md](AGENTS.md): the words, the rules (R1 to R12) and the checks.
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
+[AGENTS.md](AGENTS.md) has the words, the layout, the rules (R1 to R12) and the checks. The repository's
+[CONTRIBUTING.md](https://github.com/localixai/plugins/blob/main/CONTRIBUTING.md) says how to send a change.
 
 ## License
 
 [MIT](LICENSE).
+
+<p align="center">
+  <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>
+</p>

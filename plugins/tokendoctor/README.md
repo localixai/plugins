@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo.svg">
-    <img src="docs/logo-light.svg" width="72" height="72" alt="tokendoctor">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="tokendoctor">
   </picture>
 </p>
 
@@ -14,26 +14,39 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/plugins?filter=tokendoctor-v*&label=version&color=black" alt="Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-black" alt="macOS and Linux">
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="https://localix.ai/plugins/docs/tokendoctor">Docs</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://localix.ai/plugins/tokendoctor">localix.ai/plugins/tokendoctor</a>
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#what-the-slide-costs-and-saves">Measured</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="tokendoctor in a real Claude Code session: /tokendoctor:sessions, then the daily trend" width="880">
+  <img src="assets/demo.gif" width="860" alt="tokendoctor in a real Claude Code session: /tokendoctor:sessions, then the daily trend">
 </p>
 
 What a setting saves depends on how you work: how long your sessions run, which models you use, what
 the work is. A number from someone else's sessions, mine included, says little about yours. So
 tokendoctor starts by looking back at your own.
+
+## Install
+
+```sh
+claude plugin install tokendoctor --marketplace localixai/plugins
+```
+
+Restart Claude Code and run `/tokendoctor:sessions` to see what your last 30 days would have cost
+at each window. Nothing changes until you pick it.
+
+## What it does
 
 **① Look back at your last 30 days.** `/tokendoctor:sessions` replays every session you had,
 request by request, at compaction windows of 200K, 300K, 400K and 600K, and shows what each would
@@ -51,18 +64,7 @@ call, so it takes milliseconds, not a minute.
 **④ Optional: keep the cache warm through a break.** Come back after the prompt cache's hour and
 the next message writes the whole conversation into it again, at twice the input price. With
 `/tokendoctor keepalive on`, a one-word fork of the conversation reads it from the cache six minutes
-before the hour runs out, which starts the hour again. Only conversations of 200K tokens or more,
-and never on a cache that may already be cold. `/tokendoctor:sessions` shows first what it would
-have saved you ([more below](#keep-the-cache-warm-through-a-break)).
-
-## Install
-
-```bash
-claude plugin install tokendoctor --marketplace localixai/plugins
-```
-
-Restart Claude Code and run `/tokendoctor:sessions` to see what your last 30 days would have cost
-at each window. Nothing changes until you pick it.
+before the hour runs out, which starts the hour again ([more below](#keep-the-cache-warm-through-a-break)).
 
 ## What there is to find today
 
@@ -110,7 +112,7 @@ a summary 112K, and a summary on Opus 5.6 paused the work for 54 seconds (the me
 run, the losing ones too, is in [bench/HISTORY.md](bench/HISTORY.md).
 
 <p align="center">
-  <img src="docs/dashboard.png" alt="The author's tokendoctor dashboard: 57% of the spend was Claude re-reading the conversation" width="880"><br>
+  <img src="assets/dashboard.png" alt="The author's tokendoctor dashboard: 57% of the spend was Claude re-reading the conversation" width="860"><br>
   <sub><code>/tokendoctor:dashboard</code>: where every token went, by day, model, subagent and project. One local file; this one is mine.</sub>
 </p>
 
@@ -139,7 +141,7 @@ It is off by default because it rarely pays much. Over my last 30 days (41 sessi
 breaks longer than 54 minutes would have come back to a warm cache: $26.21 of rewrites saved for
 $5.51 of pings, 1.6% of the month. In 12 the pings ran out before I came back, and in 2 I was back
 within the hour anyway. `/tokendoctor:sessions` runs the same replay over your own breaks. The
-rest is in [the docs](https://localix.ai/plugins/docs/tokendoctor/keepalive).
+rest is in [its page of the docs](docs/keepalive.md).
 
 ## Commands
 
@@ -158,25 +160,38 @@ It never switches your models on its own.
 
 ## Documentation
 
-**[localix.ai/plugins/docs/tokendoctor](https://localix.ai/plugins/docs/tokendoctor)** has the rest: the
-[51 checks](https://localix.ai/plugins/docs/tokendoctor/audit), every
-[setting](https://localix.ai/plugins/docs/tokendoctor/settings),
-[how the slide works](https://localix.ai/plugins/docs/tokendoctor/slide) (and Team and Enterprise
-logins), [the cache keepalive](https://localix.ai/plugins/docs/tokendoctor/keepalive), the commands from a shell, the [measurements](https://localix.ai/plugins/docs/tokendoctor/proof)
-and the [limits](https://localix.ai/plugins/docs/tokendoctor/limits). To work on tokendoctor itself, see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+| Page | What it covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Install it, and see your own number before anything changes |
+| [Your sessions](docs/sessions.md) | The replay, the report, the dashboard and the daily trend |
+| [The audit](docs/audit.md) | All 51 checks, and which page of Claude Code's docs each rests on |
+| [Settings](docs/settings.md) | What `/tokendoctor` shows, explains and changes |
+| [The slide](docs/slide.md) | How it works, on Team and Enterprise logins too |
+| [Keep the cache warm](docs/keepalive.md) | When it pings, when it does not, and what it costs |
+| [Undo](docs/undo.md) | Every change it made, and the way back |
+| [Commands](docs/commands.md) | Every command, and the programs behind them for a shell |
+| [The numbers](docs/proof.md) | Six weeks of real use, and the slide on the benchmark |
+| [Limits](docs/limits.md) | What it reads, what goes over the network, what it cannot see |
+
+The same pages, with a search: [localix.ai/plugins/docs](https://localix.ai/plugins/docs/tokendoctor).
 
 ## Support
 
-tokendoctor is free and made by a small lab without investors. If it saves you tokens, you can [buy us a coffee](https://buymeacoffee.com/localix).
+tokendoctor is free and made by a small lab without investors. If it saves you tokens, you can
+[buy us a coffee](https://buymeacoffee.com/localix).
 
-- Questions and bugs: [GitHub issues](https://github.com/localixai/plugins/issues).
-- A security problem: report it privately, as [SECURITY.md](SECURITY.md) says.
+Questions and bugs: [open an issue](https://github.com/localixai/plugins/issues/new/choose).
+A security problem: privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Contributing
 
-Start with [AGENTS.md](AGENTS.md): the rules and the checks. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
+[AGENTS.md](AGENTS.md) has the layout, the rules (T1 to T15) and the checks. The repository's
+[CONTRIBUTING.md](https://github.com/localixai/plugins/blob/main/CONTRIBUTING.md) says how to send a change.
 
 ## License
 
-MIT
+[MIT](LICENSE).
+
+<p align="center">
+  <sub>Made by <a href="https://localix.ai">Localix Lab</a> · Exploring what's next, and making it.</sub>
+</p>

@@ -1,6 +1,6 @@
 /* A page's text, from the repository's markdown, drawn by flowdown: its stylesheet first, its
    tokens set to the site's, then the page's own measure over it: soft body, white headings and
-   code, the landing's hairlines. Code blocks and tables scroll inside their frames, never the page. */
+   code, hairlines. Code blocks and tables scroll inside their frames, never the page. */
 @import '@localix-ai/flowdown/styles.css';
 
 .prose {
@@ -19,7 +19,7 @@
   --fd-info: var(--tk-key);
   --fd-important: var(--tk-num);
   --fd-code-bg: var(--code);
-  --fd-code-fg: var(--panel-text);
+  --fd-code-fg: var(--code-text);
   --fd-code-comment: var(--tk-dim);
   --fd-code-keyword: var(--tk-key);
   --fd-code-string: var(--tk-str);

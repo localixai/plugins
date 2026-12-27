@@ -8,13 +8,11 @@
 #   scripts/check --claude   starts `claude`: validate and the hooks module's tests; ask first
 #   scripts/check --only NAME[,NAME]   one or more checks by name; --list prints them
 #
-# The shell linter and gitleaks are pinned (scripts/tools.sh) and fetched once into a cache, checked by
-# SHA-256, so the hooks, a laptop and CI's runners run the same versions.
+# The hub runs shellcheck and gitleaks over the whole repository (its scripts/check).
 set -u
 cd "$(dirname "$0")/.." || exit 1
-. scripts/tools.sh
 
-FAST="files layers timers manifests shell secrets"
+FAST="files layers timers manifests"
 mode=default
 only=
 while [ $# -gt 0 ]; do
@@ -45,17 +43,6 @@ run() {
     timers) node scripts/check-timers.mjs ;;
     # The manifests parse and name one version.
     manifests) node scripts/check-manifests.mjs ;;
-    shell)
-      bin=$(tool shellcheck) || return 1
-      "$bin" -x scripts/check scripts/setup scripts/tools.sh templates/statusline.sh ../../.githooks/* ;;
-    # Keys and tokens by gitleaks' own rules: every commit (a shallow clone has fewer), what is
-    # staged, and the working tree's changes. A known fake goes in .gitleaksignore by fingerprint.
-    secrets)
-      bin=$(tool gitleaks) || return 1
-      for scan in "" --staged --pre-commit; do
-        # shellcheck disable=SC2086 # an empty scan is no argument
-        "$bin" git $scan --no-banner --no-color --redact --log-level warn . || return 1
-      done ;;
     tests)
       out=$(node --test test/*.test.mjs 2>&1)
       status=$?

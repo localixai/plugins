@@ -3,12 +3,15 @@ import { classify } from './hrefs';
 import { read, render, type Heading } from './markdown';
 import { cut } from './describe';
 
-/** Where the docs' markdown lives in the repository. */
-const ROOT = 'content/docs/';
 const UNLISTED = DOCS_NAV.unlisted;
 
-/** The docs' markdown, read when the site is built (and on each request in dev). */
-const FILES = import.meta.glob<string>('../../../content/docs/**/*.md', {
+/** A plugin's docs are in its own folder: the page `awake/settings` is this file of the repository. */
+const sourceOf = (slug: string) => `plugins/${slug.replace('/', '/docs/')}.md`;
+const slugOf = (source: string) => source.replace(/^plugins\/([^/]+)\/docs\/(.+)\.md$/, '$1/$2');
+
+/** The docs' markdown, read when the site is built (and on each request in dev), by its path in the
+ *  repository. */
+const FILES = import.meta.glob<string>('../../../../plugins/*/docs/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -19,7 +22,8 @@ export type DocPage = {
   slug: string;
   route: string;
   source: string;
-  group: string;
+  /** The plugin it is about. */
+  plugin: string;
   title: string;
   titleId: string;
   /** The first paragraph, cut to what a search result or a link preview shows. */
@@ -33,17 +37,17 @@ export type DocPage = {
 type Draft = Omit<DocPage, 'html' | 'markdown'> & { body: string; text: string };
 
 const problems: string[] = [];
-/** A page's name is its address: lower-case words joined by hyphens, under at most one folder
- *  (a product's docs, `tokendoctor/slide`). */
-const NAME = /^([a-z0-9]+(-[a-z0-9]+)*\/)?[a-z0-9]+(-[a-z0-9]+)*$/;
-const listed = DOCS_NAV.groups.flatMap((group) => group.pages);
+/** A page's name is its address: its plugin, then lower-case words joined by hyphens. */
+const NAME = /^[a-z0-9]+(-[a-z0-9]+)*\/[a-z0-9]+(-[a-z0-9]+)*$/;
+const listed = DOCS_NAV.plugins.flatMap(({ name, pages }) => pages.map((page) => `${name}/${page}`));
 for (const slug of new Set(listed)) {
-  if (!NAME.test(slug)) problems.push(`${ROOT}${slug}.md: a page's name is lower-case words joined by hyphens, in at most one folder`);
-  if (listed.indexOf(slug) !== listed.lastIndexOf(slug)) problems.push(`${ROOT}${slug}.md: listed twice in nav.ts`);
+  if (!NAME.test(slug)) problems.push(`${slug} in nav.ts: a page's name is lower-case words joined by hyphens`);
+  if (listed.indexOf(slug) !== listed.lastIndexOf(slug)) problems.push(`${slug}: listed twice in nav.ts`);
 }
-const drafts: Draft[] = DOCS_NAV.groups.flatMap((group) =>
-  group.pages.flatMap((slug) => {
-    const source = `${ROOT}${slug}.md`;
+const drafts: Draft[] = DOCS_NAV.plugins.flatMap((plugin) =>
+  plugin.pages.flatMap((name) => {
+    const slug = `${plugin.name}/${name}`;
+    const source = sourceOf(slug);
     const text = SOURCES.get(source);
     if (text === undefined) {
       problems.push(`${source}: in nav.ts, but there is no such file`);
@@ -51,7 +55,7 @@ const drafts: Draft[] = DOCS_NAV.groups.flatMap((group) =>
     }
     try {
       const { summary, ...parsed } = read(text);
-      return [{ ...parsed, slug, source, text, route: `${DOCS}/${slug}`, group: group.title, description: cut(summary) }];
+      return [{ ...parsed, slug, source, text, route: `${DOCS}/${slug}`, plugin: plugin.name, description: cut(summary) }];
     } catch (error) {
       problems.push(`${source}: ${error instanceof Error ? error.message : String(error)}`);
       return [];
@@ -59,15 +63,15 @@ const drafts: Draft[] = DOCS_NAV.groups.flatMap((group) =>
   }),
 );
 for (const source of SOURCES.keys()) {
-  if (!drafts.some((page) => page.source === source) && !(source.slice(ROOT.length) in UNLISTED)) {
+  if (!drafts.some((page) => page.source === source) && !(slugOf(source) in UNLISTED)) {
     problems.push(`${source}: neither a page in nav.ts nor unlisted there`);
   }
 }
 
-/** Repository files the docs link to on GitHub, and pictures copied into the build: prerender.mjs
- *  checks the first exist and copies the second to the same path under dist/. */
+/** Repository files the docs link to on GitHub (prerender.mjs checks they exist), and the pictures
+ *  they show: a picture's address on the site and the file of the repository it is copied from. */
 export const REPO_FILES = new Set<string>();
-export const IMAGES = new Set<string>();
+export const IMAGES = new Map<string, string>();
 
 /** Where a link of `page` goes on the site: a page here (its anchor checked), a picture copied
  *  beside the pages, or the file on GitHub. A link that goes nowhere is a problem. */
@@ -88,11 +92,10 @@ function site(page: Draft, href: string, image: boolean): string {
   }
   if (to.kind === 'anchor') return wrong('no such page');
   if (image) {
-    IMAGES.add(to.path);
-    return `/${to.path}`;
-  }
-  if (to.path.startsWith(ROOT) && to.path.endsWith('.md') && !(to.path.slice(ROOT.length) in UNLISTED)) {
-    return wrong('no such doc');
+    if (!to.path.startsWith('plugins/')) return wrong("a page's picture is in its plugin's folder");
+    const address = to.path.slice('plugins'.length);
+    IMAGES.set(address, to.path);
+    return address;
   }
   REPO_FILES.add(to.path);
   return `${sourceUrl('blob', to.path)}${to.hash ? `#${to.hash}` : ''}`;
@@ -131,9 +134,5 @@ if (problems.length > 0) {
   throw new Error(`The docs' markdown has problems:\n  ${problems.join('\n  ')}`);
 }
 
-/** The groups of nav.ts with their pages. */
-export const GROUPS = DOCS_NAV.groups.map((group) => ({
-  title: group.title,
-  blurb: group.blurb,
-  pages: PAGES.filter((page) => page.group === group.title),
-}));
+/** The plugins of nav.ts with their pages. */
+export const PLUGINS = DOCS_NAV.plugins.map(({ name, blurb }) => ({ name, blurb, pages: PAGES.filter((page) => page.plugin === name) }));

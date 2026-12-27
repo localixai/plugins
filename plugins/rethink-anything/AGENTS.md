@@ -32,7 +32,8 @@ changing it.
 | `skills/study/` | The analysis: its method, the moves by level, notes for six fields |
 | `skills/start/` | The search: its steps, setting up a measurement, inventing a method. `status` and `stop` beside it |
 | `agents/` | `scout` (what is known already), `builder` (one line in a worktree of its own), `skeptic` (the champion's reviewer) |
-| `docs/` | The definition file and how the judge works, for people; the README's picture |
+| `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/rethink-anything |
+| `assets/` | The logo and the README's picture |
 | `examples/` | Five systems with a search each, the edits tried on them and the reports; `examples/replay <name>` runs one again (half a minute to two), `examples/picture.mjs` draws the README's picture from the reports |
 | `test/` | `node --test`, on throwaway repositories |
 
@@ -63,4 +64,5 @@ No source file over 300 lines of code. English in code and docs; comments say wh
 
 `scripts/check` (`--fast` without the tests); the hub's `scripts/check` and its hooks run it too. After a
 change to `race.mjs`, `stats.mjs`, `lanes.mjs` or `judge.mjs`, also run `examples/replay` on each example,
-one after the other: the tests measure nothing real on purpose.
+one after the other: the tests measure nothing real on purpose. A change to what the judge decides comes with a
+test that fails without it. `claude --plugin-dir .` runs the working tree in a real session, without installing it.

@@ -16,7 +16,7 @@
     "resume"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "homepage": "https://localix.ai/plugins/dispatch",
+  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/dispatch",
   "repository": "https://github.com/localixai/plugins",
   "userConfig": {
     "max_agents": {

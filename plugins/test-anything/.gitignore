@@ -1,6 +1,4 @@
-node_modules/
 runs/
 /tests/
 /source/tests/
-.DS_Store
 source/fixtures/native/*/build/

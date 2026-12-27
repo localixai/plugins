@@ -8,7 +8,7 @@ import { extractHeadings, splitBlocks } from '@localix-ai/flowdown/remark';
 /** A heading of a page, for its table of contents. */
 export type Heading = { depth: number; id: string; text: string };
 
-/** A page's markdown, read, and held to the docs' standard (content/docs/writing-docs.md): one
+/** A page's markdown, read, and held to the docs' standard (README.md): one
  *  title, a paragraph after it, no heading level skipped. The title (its first heading, taken
  *  out of the body, which the page draws itself), the opening paragraph as plain text, every
  *  heading with its id, and the body left to render once its links are known. */

@@ -1,28 +1,37 @@
-import { GROUPS, PAGES, SOLO_PAGES } from '@/entities/doc';
-import { DOCS, DOCS_NAV, PRODUCTS, SITE as CONFIG, onSite } from '@/shared/config';
+import { PAGES, PLUGINS } from '@/entities/doc';
+import { DOCS, DOCS_NAV, SITE as CONFIG, onSite } from '@/shared/config';
+// The one list of the plugins, with each one's own words.
+import market from '../../../.claude-plugin/marketplace.json';
 
 const SITE = CONFIG.url;
 const INDEX = DOCS_NAV.index;
 
-/** sitemap.xml: the landing, each product's page, the docs' index and every page when the site has docs, and the pages
- *  of content/pages. A sitemap lists only addresses that answer 200: a site without docs has no
- *  /docs. */
+/** sitemap.xml: the docs' index and every page. A sitemap lists only addresses that answer 200, so
+ *  not the site's root, which leads to the repository. */
 export function sitemap(): string {
-  const docs = PAGES.length > 0 ? [DOCS, ...PAGES.map((page) => page.route)] : [];
-  const urls = ['/', ...PRODUCTS.map((product) => product.route), ...docs, ...SOLO_PAGES.map((page) => page.route)]
-    .map((route) => `  <url>\n    <loc>${SITE}${route === '/' ? '/' : route}</loc>\n    <changefreq>weekly</changefreq>\n  </url>`)
+  const urls = [DOCS, ...PAGES.map((page) => page.route)]
+    .map((route) => `  <url>\n    <loc>${SITE}${route}</loc>\n    <changefreq>weekly</changefreq>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-/** The docs' part of llms.txt: each page with what it covers, by group, and the whole in one file. */
-export function llmsDocs(): string {
-  if (PAGES.length === 0) return '';
-  const groups = GROUPS.map(
-    (group) =>
-      `### ${group.title}\n\n${group.pages.map((page) => `- [${page.title}](${SITE}${page.route}.md): ${page.description}`).join('\n')}`,
-  );
-  return `## Docs\n\n${groups.join('\n\n')}\n\nEvery page in one markdown file: ${SITE}/llms-full.txt\n`;
+/** llms.txt: each plugin of the marketplace in its own words, how to install it, where its source is,
+ *  and its docs' pages with what each covers. */
+export function llms(): string {
+  const plugins = market.plugins.map(({ name, description, source }) => {
+    const pages = PLUGINS.find((plugin) => plugin.name === name)?.pages ?? [];
+    return [
+      `## ${name}`,
+      '',
+      description,
+      '',
+      `- Install: \`claude plugin install ${name} --marketplace localixai/plugins\``,
+      `- Source: ${typeof source === 'string' ? `${CONFIG.github}/tree/main/plugins/${name}` : source.url.replace(/\.git$/, '')}`,
+      ...pages.map((page) => `- [${page.title}](${SITE}${page.route}.md): ${page.description}`),
+    ].join('\n');
+  });
+  const maker = CONFIG.maker ? [`Part of [${CONFIG.maker.label}](${CONFIG.maker.href}). Full catalog: ${CONFIG.maker.href.replace(/\/+$/, '')}/llms.txt`] : [];
+  return [`# ${CONFIG.name}`, `> ${market.description}`, ...plugins, `Every page of the docs in one file: ${SITE}/llms-full.txt`, ...maker].join('\n\n').concat('\n');
 }
 
 /** llms-full.txt: every page's markdown, in the order of the docs, its links made absolute. */
@@ -52,13 +61,13 @@ function plain(html: string): string {
 }
 
 /** What the docs' search reads: each page cut at its headings, a row a section (`u` where it is,
- *  `p` its page, `g` the page's group, `h` its heading, none for a page's opening, `x` its text). */
+ *  `p` its page, `g` the page's plugin, `h` its heading, none for a page's opening, `x` its text). */
 export function searchIndex(): string {
   const rows = PAGES.flatMap((page) =>
     page.html.split(/(?=<h[23] id=")/).map((part) => {
       const head = /^<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/.exec(part);
       const body = head ? part.slice(head[0].length) : part;
-      return { u: onSite(head ? `${page.route}#${head[1]}` : page.route), p: page.title, g: page.group, h: head ? plain(head[2] ?? '') : '', x: plain(body) };
+      return { u: onSite(head ? `${page.route}#${head[1]}` : page.route), p: page.title, g: page.plugin, h: head ? plain(head[2] ?? '') : '', x: plain(body) };
     }),
   );
   return JSON.stringify(rows);
@@ -73,9 +82,3 @@ export function indexNowKey(): { file: string; text: string } | undefined {
   return { file: `${key}.txt`, text: key };
 }
 
-/** Back-link to the hub's llms.txt when the site belongs to a maker. */
-export function llmsMaker(): string {
-  if (!CONFIG.maker) return '';
-  const root = CONFIG.maker.href.replace(/\/+$/, '');
-  return `Part of [${CONFIG.maker.label}](${CONFIG.maker.href}) — full catalog: ${root}/llms.txt\n`;
-}

@@ -1,12 +1,11 @@
 // The usage statistics card: one sentence and two equal buttons, over the page's lower corner. It
-// is plain markup and a few listeners, not React, so a docs page (no React in the browser) shows
-// the same card as the landing. It is a named region, not a dialog: it takes no focus at a page's
-// load, blocks nothing, and is fixed, so its arrival moves nothing on the page.
+// is plain markup and a few listeners, not React, which no page loads in a browser. It is a named
+// region, not a dialog: it takes no focus at a page's load, blocks nothing, and is fixed, so its
+// arrival moves nothing on the page.
 import { SITE, onSite } from '@/shared/config';
 import { escapeHtml } from '@/shared/lib/html';
 import { answer, measurementId, privacySignal, resumeAnalytics, storedAnswer, type Answer } from '@/shared/analytics';
 
-// Its own id, not 'consent': the kit page's specimen of it is a section of that name.
 const CARD = 'consent-card';
 /** The attribute of anything that opens the card again: the footer's "Cookie settings". */
 export const OPEN = 'data-consent-open';

@@ -1,5 +1,5 @@
-# Checks site/ (plugins.localix.ai: the hub, each plugin's page and the docs) on every change to it
-# on main, and publishes what it built to Cloudflare Pages, project localix-plugins. Publishing needs two
+# Checks site/ (localix.ai/plugins/docs, drawn from each plugin's docs/) on every change to either on
+# main, and publishes what it built to Cloudflare Pages, project localix-plugins. Publishing needs two
 # repository secrets, CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
 # CLOUDFLARE_ACCOUNT_ID; until both are set the run only checks. Nothing here runs for a pull
 # request: ci.yml builds the site there, and only there, as this is the one build of a push.
@@ -10,8 +10,11 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      # Each plugin's page lists its releases from its changelog.
-      - 'plugins/*/CHANGELOG.md'
+      # The pages, and the pictures and files they show or name.
+      - 'plugins/*/docs/**'
+      - 'plugins/*/assets/**'
+      - 'assets/social-dark.png'
+      - '.claude-plugin/marketplace.json'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

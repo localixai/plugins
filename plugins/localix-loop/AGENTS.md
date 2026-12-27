@@ -20,8 +20,10 @@ how it is built and the rules for changing it.
 | `hooks/hooks.json` | The three command hooks and the mod module |
 | `hooks/ui.tsx`, `types/index.d.ts` | The mod: status line, the panel on request, a notification at the end. Draws only |
 | `skills/`, `agents/` | `/localix-loop:start`, `status`, `stop`, `resume`; the read-only `checker` and the `examiner`, who writes and extends the scorekeeper |
+| `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/localix-loop |
+| `assets/` | The logo and the README's picture |
 | `test/` | The core's tests (`node --test`), on throwaway repositories |
-| `hooks/ui.test.tsx` | The mod's tests (`claude plugin test .`) |
+| `test/mod/` | The mod's tests (`claude plugin test .`) |
 | `e2e/` | Fixtures and `run.sh`: real runs with a model; the quality bench's project (`tracker`, `tracker-chain`, `tracker-acceptance`) and its calibrating references (`calibrate/`) |
 | `bench/` | The quality bench (`src/chain.mjs`) and its results |
 | `bench/sim/` | The deterministic simulation: one seeded agent with and without the real judge (`npm run sim`, results in `bench/results/sim.json`) |
@@ -60,6 +62,9 @@ English in code and docs, comments that say what and why.
 npm test && npm run test:mod && npm run validate
 ```
 
+A defect gets a test first: reproduce it on a throwaway repository (`test/helpers.mjs`), see it fail,
+then fix it. A new verdict of the judge comes with a test that shows the agent cannot fake it (L1).
+
 After a change to the judge, the guard or the brief, `npm run sim` too (a few minutes, no model): its
 results file is kept, and a change that lowers a profile's acceptance for the loop is a regression.
 
@@ -75,7 +80,7 @@ the agent what failed as a person would (`bench/README.md` has the method). Resu
 `bench/results/chain-<label>.json`. Each approach's chain is measured once and kept; a change to the
 plugin is judged by running localix-loop's chain again, never by re-running the others to look
 better. Another approach is measured again only when the bench itself was at fault (say so in
-`CHANGELOG.md`). Numbers in the README and on the site come from those files only, through
+`CHANGELOG.md`). Numbers in the README and the docs come from those files only, through
 `node bench/src/summary.mjs`.
 
 - **The acceptance test is calibrated, not trusted.** Every check of every step passed against a

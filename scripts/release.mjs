@@ -77,8 +77,12 @@ function verify(tag) {
   return { name, version, notes };
 }
 
-// What a person runs the plugin with: its folder less what only working on it needs.
-const DEV_ONLY = ['test', 'tests', 'bench', 'e2e', 'evals', 'source', 'results', 'docs/assets', 'AGENTS.md', 'CONTRIBUTING.md', '.gitignore'];
+// What a person runs the plugin with: its folder less its pictures (a font in assets/ stays: a plugin may
+// read it) and what only working on it needs.
+const DEV_ONLY = [
+  'test', 'bench', 'e2e', 'source', 'results', 'fixtures', 'config', '.claude', 'AGENTS.md', '.gitignore', 'tsconfig.json',
+  'assets/source', 'examples/*.gif', ...['svg', 'png', 'jpg', 'gif', 'webp'].map((type) => `assets/*.${type}`),
+];
 
 /** The tag's plugin folder as `<name>-<version>.zip` (one `<name>/` folder inside) and its SHA-256. */
 function pack(tag, dir) {

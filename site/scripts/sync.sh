@@ -9,7 +9,8 @@
 # that is not its repository's. It takes the template's changes since the template commit its
 # package.json names as sitekit.synced, to the template's half only, as a three-way patch on its own
 # files, and moves sitekit.synced on. CHANGELOG.md is left out there: a site in a folder keeps the
-# product's changelog under that name.
+# product's changelog under that name. So are the parts of the template this site does without, which
+# package.json names as sitekit.without (here the landing, the kit page and what only they use).
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -109,7 +110,9 @@ done
 # a lockfile this site does not use.
 set -- ':(top)' ':(top,exclude)CHANGELOG.md' ':(top,exclude).github'
 [ -f package-lock.json ] || set -- "$@" ':(top,exclude)package-lock.json'
-for path in $own; do set -- "$@" ":(top,exclude,glob)$path"; done
+for path in $own $(node -p "(require('./package.json').sitekit.without || []).join(' ')"); do
+  set -- "$@" ":(top,exclude,glob)$path"
+done
 patch=$(mktemp)
 trap 'rm -f "$patch"' EXIT
 git diff --binary --full-index "$base" "$new" -- "$@" > "$patch"

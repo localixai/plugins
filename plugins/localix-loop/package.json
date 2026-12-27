@@ -16,6 +16,6 @@
     "check": "npm test && npm run test:mod && npm run validate",
     "sim": "node bench/sim/run.mjs"
   },
-  "homepage": "https://localix.ai/plugins/localix-loop",
+  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/localix-loop",
   "repository": "github:localixai/plugins"
 }

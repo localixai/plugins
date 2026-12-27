@@ -1,4 +1,4 @@
-import { GROUPS, type DocPage } from '@/entities/doc';
+import { PLUGINS, type DocPage } from '@/entities/doc';
 import { DOCS, onSite } from '@/shared/config';
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Type } from '@/shared/ui';
 
@@ -50,26 +50,26 @@ function Step() {
 /** What stays over a docs page as it is read: the way back, the path to the page (each step a
  *  menu of its neighbours: the docs' only menu on a phone), and the text's size. */
 export function ReadingBar({ page }: { page?: DocPage | undefined }) {
-  const group = page && GROUPS.find((candidate) => candidate.title === page.group);
-  const pages = (group?.pages ?? []).map((other) => ({ href: other.route, label: other.title, active: other === page }));
-  const groups = GROUPS.flatMap((other) => {
+  const plugin = page && PLUGINS.find((one) => one.name === page.plugin);
+  const pages = (plugin?.pages ?? []).map((other) => ({ href: other.route, label: other.title, active: other === page }));
+  const plugins = PLUGINS.flatMap((other) => {
     const first = other.pages[0];
-    return first ? [{ href: first.route, label: other.title, active: other === group }] : [];
+    return first ? [{ href: first.route, label: other.name, active: other === plugin }] : [];
   });
   return (
     <div className="docs-bar">
-      <a className="docs-bar-button" href={onSite(page ? DOCS : '/')} data-back aria-label="Back">
-        <ArrowLeft />
-      </a>
+      {page && (
+        <a className="docs-bar-button" href={onSite(DOCS)} data-back aria-label="Back">
+          <ArrowLeft />
+        </a>
+      )}
       <nav className="crumbs" aria-label="Breadcrumb">
         <ol>
-          <Crumb id="crumb-home" label="Home" items={[{ href: '/', label: 'Home', active: false }, { href: DOCS, label: 'Docs', active: true }]} />
-          <Step />
-          <Crumb id="crumb-docs" label="Docs" items={groups} current={!page} />
-          {page && group && (
+          <Crumb id="crumb-docs" label="Docs" items={plugins} current={!page} />
+          {page && plugin && (
             <>
               <Step />
-              <Crumb id="crumb-group" label={group.title} items={pages} />
+              <Crumb id="crumb-plugin" label={plugin.name} items={pages} />
               <Step />
               <Crumb id="crumb-page" label={page.title} items={pages} current />
             </>

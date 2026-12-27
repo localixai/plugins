@@ -5,6 +5,6 @@
 ## Checked
 
 - [ ] `scripts/check` (or `scripts/check <plugin>`)
-- [ ] The plugin's own checks its `AGENTS.md` asks for this kind of change (tokendoctor: `npm run test:mod` for `hooks/`, `npm run docs:check` for a settings key)
-- [ ] The run behind any number that changed in a README or on the site
-- [ ] `npm run check` in `site/` for a change to the site
+- [ ] What the plugin's `AGENTS.md` asks for this kind of change, and the ids of the rules it touches
+- [ ] The run behind any number that changed in a README or the docs
+- [ ] `npm run check` in `site/` for a change to `docs/` or to the site

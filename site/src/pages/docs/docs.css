@@ -1,4 +1,4 @@
-/* The docs' frame, on the landing's ground: one column on a phone, the path over the page its
+/* The docs' frame: one column on a phone, the path over the page its
    menu; the rail of pages beside the text from 48rem; the page's sections on the right from 75rem,
    the three set apart across the width. */
 .docs {
@@ -48,13 +48,6 @@
 }
 .docs-main {
   min-width: 0;
-}
-/* A page of its own (content/pages): the text alone, in the middle, at every width. */
-.docs.docs-solo {
-  grid-template-columns: minmax(0, 1fr);
-}
-.docs-solo .docs-main.docs-main {
-  grid-column: 1 / -1;
 }
 .docs-article {
   max-width: 48rem;

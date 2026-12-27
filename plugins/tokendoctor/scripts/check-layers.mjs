@@ -10,8 +10,11 @@ import { sources } from './files.mjs'
 const layers = JSON.parse(readFileSync('config/layers.json', 'utf8'))
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g
 const found = []
+/** A path's layer: the folder of the table it is in, the deeper one first (`test/mod` before `test`). */
+const folders = Object.keys(layers).sort((a, b) => b.length - a.length)
+const layerOf = (path) => folders.find((folder) => path.startsWith(`${folder}/`)) ?? path.split('/')[0]
 for (const file of sources()) {
-  const layer = file.split('/')[0]
+  const layer = layerOf(file)
   const allowed = layers[layer]?.imports
   if (!allowed) {
     found.push(`${file}: folder ${layer}/ is not in config/layers.json`)
@@ -22,7 +25,7 @@ for (const file of sources()) {
     if (spec.startsWith('node:')) continue
     // A package by its name: `claude-code/testing` is `claude-code`, `@scope/pkg/x` is `@scope/pkg`.
     const target = spec.startsWith('.')
-      ? normalize(join(dirname(file), spec)).split('/')[0]
+      ? layerOf(normalize(join(dirname(file), spec)))
       : spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/')
     if (target !== layer && !allowed.includes(target)) found.push(`${file}: imports ${spec} (${layer}/ may import ${[layer, ...allowed].join(', ')})`)
   }

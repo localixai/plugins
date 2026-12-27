@@ -18,7 +18,9 @@ SUM_CORE=7430e43aaff66666975cef27e2268c670d79ad35da50215e654d9cb7be53643e
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 data=${PLUGIN_DATA:-}
+# shellcheck disable=SC2016 # the text itself: a client that fills in no variables passes it as written
 case "$data" in '' | *'${'*) data=${CLAUDE_PLUGIN_DATA:-} ;; esac
+# shellcheck disable=SC2016
 case "$data" in '' | *'${'*) data="$HOME/.cache/test-anything" ;; esac
 
 if ! command -v node >/dev/null 2>&1; then

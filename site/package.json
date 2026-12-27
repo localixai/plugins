@@ -16,22 +16,49 @@
     "sync": "sh scripts/sync.sh"
   },
   "dependencies": {
-    "@xterm/xterm": "^6.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^6.0.0",
     "highlight.js": "^11.12.0",
     "@localix-ai/flowdown": "^0.5.1",
     "typescript": "^6.0.0",
     "vite": "^8.0.0"
   },
-  "description": "localix.ai/plugins: the Localix Lab plugins' hub, a page for each plugin and their docs, made from the llx-sitekit template.",
+  "description": "localix.ai/plugins/docs: the docs of the Localix Lab plugins, drawn from each plugin's own docs/ folder; made from the llx-sitekit template.",
   "sitekit": {
     "branch": "main",
-    "synced": "4179205e6534984c920441b9e816b299e5330961"
+    "synced": "4179205e6534984c920441b9e816b299e5330961",
+    "without": [
+      "index.html",
+      "kit.html",
+      "src/site-data.d.ts",
+      "src/app/entry-client.tsx",
+      "src/app/entry-kit.tsx",
+      "src/pages/landing/**",
+      "src/pages/kit/**",
+      "src/pages/docs/Solo.tsx",
+      "src/entities/doc/solo.ts",
+      "src/widgets/closing/**",
+      "src/widgets/hero/**",
+      "src/widgets/loop/**",
+      "src/widgets/places/**",
+      "src/widgets/related/**",
+      "src/widgets/releases/**",
+      "src/widgets/roster/**",
+      "src/features/film/**",
+      "src/features/install-command/**",
+      "src/features/media/**",
+      "src/shared/lib/highlight.ts",
+      "src/shared/lib/reveal.ts",
+      "src/shared/lib/rich.tsx",
+      "src/shared/ui/Code.tsx",
+      "src/shared/ui/GitHubIcon.tsx",
+      "src/shared/ui/Panel.*",
+      "src/shared/ui/SectionHead.*",
+      "scripts/site-data.*"
+    ]
   }
 }

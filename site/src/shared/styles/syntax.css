@@ -1,4 +1,4 @@
-/* How code reads, the same in the landing's panels and the docs' code blocks. Quiet tones on the
+/* How code reads in the docs' code blocks. Quiet tones on the
    black: a command in white, keys and flags in two cool tones, strings in sage, numbers and
    literals in a dusty violet, variables in teal, the rest dimmed. ok/bad mark a status word. */
 :root {

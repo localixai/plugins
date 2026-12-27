@@ -1,8 +1,7 @@
-// Puts the rendered landing into dist/index.html, so the text is in the HTML before any script
-// runs (for crawlers, link previews and visitors without JavaScript); the client then hydrates it.
-// Then writes each docs page as a whole HTML file (/docs/ci is dist/docs/ci.html, which
-// Cloudflare Pages serves at that URL with no redirect), and the files that list them.
-// Runs after `vite build` and `vite build --ssr`, then removes the server bundle.
+// Writes each docs page as a whole HTML file (/docs/awake/settings is dist/docs/awake/settings.html,
+// which Cloudflare Pages serves at that URL with no redirect), its Markdown beside it, the pictures
+// it shows, and the files that list the pages. Runs after `vite build` and `vite build --ssr`, then
+// removes the server bundle.
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -10,84 +9,59 @@ import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const server = fileURLToPath(new URL('../dist-ssr/', import.meta.url));
-const repo = fileURLToPath(new URL('../', import.meta.url));
+const repo = fileURLToPath(new URL('../../', import.meta.url));
 
 // Importing the bundle reads the docs' markdown, and fails on a link to a page or a heading that
 // does not exist.
 const ssr = await import(new URL('entry-server.js', `file://${server}`).href);
-const page = `${dist}index.html`;
-const html = await readFile(page, 'utf8');
-const mount = '<div id="root"></div>';
-const head = '<!--app:head-->';
-for (const mark of [mount, head]) {
-  if (!html.includes(mark)) throw new Error(`${mark} is missing from dist/index.html`);
-}
-// The landing's few kilobytes of style go into the page itself: one round trip less before its
-// first paint. The docs keep their stylesheets as files, cached from one page to the next.
-const base = ssr.BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const sheet = new RegExp(`<link rel="stylesheet" crossorigin href="(${base}/assets/[^"]+\\.css)">`, 'g');
-const styles = new Map();
-for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(ssr.BASE.length + 1)}`, 'utf8'));
-if (styles.size === 0) throw new Error('dist/index.html links no stylesheet to inline');
-// Every landing from the one built page: the site's into index.html, a product's into
-// <product>.html, which Pages serves at /<product>.
-for (const route of ssr.LANDING_ROUTES) {
-  await writeFile(
-    route === '/' ? page : `${dist}${route.slice(1)}.html`,
-    html
-      .replace(head, () => ssr.landingHead(route))
-      .replace(sheet, (_, href) => `<style>${styles.get(href).trim()}</style>`)
-      .replace(mount, () => `<div id="root">${ssr.render(route)}</div>`),
-  );
-}
-
-const missing = [...ssr.REPO_FILES].filter((path) => !existsSync(repo + path));
+const missing = [...ssr.REPO_FILES, ...ssr.IMAGES.values()].filter((path) => !existsSync(repo + path));
 if (missing.length > 0) {
   throw new Error(`The docs link to files the repository does not have:\n  ${missing.join('\n  ')}`);
 }
+const write = async (file, text) => {
+  await mkdir(dirname(dist + file), { recursive: true });
+  await writeFile(dist + file, text);
+};
+const copy = async (from, to) => {
+  await mkdir(dirname(dist + to), { recursive: true });
+  await cp(repo + from, dist + to);
+};
+
 const template = await readFile(`${dist}docs.html`, 'utf8');
-for (const route of [...ssr.DOCS_ROUTES, ...ssr.SOLO_ROUTES]) {
-  const file = `${dist}${route.slice(1)}.html`;
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, ssr.renderDocsPage(route, template));
-}
-await writeFile(`${dist}${ssr.SEARCH_INDEX.slice(1)}`, ssr.searchIndex());
-for (const { file, text } of ssr.markdownPages()) await writeFile(dist + file, text);
-for (const image of ssr.IMAGES) {
-  await mkdir(dirname(dist + image), { recursive: true });
-  await cp(repo + image, dist + image);
-}
-await writeFile(`${dist}kit.html`, ssr.renderKit(await readFile(`${dist}kit.html`, 'utf8')));
-await writeFile(`${dist}sitemap.xml`, ssr.sitemap());
+for (const route of ssr.ROUTES) await write(`${route.slice(1)}.html`, ssr.renderPage(route, template));
+// Any URL the site does not have: Pages serves 404.html with a 404 status.
+await write('404.html', ssr.renderNotFound(template));
+for (const { file, text } of ssr.markdownPages()) await write(file, text);
+for (const [address, file] of ssr.IMAGES) await copy(file, address.slice(1));
+// Every link preview's picture is the repository's own.
+await copy('assets/social-dark.png', 'og.png');
+
+await write(ssr.SEARCH_INDEX.slice(1), ssr.searchIndex());
+await write('sitemap.xml', ssr.sitemap());
+await write('llms.txt', ssr.llms());
+await write('llms-full.txt', ssr.llmsFull());
 const indexNow = ssr.indexNowKey();
-if (indexNow) await writeFile(dist + indexNow.file, indexNow.text);
-// Any URL the site does not have: Pages serves 404.html with a 404 status, where it would
-// otherwise answer every unknown path with the landing and a 200.
-await writeFile(`${dist}404.html`, ssr.renderNotFound(template));
+if (indexNow) await write(indexNow.file, indexNow.text);
 // The build's assets are named by their content's hash, so a browser keeps them for good; the
 // fonts and the favicon keep their names, so they are kept a week. Everything else Pages
-// revalidates on each visit, its default. A site's own rules (public/_headers) stay first.
-const headers = [
-  '/assets/*',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/fonts/*',
-  '  Cache-Control: public, max-age=604800',
-  '/favicon.png',
-  '  Cache-Control: public, max-age=604800',
-  // A page's markdown is for assistants: read as text, and kept out of search results, where its
-  // HTML page is the one to find.
-  '/docs/*.md',
-  '  Content-Type: text/markdown; charset=utf-8',
-  '  X-Robots-Tag: noindex',
-];
-const own = existsSync(`${dist}_headers`) ? `${(await readFile(`${dist}_headers`, 'utf8')).trimEnd()}\n` : '';
-await writeFile(`${dist}_headers`, `${own}${headers.join('\n')}\n`);
-await writeFile(`${dist}llms-full.txt`, ssr.llmsFull());
-// public/llms.txt is the site's own words; the docs' list and hub link follow them.
-if (!existsSync(`${dist}llms.txt`)) throw new Error('public/llms.txt is missing');
-const llms = await readFile(`${dist}llms.txt`, 'utf8');
-const parts = [llms.trimEnd(), ssr.llmsDocs().trimEnd(), ssr.llmsMaker().trimEnd()].filter(Boolean);
-await writeFile(`${dist}llms.txt`, `${parts.join('\n\n')}\n`);
+// revalidates on each visit, its default.
+await write(
+  '_headers',
+  [
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '/fonts/*',
+    '  Cache-Control: public, max-age=604800',
+    '/favicon.png',
+    '  Cache-Control: public, max-age=604800',
+    // A page's markdown is for assistants: read as text, and kept out of search results, where its
+    // HTML page is the one to find.
+    '/docs/*.md',
+    '  Content-Type: text/markdown; charset=utf-8',
+    '  X-Robots-Tag: noindex',
+    '',
+  ].join('\n'),
+);
 
 await rm(server, { recursive: true, force: true });
-console.log(`prerendered dist/index.html, ${ssr.DOCS_ROUTES.length} docs pages and ${ssr.SOLO_ROUTES.length} pages of their own`);
+console.log(`prerendered ${ssr.ROUTES.length} docs pages`);

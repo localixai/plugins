@@ -25,7 +25,7 @@ const walk = (dir) =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
-/** A file of src/ as its layer and slice: `widgets/hero/Hero.tsx` is in `widgets`, slice `hero`.
+/** A file of src/ as its layer and slice: `widgets/nav/Nav.tsx` is in `widgets`, slice `nav`.
  *  The app has no slices; shared's are its segments (`ui`, `lib/cx`, `config`). */
 function place(path) {
   const [layer, ...rest] = relative(src, path).split('/');
@@ -54,10 +54,8 @@ for (const path of files.filter((file) => file.endsWith('.css') && !relative(src
 
 const TAG = /googletagmanager|google-analytics\.com|\bgtag\b|\bdataLayer\b/;
 const TAG_FILE = join(src, 'shared/analytics/google-tag.ts');
-const pages = ['index.html', 'docs.html', 'kit.html'].map((page) => join(root, page));
-const publicDir = join(root, 'public');
-const publicPages = walk(publicDir).filter((path) => path.endsWith('.html'));
-for (const path of [...code.filter((file) => file !== TAG_FILE), ...pages, ...publicPages]) {
+const pages = [join(root, 'docs.html')];
+for (const path of [...code.filter((file) => file !== TAG_FILE), ...pages]) {
   const at = readFileSync(path, 'utf8').split('\n').findIndex((line) => TAG.test(line));
   if (at >= 0) problems.push(`${relative(root, path)}:${at + 1}: names Google's tag (only src/shared/analytics/google-tag.ts may)`);
 }
@@ -103,7 +101,7 @@ function file(target) {
   return undefined;
 }
 
-for (const entry of ['app/entry-client.tsx', 'app/entry-docs.ts', 'app/entry-kit.tsx']) {
+for (const entry of ['app/entry-docs.ts']) {
   const seen = new Set();
   const queue = [[join(src, entry), [entry]]];
   while (queue.length > 0) {

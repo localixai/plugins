@@ -1,5 +1,7 @@
+# The whole repository's; what one plugin alone leaves is in its own .gitignore.
 node_modules/
 .DS_Store
+*.log
 *.bak
 .env
 

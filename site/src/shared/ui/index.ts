@@ -1,7 +1,3 @@
-// The kit: what every page is drawn with. Each of these has a specimen on /kit.
+// The kit: what every page is drawn with.
 export { Action } from './Action';
-export { Tokens } from './Code';
-export { GitHubIcon } from './GitHubIcon';
 export { ArrowLeft, Check, ChevronDown, ChevronRight, Coffee, Copy, Search, Type } from './icons';
-export { SectionHead } from './SectionHead';
-export { Panel, type Block, type Cell, type Line, type Tone } from './Panel';

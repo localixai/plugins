@@ -12,7 +12,7 @@ export function repoFiles() {
 
 /** The plugin's own code: what ships and what checks it, not the site or the bench. */
 export function sources() {
-  return repoFiles().filter((f) => /^(lib|hooks|scripts|test|tests)\/.+\.(mjs|ts)$/.test(f) || /^bin\/tokendoctor-[a-z-]+$/.test(f))
+  return repoFiles().filter((f) => /^(lib|hooks|scripts|test)\/.+\.(mjs|ts)$/.test(f) || /^bin\/tokendoctor-[a-z-]+$/.test(f))
 }
 
 /** Lines that are code: not blank, not only a comment. */

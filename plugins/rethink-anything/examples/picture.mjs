@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws docs/levels.png, the README's picture: for each example how much better it became, and on
+// Draws assets/levels.png, the README's picture: for each example how much better it became, and on
 // which levels. Every figure in it is read from the examples' reports.
 //
 //   node examples/picture.mjs
@@ -96,7 +96,7 @@ try {
   writeFileSync(join(dir, 'levels.html'), html)
   const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
   const height = 186 + systems.length * 58
-  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=860,${height}`, '--force-device-scale-factor=2', `--screenshot=${at('../docs/levels.png')}`, `file://${join(dir, 'levels.html')}`], { stdio: 'ignore' })
+  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=860,${height}`, '--force-device-scale-factor=2', `--screenshot=${at('../assets/levels.png')}`, `file://${join(dir, 'levels.html')}`], { stdio: 'ignore' })
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

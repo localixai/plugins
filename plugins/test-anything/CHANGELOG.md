@@ -4,6 +4,11 @@ What changes in test-anything, newest first, in the words of the person who uses
 its line under "Unreleased" in the same commit; `scripts/release.mjs` at the hub's root turns that
 section into the version it releases.
 
+## Unreleased
+
+- **Docs of its own,** in the plugin's `docs/` folder and on localix.ai/plugins/docs: a first test, every system, the device matrix.
+  The README is a page again. The address in `/plugin` leads to the plugin's folder on GitHub.
+
 ## 0.2.0
 
 - Your agent is the tester: the plugin gives it MCP tools to drive a web app in Chromium or a

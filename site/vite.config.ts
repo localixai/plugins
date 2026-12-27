@@ -1,15 +1,13 @@
 import { defineConfig, type Plugin } from 'vite';
-import react from '@vitejs/plugin-react';
-import { siteData } from './scripts/site-data.mjs';
 import site from './content/site.ts';
 
 const dir = (path: string) => decodeURIComponent(new URL(path, import.meta.url).pathname);
 const ENTRY = '/src/app/entry-server.tsx';
 const BASE = new URL(site.url).pathname.replace(/\/+$/, '');
 
-/** The site in dev: the landing's head filled from content/site.ts, and /docs and /docs/<slug>
- *  and /kit rendered on each request, as scripts/prerender.mjs writes them at build time; any other
- *  address is the 404 page; the page is reloaded when a doc's markdown changes. */
+/** The site in dev: every page rendered on each request, as scripts/prerender.mjs writes them at
+ *  build time; any other address is the 404 page; the page is reloaded when a doc's markdown
+ *  changes. The docs are in the plugins' folders, over this one. */
 function pages(): Plugin {
   return {
     name: 'sitekit-pages',
@@ -21,96 +19,54 @@ function pages(): Plugin {
         const path = url.split(/[?#]/)[0] ?? '';
         if (BASE && path !== BASE && !path.startsWith(`${BASE}/`)) return next();
         const route = (path.slice(BASE.length) || '/').replace(/(.)\/$/, '$1');
-        // The landing, and every file (a module, an asset, a picture), are Vite's own to serve.
-        // (but the search's index and a docs page's markdown, which the build writes and the dev
-        // server makes on request).
-        const made = route.endsWith('/search.json') || (route.startsWith('/docs/') && route.endsWith('.md'));
-        if (route === '/' || (/\.\w+$/.test(route) && !made) || route.startsWith('/@')) return next();
+        const send = (type: string, body: string, status = 200) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', type);
+          res.end(body);
+        };
         void (async () => {
+          if (route.startsWith('/@')) return next();
           const entry = await server.ssrLoadModule(ENTRY);
-          // A product's page is the landing's page, its head and words its own.
-          if ((entry.LANDING_ROUTES as string[]).includes(route)) {
-            const page = (await server.ssrLoadModule('/index.html?raw')).default as string;
-            res.setHeader('Content-Type', 'text/html; charset=utf-8');
-            res.end(await server.transformIndexHtml(route, page));
-            return;
+          if (route === entry.SEARCH_INDEX) return send('application/json; charset=utf-8', entry.searchIndex());
+          const markdown = (entry.markdownPages() as Array<{ file: string; text: string }>).find((one) => `/${one.file}` === route);
+          if (markdown) return send('text/markdown; charset=utf-8', markdown.text);
+          // Vite's own pass over the page puts the base before a picture's address that has it already.
+          const picture = (entry.IMAGES as Map<string, string>).get(route.startsWith(`${BASE}/`) ? route.slice(BASE.length) : route);
+          if (picture) {
+            res.statusCode = 302;
+            res.setHeader('Location', `${BASE}/@fs${dir(`../${picture}`)}`);
+            return res.end();
           }
-          if (made && route.endsWith('.md')) {
-            const page = (entry.markdownPages() as Array<{ file: string; text: string }>).find((one) => `/${one.file}` === route);
-            if (!page) return next();
-            res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-            res.end(page.text);
-            return;
-          }
-          if (made) {
-            if (route !== entry.SEARCH_INDEX) return next();
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(entry.searchIndex());
-            return;
-          }
-          if (route === entry.KIT) {
-            const kit = (await server.ssrLoadModule('/kit.html?raw')).default as string;
-            res.setHeader('Content-Type', 'text/html; charset=utf-8');
-            res.end(await server.transformIndexHtml(route, entry.renderKit(kit)));
-            return;
-          }
+          // Every file (a module, an asset, a picture) is Vite's own to serve.
+          if (/\.\w+$/.test(route)) return next();
           const template = (await server.ssrLoadModule('/docs.html?raw')).default as string;
-          const html: string | undefined = entry.renderDocsPage(route, template);
-          res.statusCode = html === undefined ? 404 : 200;
-          res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          res.end(await server.transformIndexHtml(route, html ?? entry.renderNotFound(template)));
+          const html: string | undefined = entry.renderPage(route === '/' ? '/docs' : route, template);
+          send('text/html; charset=utf-8', await server.transformIndexHtml(route, html ?? entry.renderNotFound(template)), html === undefined ? 404 : 200);
         })().catch(next);
       });
+      server.watcher.add(dir('../plugins/*/docs'));
       server.watcher.on('change', (file) => {
         if (file.endsWith('.md')) server.ws.send({ type: 'full-reload' });
       });
     },
-    async transformIndexHtml(html, ctx) {
-      if (!ctx.server || !html.includes('<!--app:head-->')) return html;
-      const entry = await ctx.server.ssrLoadModule(ENTRY);
-      const raw = (ctx.originalUrl ?? ctx.path).split(/[?#]/)[0] ?? '/';
-      const route = (BASE && (raw === BASE || raw.startsWith(`${BASE}/`)) ? raw.slice(BASE.length) || '/' : raw).replace(/(.)\/$/, '$1');
-      const known = (entry.LANDING_ROUTES as string[]).includes(route);
-      return html.replace('<!--app:head-->', () => entry.landingHead(known ? route : '/') as string);
-    },
   };
 }
 
-const DATA = 'virtual:site-data';
-
-/** What the landing shows of the repository's files, read as the site is built
- *  (scripts/site-data.mjs): each docs page's title and the changelog's latest releases. The
- *  landing runs in the browser, where neither the markdown nor its engine is loaded. */
-function data(): Plugin {
-  return {
-    name: 'sitekit-data',
-    resolveId: (id) => (id === DATA ? `\0${DATA}` : undefined),
-    load(id) {
-      if (id !== `\0${DATA}`) return undefined;
-      const { files, titles, releases } = siteData(dir('.'));
-      for (const file of files) this.addWatchFile(file);
-      return `export const DOC_TITLES = ${JSON.stringify(titles)};\nexport const RELEASES = ${JSON.stringify(releases)};\n`;
-    },
-  };
-}
-
-// The site is served from the domain root; public/ keeps every static URL as it is.
-// Three pages are built: the landing, docs.html (the shell every docs page is prerendered into)
-// and kit.html, the UI kit's.
+// One page is built: docs.html, the shell every docs page is prerendered into. public/ keeps every
+// static URL as it is.
 export default defineConfig({
-  plugins: [react(), data(), pages()],
+  plugins: [pages()],
   base: BASE ? `${BASE}/` : '/',
+  // The docs and their pictures are in the plugins' folders.
+  server: { fs: { allow: [dir('..')] } },
   resolve: {
     alias: { '@content': dir('./content'), '@': dir('./src') },
   },
   build: {
     outDir: 'dist',
     target: 'es2022',
-    // Every browser the es2022 target reaches preloads modules itself: no polyfill, and so no
-    // chunk the two pages would share for it alone.
+    // Every browser the es2022 target reaches preloads modules itself: no polyfill.
     modulePreload: { polyfill: false },
-    rolldownOptions: {
-      input: { main: 'index.html', docs: 'docs.html', kit: 'kit.html' },
-    },
+    rolldownOptions: { input: { docs: 'docs.html' } },
   },
 });

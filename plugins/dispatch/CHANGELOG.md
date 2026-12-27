@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The docs come with the plugin,** in its `docs/` folder, and are on localix.ai/plugins/docs as before. The
+  plugin's page is its folder on GitHub: the address in `/plugin` leads there.
+
 ## 0.2.0
 
 - **No limit on agents unless you set one.** dispatch held the third subagent of a session and sent

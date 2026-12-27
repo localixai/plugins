@@ -14,21 +14,25 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The hub's marketplace, then each plugin by its own checks: the same commands as scripts/check by
-# hand and in the git hooks (LS-GATE-1). Actions are pinned by commit, as in site.yml. The site is
-# built here for a pull request only: on a push to main site.yml builds it once and publishes it.
+# The hub's own checks, then each plugin by its own: the same commands as scripts/check by hand and in
+# the git hooks (LS-GATE-1). Actions are pinned by commit, as in site.yml. The site is built here for a
+# pull request only: on a push to main site.yml builds it once and publishes it.
 jobs:
-  marketplace:
+  # The marketplace, the plugins' folders, every link, the shell scripts and keys. gitleaks reads every
+  # commit, so this clone is a full one (a shallow one would show the last commit only). scripts/check
+  # fetches a pinned shellcheck and gitleaks by their SHA-256.
+  hub:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: node scripts/check-marketplace.mjs
+      - run: scripts/check --hub
 
   tokendoctor:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
@@ -43,20 +47,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
-      - run: plugins/tokendoctor/scripts/check --only files,layers,timers,manifests,tests
-
-  # Shell scripts and keys of the whole repository: gitleaks reads every commit, so this clone is a
-  # full one (a shallow one would show the last commit only). The scripts fetch a pinned gitleaks by
-  # its SHA-256.
-  static:
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - run: plugins/tokendoctor/scripts/check --only shell,secrets
+      - run: plugins/tokendoctor/scripts/check
 
   # Linux runs awake's hook and keeper against a stand-in systemd-inhibit (the real one needs a
   # desktop session); macOS runs them against a stand-in, and real.test.mjs against caffeinate.

@@ -1,4 +1,3 @@
-node_modules/
 *.tgz
 source/apps/cli/README.md
 source/apps/cli/LICENSE

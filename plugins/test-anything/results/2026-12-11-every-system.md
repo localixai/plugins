@@ -10,7 +10,7 @@ the files after it.
 `fixtures/native/` holds Tiny Shop three times with the same screen, names and seeded bugs:
 SwiftUI for macOS and iPhone (`swiftui/`), plain Android views (`android/`), GTK 3 in Python for
 Linux (`linux/`). Each `build.sh` builds it with no project files. The six seeded bugs are in
-[`fixtures/native/SEEDED.md`](../fixtures/native/SEEDED.md): a total that ignores quantity (N1), a
+[`fixtures/native/SEEDED.md`](../source/fixtures/native/SEEDED.md): a total that ignores quantity (N1), a
 dead "Apply" (N2), an email without "@" accepted (N3), a crash on "Place order" with an empty cart
 (N4), an icon button with no accessible name (N5), and a quantity that goes below one (N6). The
 tester never sees that file.

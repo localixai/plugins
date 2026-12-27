@@ -8,7 +8,6 @@
   "scripts": {
     "check": "scripts/check",
     "check:fast": "scripts/check --fast",
-    "prepare": "scripts/setup",
     "test": "node --test test/*.test.mjs",
     "test:mod": "node scripts/test-mod.mjs",
     "validate": "claude plugin validate . --strict",

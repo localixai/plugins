@@ -4,5 +4,5 @@
   "hooks": { "imports": ["lib", "claude-code"], "about": "The hooks module, run inside Claude Code's engine." },
   "scripts": { "imports": ["lib"], "about": "The repository's own checks and tools." },
   "test": { "imports": ["lib", "bin", "scripts"], "about": "Node tests of lib/, bin/ and scripts/." },
-  "tests": { "imports": ["hooks", "lib", "claude-code"], "about": "The hooks module's tests, run by claude plugin test." }
+  "test/mod": { "imports": ["hooks", "lib", "claude-code"], "about": "The hooks module's tests, run by claude plugin test." }
 }

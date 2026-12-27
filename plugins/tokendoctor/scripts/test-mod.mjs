@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 const root = new URL('..', import.meta.url).pathname
 const copy = mkdtempSync(join(tmpdir(), 'tokendoctor-mod-'))
 try {
-  for (const part of ['.claude-plugin', 'hooks', 'lib', 'tests', 'skills', 'bin', 'templates', 'package.json']) {
+  for (const part of ['.claude-plugin', 'hooks', 'lib', 'test/mod', 'skills', 'bin', 'templates', 'package.json']) {
     if (existsSync(join(root, part))) cpSync(join(root, part), join(copy, part), { recursive: true })
   }
   const r = spawnSync('claude', ['plugin', 'test', copy], { stdio: 'inherit' })

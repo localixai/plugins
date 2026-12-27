@@ -27972,7 +27972,7 @@ var plugin_default = {
   author: {
     name: "Localix Lab"
   },
-  homepage: "https://localix.ai/plugins/test-anything",
+  homepage: "https://github.com/localixai/plugins/tree/main/plugins/test-anything",
   repository: "https://github.com/localixai/plugins",
   license: "MIT",
   keywords: [

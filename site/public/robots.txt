@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /plugins/kit
 Sitemap: https://localix.ai/plugins/sitemap.xml

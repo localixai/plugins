@@ -1,6 +1,6 @@
-/* The page's ground: a heavy headline and stacked terminal cards, on black
-   and kept clean: no offset shadows, no color for decoration; green and red only where they mean
-   ok and wrong. The fonts live in public/fonts, so their URLs (and the preloads) stay as they were. */
+/* The page's ground: black and kept clean, no colour for decoration; green and red only where they
+   mean ok and wrong. The fonts live in public/fonts, so their URLs (and the preloads) stay as they
+   were. */
 
 @font-face {
   font-family: 'Display';
@@ -42,26 +42,7 @@
   --raised: #171717;
   /* A code block in the docs. */
   --code: #050505;
-  /* A terminal's screen: a shade under the card it sits on, its text a shade under white. */
-  --panel: #000000;
-  --panel-text: #e6e6e6;
-  /* A terminal's sixteen colours, for a recording: soft on the panel, the dim grey (8) at 4.5:1. */
-  --ansi-0: #1a1a1a;
-  --ansi-1: #ef7a6d;
-  --ansi-2: #8bd49c;
-  --ansi-3: #e7c97a;
-  --ansi-4: #8fb6e8;
-  --ansi-5: #c3a6f0;
-  --ansi-6: #7fd0d6;
-  --ansi-7: #cfcfcf;
-  --ansi-8: #7c7c7c;
-  --ansi-9: #f39185;
-  --ansi-10: #a3e0b1;
-  --ansi-11: #f0d897;
-  --ansi-12: #a9c8f0;
-  --ansi-13: #d3bdf5;
-  --ansi-14: #9adde2;
-  --ansi-15: #ffffff;
+  --code-text: #e6e6e6;
   --bright: #fff;
   --white: #f4f4f2;
   --soft: #b0b0ad;
@@ -77,9 +58,8 @@
   --text: 'Text', ui-sans-serif, system-ui, sans-serif;
   --mono: 'Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --gutter: clamp(1.25rem, 4vw, 4.5rem);
-  /* The bar's height, and the room between two sections of the landing. */
+  /* The bar's height. */
   --bar: 3.625rem;
-  --section: clamp(4.5rem, 8vw, 7.5rem);
   /* One scale, a major third from the body's 1rem: small print, lead, section headings. */
   --step-s: 0.8125rem;
   --step-1: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
@@ -126,10 +106,6 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
-}
-/* React's mount point takes no box, so the header, main and footer stay the body's flex items. */
-#root {
-  display: contents;
 }
 ::selection {
   background: var(--white);
@@ -204,20 +180,3 @@ a.label {
   transition: color 160ms ease;
 }
 
-/* What comes into view arrives once: the page's script marks what waits under the window's edge
-   (shared/lib/reveal), so with no script, or reduced motion, the page simply stands. */
-.reveal {
-  transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out);
-  transition-delay: var(--stagger, 0ms);
-}
-.reveal[data-waits] {
-  opacity: 0;
-  transform: translateY(12px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    transition: none;
-  }
-}
