@@ -1,0 +1,102 @@
+<header>
+  <h1>Balls now meet only their neighbours</h1>
+  <p>A game's collision step compared every ball with every other one. It now looks only where a ball can
+    touch something, and finds the very same contacts.</p>
+  <rt-gain></rt-gain>
+</header>
+
+<section>
+  <h2>What fits in the time one took</h2>
+  <rt-race></rt-race>
+</section>
+
+<section>
+  <h2>The idea: a grid no finer than a ball's reach</h2>
+  <p>Two balls that touch are always in the same cell or in cells side by side. So nine cells hold everyone
+    worth asking, however large the crowd.</p>
+  <figure id="pairs">
+    <figcaption>One ball looks for contacts: on the left it asks everybody, on the right only the nine cells
+      around it. The counters say how many balls it has asked.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>The bigger the crowd, the more it gives</h2>
+  <p>Comparing everybody grows with the square of the crowd, asking the neighbours only with its size.</p>
+  <rt-scenarios></rt-scenarios>
+</section>
+
+<section>
+  <h2>Two of five ideas held</h2>
+  <rt-climb></rt-climb>
+  <rt-tries>
+    <p n="1">Skip the pushes in a frame that nobody prints</p>
+    <p n="2">Hint to the compiler about one counter</p>
+    <p n="3">Keep positions apart from everything else a ball carries</p>
+    <p n="4">Put the balls on a grid and ask only the cells around</p>
+    <p n="5">Cells four times wider, so that fewer have to be cleared</p>
+  </rt-tries>
+</section>
+
+<footer>
+  <p>Judged on crowds of 3,000 and 8,000 balls spread evenly. A crowd packed into one corner was not tried,
+    and there the grid would help less.</p>
+</footer>
+
+<script>
+  // The same balls twice. A ball in the middle asks the others by turns, and each one asked lights up.
+  const N = 260, CELLS = 9
+  let seed = 11
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const balls = Array.from({ length: N }, () => ({ x: random(), y: random() }))
+  const me = { x: 0.5, y: 0.5 }
+  const near = balls.filter((ball) => Math.abs(ball.x - 0.5) < 1.5 / CELLS && Math.abs(ball.y - 0.5) < 1.5 / CELLS)
+  const touching = (ball) => Math.hypot(ball.x - me.x, ball.y - me.y) < 0.075
+
+  scene('pairs', {
+    seconds: 9,
+    height: (width) => Math.min((width - 32) / 2, 336) + 40,
+    draw({ ctx, t, width, ink, part, mix, text }) {
+      const side = Math.min((width - 32) / 2, 336)
+      const panel = (left, asked, grid) => {
+        const at = (ball) => [left + ball.x * side, 8 + ball.y * side]
+        ctx.lineWidth = 1
+        ctx.strokeStyle = ink.line
+        ctx.strokeRect(left + 0.5, 8.5, side - 1, side - 1)
+        if (grid) {
+          ctx.globalAlpha = part(0.05, 0.25)
+          ctx.beginPath()
+          for (let i = 1; i < CELLS; i++) {
+            const p = (side * i) / CELLS
+            ctx.moveTo(left + p, 8); ctx.lineTo(left + p, 8 + side)
+            ctx.moveTo(left, 8 + p); ctx.lineTo(left + side, 8 + p)
+          }
+          ctx.stroke()
+          ctx.strokeStyle = ink.spark
+          ctx.strokeRect(left + (side * 3) / CELLS, 8 + (side * 3) / CELLS, side / 3, side / 3)
+          ctx.globalAlpha = 1
+        }
+        const [mx, my] = at(me)
+        balls.forEach((ball) => {
+          const lit = asked.has(ball)
+          const [x, y] = at(ball)
+          if (lit) {
+            ctx.globalAlpha = 0.22
+            ctx.strokeStyle = ink.text
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x, y); ctx.stroke()
+            ctx.globalAlpha = 1
+          }
+          ctx.fillStyle = lit ? (touching(ball) ? ink.spark : ink.second) : ink.dim
+          ctx.beginPath(); ctx.arc(x, y, lit && touching(ball) ? 3.5 : 2.2, 0, 7); ctx.fill()
+        })
+        ctx.fillStyle = ink.text
+        ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, 7); ctx.fill()
+        text(String(asked.size), left, side + 34, { size: 20, color: ink.text, weight: 600 })
+      }
+      // Both ask at the same pace, so the right one is done long before the left one.
+      const count = Math.round(mix(0, N, Math.max(0, (t - 0.28) / 0.67)))
+      panel(0, new Set(balls.slice(0, count)))
+      panel(width - side, new Set(near.slice(0, count)), true)
+    },
+  })
+</script>

@@ -141,6 +141,9 @@ way to an earlier version. Tell the person:
 - what it costs: memory, processor time, code, a language, who can maintain it;
 - what was learned about the system, and what was not checked.
 
+Then show it: the `rethink-anything:show` skill makes a page of the result, with a drawing of how the new design
+works, and opens it in the browser.
+
 Say "new" of a method only after the `scout` has looked for it under other names and found nothing, and
 say where it looked. The working tree holds the champion, uncommitted: run the project's own tests on it
 before you call it done. `.rethink.json` and the bench are new files in their project: say that the next search

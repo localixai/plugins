@@ -8,7 +8,7 @@ import { changedPaths, setRef, snapshot, toplevel } from './git.mjs'
 import { Inputs } from './inputs.mjs'
 import { hold, openLane } from './lanes.mjs'
 import { bring, championOf, demote, touched } from './lines.mjs'
-import { Disqualified } from './race.mjs'
+import { Disqualified, weigh, withCosts } from './race.mjs'
 import { meetRivals } from './rivals.mjs'
 import { meet, sideOf, WON } from './rules.mjs'
 import { alone, mustBeOpen, save, triesOf } from './store.mjs'
@@ -62,7 +62,8 @@ function lastRace(search) {
     const inputs = new Inputs(search, { keep: true })
     const { version, ...last } = meet(search, state.first, 'original', champion, { floor: true, rounds: [...config.rounds, config.rounds.at(-1) * 2], inputs })
     const field = WON.includes(last.verdict) ? meetRivals(search, champion, [Math.min(config.rounds[0], last.summary.rounds)], inputs) : []
-    return { ...last, before: sideOf(last.medians, 'holder'), now: sideOf(last.medians, 'challenger'), costs: version.paid, field }
+    const [before, now] = [['holder', 'original'], ['challenger', 'champion']].map(([side, lane]) => withCosts(sideOf(last.medians, side), WON.includes(last.verdict) ? weigh(search, openLane(search, lane), inputs.at(0)) : {}))
+    return { ...last, before, now, costs: version.paid, field }
   } catch (error) {
     if (!(error instanceof Disqualified)) throw error
     if (error.lane !== 'champion') throw new Error(`the ${error.lane} itself failed on a new input: ${error.message}`)

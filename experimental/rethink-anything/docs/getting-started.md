@@ -60,12 +60,17 @@ New designs are built side by side, each by a subagent in a worktree of its own.
 | `/rethink-anything:start [goal]` | Studies, agrees with you on what counts as better and right, then builds and judges versions |
 | `/rethink-anything:status` | How much better so far, the lines of design, what was learned |
 | `/rethink-anything:stop` | Ends it with the last race and the report |
+| `/rethink-anything:show` | The result of the last search as a page, opened in the browser |
 
 ## When it ends
 
 The best version meets the original once more on new inputs, and beside it the best known tools, if you named
 any. It stays in your working tree, uncommitted: read the report, look at `git diff`, run your own tests, and
 commit it yourself.
+
+Claude then shows you the result as a page: what became better, what was tried, and a moving drawing of how the new
+design works. It is written for this search, not filled into a form, while its figures come from the judge. The page opens
+in your browser and is one file, `page.html` beside the report, that you can send to anybody.
 
 It ends by itself at the target, or when the budget of versions or time runs out. A gain is measured on your
 machine, with your scenarios. In code that experts have worked on, expect percents, or a new design.

@@ -8,9 +8,10 @@ import { finish } from '../lib/finish.mjs'
 import { toplevel } from '../lib/git.mjs'
 import { attempt } from '../lib/judge.mjs'
 import { back, switchLine } from '../lib/lines.mjs'
+import { look, makePage, phoneOf, show } from '../lib/page.mjs'
 import { handedText, report } from '../lib/report.mjs'
 import { start } from '../lib/start.mjs'
-import { mustBeOpen, note, openSearch, studyPath } from '../lib/store.mjs'
+import { lastFinished, mustBeOpen, note, openSearch, studyPath } from '../lib/store.mjs'
 import { brief, broughtText, startText, verdictText } from '../lib/text.mjs'
 
 const USAGE = `rethink.mjs study [file]                    the study of this system; with a file, keep that as the study
@@ -20,7 +21,8 @@ rethink.mjs line <name> [original | <n>]    go to a line of design; a new one st
 rethink.mjs back [<n>]                      the working tree back to its line's best version, or to version n
 rethink.mjs learned "<fact>"                keep a finding for the rest of the search and for the report
 rethink.mjs status                          the standing
-rethink.mjs finish ["<why>"]                the champion against the original and the rivals, then the report`
+rethink.mjs finish ["<why>"]                the champion against the original and the rivals, then the report
+rethink.mjs page <file> [--look [<moment>]]   the page of the last finished search from what you wrote; --look: a picture for you, not opened`
 
 const [command, ...rest] = process.argv.slice(2)
 const simpler = rest.includes('--simpler')
@@ -39,6 +41,17 @@ function study(file) {
   }
   if (!existsSync(path)) return 'There is no study of this system yet.'
   return `The study from ${statSync(path).mtime.toISOString().slice(0, 10)}:\n\n${readFileSync(path, 'utf8')}`
+}
+
+function page([file, flag, moment = '1']) {
+  if (!file || (flag && flag !== '--look') || !(Number(moment) >= 0 && Number(moment) <= 1)) throw new Error('page <file> [--look [<moment from 0 to 1>]]')
+  const search = lastFinished(cwd)
+  const path = makePage(search, readFileSync(file, 'utf8'))
+  if (!flag) return `${show(path) ? 'The page is open in the browser' : 'There is no browser to open here; the page'}: ${path}`
+  const picture = moment === '1' ? search.paths.picture : search.paths.picture.replace(/\.png$/, `-${moment}.png`)
+  const problems = look(path, picture, moment)
+  if (!problems) return `There is no Chrome here to look with (CHROME names one). The page: ${path}`
+  return [`Look at it: ${picture}, and as a phone shows it: ${phoneOf(picture)}`, `The figures are those of ${search.paths.report}`, ...problems.map((problem) => `Wrong on the page: ${problem}`)].join('\n')
 }
 
 const commands = {
@@ -65,8 +78,9 @@ const commands = {
   },
   finish: () => {
     const search = finish({ cwd, reason: words.join(' ') || 'by hand' })
-    return `${report(search)}\n${handedText(search)}\nReport: ${search.paths.report}`
+    return `${report(search)}\n${handedText(search)}\nReport: ${search.paths.report}\nNext, show the person the result as a page: the skill rethink-anything:show.`
   },
+  page: () => page(rest),
 }
 
 if (!Object.hasOwn(commands, command ?? '')) {

@@ -20,3 +20,14 @@ export function amount(name, value) {
 
 /** The name of a printed measure, which is its unit, for the head of a column: `Now, ms`. */
 export const unit = (name) => (BUILT_IN.includes(name) ? '' : `, ${name}`)
+
+/** How a measure stands to the original's, as the mean of its log ratios over the scenarios. */
+export function paid(measure, before, now) {
+  const logs = Object.keys(before).map((name) => Math.log(now[name][measure] / before[name][measure]))
+  return logs.reduce((sum, log) => sum + log, 0) / logs.length
+}
+
+export function paidText(measure, before, now) {
+  const log = paid(measure, before, now)
+  return Number.isFinite(log) ? times(log) : '–'
+}

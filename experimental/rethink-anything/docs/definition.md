@@ -66,7 +66,8 @@ memory, so let a program with a very large one print a checksum of it.
 | `rounds` | `[5, 10, 20]` | After how many rounds the judge asks whether the answer is clear. `[3, 6]` for runs that take a minute |
 
 Memory is the peak of the biggest process that a scenario starts; `cpu` is the time of all its processes on all cores together. The
-system's `time` measures both, in Linux GNU's. Where it is there, the report always says what they came to.
+system's `time` measures both, in Linux GNU's. Where it is there, the report always says what they came to: when neither is the score or a limit, they are
+weighed in runs of their own after the last race, since weighing adds a millisecond or two to a run.
 
 ## When it stops
 

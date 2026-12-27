@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The result is shown as a page: what became better, what was tried, and a moving drawing of how the new design works.
+  Your agent writes it for this very search from ready components, the figures come from the judge, and it opens in the
+  browser when a search ends. `/rethink-anything:show` makes it again.
+- **Short programs are timed exactly again.** Memory and processor time are weighed after the race, unless they are the
+  score or a limit: weighing added a millisecond or two to every run.
+
 ## 0.1.0
 
 - The first version. `study` analyses a system: what limits it, the floor, proposals on seven levels, with

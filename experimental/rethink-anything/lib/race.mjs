@@ -9,7 +9,7 @@ import { difference, printedMeasures, readAnswer } from './answers.mjs'
 import { printed, needsCosts } from './config.mjs'
 import { fill, Inputs, isDrawn } from './inputs.mjs'
 import { inPlace, openLane, tidy } from './lanes.mjs'
-import { fresh, run } from './run.mjs'
+import { fresh, run, metered } from './run.mjs'
 import { isFlat, median, summarize } from './stats.mjs'
 import { note } from './store.mjs'
 
@@ -30,7 +30,7 @@ export class Disqualified extends Error {
 }
 
 /** Runs one scenario in one lane on a copy of its input, from the state its build left. */
-function perform(search, lane, heat) {
+function perform(search, lane, heat, costs = needsCosts(search.config)) {
   const { config, paths } = search
   fresh(paths.run)
   const [input, out, temp] = ['input', 'out', 'tmp'].map((name) => join(paths.run, name))
@@ -39,7 +39,7 @@ function perform(search, lane, heat) {
   const env = { RETHINK_INPUT: input, RETHINK_OUT: out, RETHINK_SEED: String(heat.seed), TMPDIR: temp, XDG_CACHE_HOME: temp }
   const command = fill(lane.command ?? heat.scenario.run, heat)
   const { done, spoilt } = inPlace(search, lane, (cwd) => ({
-    done: run(command, { cwd, env, timeoutSec: config.timeoutSec, dir: join(paths.run, 'said'), pid: paths.pid, costs: needsCosts(config) }),
+    done: run(command, { cwd, env, timeoutSec: config.timeoutSec, dir: join(paths.run, 'said'), pid: paths.pid, costs }),
     spoilt: tidy(search, lane, cwd),
   }))
   if (!done.ok) return { why: `${done.why}\n${done.tail}` }
@@ -48,6 +48,22 @@ function perform(search, lane, heat) {
   fresh(paths.run) // no answer stays on the disk for the next one to find
   return { lane, answer, measures, spoilt, why: unscored(config, lane, measures) }
 }
+
+/**
+ * What a lane takes besides the score: `{ scenario: { memory, cpu } }`, the middle of three runs apart from
+ * the race, because weighing slows a short program down. Empty where it cannot be measured, or was already.
+ */
+export function weigh(search, lane, heats) {
+  if (!metered || needsCosts(search.config)) return {}
+  return Object.fromEntries(heats.map((heat) => {
+    const runs = [1, 2, 3].map(() => perform(search, lane, heat, true)).filter(({ why }) => !why)
+    const middle = (name) => median(runs.map(({ measures }) => measures[name]))
+    return [heat.scenario.name, runs.length ? { memory: middle('memory'), cpu: middle('cpu') } : {}]
+  }))
+}
+
+/** The measures of a side with what was weighed apart. */
+export const withCosts = (medians, weighed) => Object.fromEntries(Object.entries(medians).map(([name, measures]) => [name, { ...measures, ...weighed[name] }]))
 
 function unscored(config, lane, measures) {
   const score = config.score.name

@@ -5,6 +5,7 @@ import { finish } from '../lib/finish.mjs'
 import { git } from '../lib/git.mjs'
 import { switchLine } from '../lib/lines.mjs'
 import { report } from '../lib/report.mjs'
+import { metered } from '../lib/run.mjs'
 import { note, openSearch } from '../lib/store.mjs'
 import { startText } from '../lib/text.mjs'
 import { begin, opened, program, project, read, tryIt } from './helpers.mjs'
@@ -17,6 +18,7 @@ test('the champion meets the original once more and stays in the working tree, u
   const text = report(search)
   assert.match(text, /\*\*4\.00× better than the original\*\*/)
   assert.match(text, /- squares are cheap/)
+  if (metered) assert.match(text, /Against the original it takes .*× its memory and [\d.]+× its cpu\./)
   assert.equal(read(cwd, 'prog.sh'), program(25))
   assert.equal(openSearch(cwd), null)
   assert.equal(git(cwd, ['status', '--porcelain', '--', 'prog.sh']).slice(0, 2), '??')

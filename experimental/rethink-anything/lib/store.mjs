@@ -3,7 +3,7 @@
 // inside the repository, a tool that looks through the folders above would find the person's own files.
 
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { commonDir, toplevel } from './git.mjs'
@@ -22,6 +22,8 @@ function pathsOf(dir, work) {
     journal: join(dir, 'journal.jsonl'),
     idle: join(dir, 'idle'),
     report: join(dir, 'REPORT.md'),
+    page: join(dir, 'page.html'),
+    picture: join(dir, 'page.png'),
     traps: join(dir, 'traps'),
     work,
     lanes: join(work, 'lanes'), // a checkout and its build for each side of a race
@@ -60,6 +62,21 @@ export function openSearch(cwd) {
   // The system may have emptied its temporary folder: the lanes are then built again.
   for (const path of [paths.lanes, paths.scratch]) mkdirSync(path, { recursive: true })
   return { id, top, config: readJson(paths.config), paths, state }
+}
+
+/** The repository's latest search that has ended: what a page can be made of. */
+export function lastFinished(cwd) {
+  const top = toplevel(cwd)
+  if (!top) throw new Error('not inside a git repository')
+  const searches = join(root(top), 'searches')
+  for (const id of existsSync(searches) ? readdirSync(searches).sort().reverse() : []) {
+    const dir = join(searches, id)
+    if (!existsSync(join(dir, 'state.json'))) continue
+    const state = readJson(join(dir, 'state.json'))
+    const paths = pathsOf(dir, state.work)
+    if (state.status === 'finished') return { id, top, config: readJson(paths.config), paths, state }
+  }
+  throw new Error('no search has been finished here: a page shows what the last race proved')
 }
 
 export function mustBeOpen(cwd) {

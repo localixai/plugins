@@ -7,4 +7,5 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *)
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" finish "stopped by the person"` with a timeout of
 600000 ms and tell the person what its report says: how much better, for each scenario, beside which
-rivals, at what cost, and what was learned. Do not start new work.
+rivals, at what cost, and what was learned. Then show it as a page with the `rethink-anything:show` skill. Do
+not start new work.

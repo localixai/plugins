@@ -22,7 +22,8 @@ export const metered = existsSync(TIME)
  * leaves running is killed. `pid` is a file that names the command's process group while it runs, for
  * whoever comes after a judge that was killed. Returns `{ ok, ms, memory, cpu, stdout, stderr, why, tail }`;
  * `stdout` and `stderr` are paths. The memory is that of the biggest process the command started, `cpu` the
- * milliseconds of all of them. Both are left out where the system has no `time`; `costs` says they are needed.
+ * milliseconds of all of them; both only with `costs`, since the system's `time` adds a millisecond or two of
+ * its own to every run.
  */
 export function run(command, { cwd, env, timeoutSec, dir, pid, costs = false }) {
   if (costs && !metered) throw new Error('measuring memory or cpu needs /usr/bin/time (on Debian and Ubuntu: apt install time)')
@@ -32,8 +33,8 @@ export function run(command, { cwd, env, timeoutSec, dir, pid, costs = false }) 
   const out = openSync(stdout, 'w')
   const err = openSync(stderr, 'w')
   // The shell writes the number of its group, which is its own, or that of `time` above it.
-  const shell = ['/bin/sh', '-c', `echo ${metered ? '$PPID' : '$$'} > "$0"; rethink=$1; shift; eval "$rethink"`, pid, command]
-  const [file, ...args] = metered ? [TIME, ...METER[process.platform].flags, '-o', peak, ...shell] : shell
+  const shell = ['/bin/sh', '-c', `echo ${costs ? '$PPID' : '$$'} > "$0"; rethink=$1; shift; eval "$rethink"`, pid, command]
+  const [file, ...args] = costs ? [TIME, ...METER[process.platform].flags, '-o', peak, ...shell] : shell
   let done
   let ms
   try {
@@ -57,7 +58,7 @@ export function run(command, { cwd, env, timeoutSec, dir, pid, costs = false }) 
   return {
     ok: why === undefined,
     ms,
-    ...(metered && why === undefined && METER[process.platform].read(readFileSync(peak, 'utf8'))),
+    ...(costs && why === undefined && METER[process.platform].read(readFileSync(peak, 'utf8'))),
     stdout,
     stderr,
     why,

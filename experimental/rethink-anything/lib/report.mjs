@@ -5,7 +5,7 @@ import { cpus } from 'node:os'
 import { REFS } from './git.mjs'
 import { journal } from './store.mjs'
 import { listed } from './text.mjs'
-import { amount, range, times, unit } from './words.mjs'
+import { amount, paid, paidText, range, times, unit } from './words.mjs'
 
 // The verdicts in a word or two, for the table.
 const RESULT = { 'worse-on': 'worse on one', over: 'over a limit', first: 'opened', unclear: 'unproven', remembers: 'remembers', refused: 'not judged', flaky: 'not judged', 'best-wrong': 'not judged' }
@@ -65,7 +65,7 @@ function barText({ config, state: { final } }) {
   if (open.length) return [`**Not proven above the best known:** ${open.map(said).join(', ')}.`, '']
   const next = met.reduce((best, rival) => (rival.summary.total.mean < best.summary.total.mean ? rival : best))
   const dearer = Object.keys(Object.values(final.now)[0]).filter((name) => name !== config.score.name)
-    .map((name) => [name, logOf(name, next.medians, final.now)]).filter(([, log]) => log > 0.05).map(([name, log]) => `${times(log)} its ${name}`)
+    .map((name) => [name, paid(name, next.medians, final.now)]).filter(([, log]) => log > 0.05).map(([name, log]) => `${times(log)} its ${name}`)
   return [`**Above every rival that ran:** ${met.map(said).join(', ')}.${dearer.length ? ` Next to ${next.name} it takes ${dearer.join(', ')}.` : ''}`, '']
 }
 
@@ -74,24 +74,13 @@ function fieldTable({ config, state: { final } }) {
   const field = final.field.filter((rival) => !rival.why)
   const absent = final.field.filter((rival) => rival.why).flatMap((rival) => ['', `${rival.name} did not run here: ${rival.why.split('\n')[0]}`])
   const costs = Object.keys(Object.values(final.now)[0]).filter((measure) => measure !== config.score.name)
-  const spent = costs.map((measure) => `${ratioOf(measure, final.before, final.now)} its ${measure}`)
+  const spent = costs.map((measure) => `${paidText(measure, final.before, final.now)} its ${measure}`)
   if (field.length === 0) return spent.length ? ['', `Against the original it takes ${spent.join(' and ')}.`, ...absent] : absent
   const mean = final.summary.total.mean
-  const row = (name, gain, medians) => [name, times(gain), ...costs.map((measure) => ratioOf(measure, final.before, medians))]
+  const row = (name, gain, medians) => [name, times(gain), ...costs.map((measure) => paidText(measure, final.before, medians))]
   const rows = [row('**this version**', mean, final.now), ...field.map((rival) => row(`${rival.name}${rival.right ? '' : ' (answers differ)'}`, mean - rival.summary.total.mean, rival.medians))]
-  const paid = costs.length ? `, and how many times its ${costs.join(' and ')} each takes` : ''
-  return ['', `All scenarios together: how many times better than the original${paid}.`, '', ...table(['', 'Gain', ...costs.map((measure) => `${measure[0].toUpperCase()}${measure.slice(1)}`)], rows), ...absent]
-}
-
-/** How a measure stands to the original's, as the geometric mean over scenarios. */
-const ratioOf = (measure, before, now) => {
-  const log = logOf(measure, before, now)
-  return Number.isFinite(log) ? times(log) : '–'
-}
-
-function logOf(measure, before, now) {
-  const logs = Object.keys(before).map((name) => Math.log(now[name][measure] / before[name][measure]))
-  return logs.reduce((sum, log) => sum + log, 0) / logs.length
+  const dear = costs.length ? `, and how many times its ${costs.join(' and ')} each takes` : ''
+  return ['', `All scenarios together: how many times better than the original${dear}.`, '', ...table(['', 'Gain', ...costs.map((measure) => `${measure[0].toUpperCase()}${measure.slice(1)}`)], rows), ...absent]
 }
 
 /** What the working tree holds now, and what was left alone or put aside. */

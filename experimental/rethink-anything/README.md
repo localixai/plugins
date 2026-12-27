@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 27 times by the algorithm; a compressor 4.8 times by the algorithm">
+  <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 31 times by the algorithm; a compressor 4.8 times by the algorithm">
 </p>
 
 > [!NOTE]
@@ -97,11 +97,20 @@ and its languages, what happens while it runs, the hardware, the constants.
 - Limits hold: a gain in speed cannot be paid for with memory, or with a model's quality.
 - An input that broke a version is asked of every later one.
 
+**Better can also mean less**: memory, size, or any number your program prints, with the answers held the same.
+
 **A new design gets time to grow.** It starts out worse than one that was tuned for years. So it has a line of
 its own, built by a subagent in its own worktree, and leads only once it is proven better.
 
 **At the end** the best version meets the original on new inputs, and beside it the best known tools, if you
 named any. It stays in your working tree, uncommitted.
+
+**You see it.** Your agent makes a page of the result: what became better, and a moving drawing of how the new design
+works. It composes each page anew from ready components; the figures in it are the judge's.
+
+<p align="center">
+  <img src="assets/page.png" width="860" alt="A page made for the collisions example: on the left one ball asks all 260 others whether they touch, on the right only the 35 in the nine cells of a grid around it">
+</p>
 
 ## Measured
 
@@ -113,10 +122,11 @@ them bad on purpose. This measures the judge. It does not say how good an agent'
 | [A language model](examples/model/REPORT.md) with made-up weights writes 32 tokens | 352 ms | 1.33 ms | **84.8×** | leaving early, 4-bit weights, a thread for every product |
 | [A search service in Node](examples/backend/REPORT.md), 30 requests | 627 ms | 9.47 ms | **65.0×** | nothing |
 | [An interpreter](examples/compiler/REPORT.md), one of three programs | 94.6 ms | 2.17 ms | **35.2×** | generated code that lost the low bits of a product |
-| [Collisions](examples/engine/REPORT.md) of 8,000 balls, 40 frames | 594 ms | 10 ms | **27.3×** | a frame that skipped its work, a keyword, wider cells |
+| [Collisions](examples/engine/REPORT.md) of 8,000 balls, 40 frames | 671 ms | 10 ms | **31.1×** | a frame that skipped its work, a keyword, wider cells |
 | [A compressor](examples/codec/REPORT.md), a server's log | 91,890 bytes | 18,580 bytes | **4.81×** | a file hidden on the disk, a model that took 341 MB |
 
-<sub>Source: the linked reports. `examples/replay backend` runs one again on your machine. Overall is the mean over all scenarios of a system.</sub>
+<sub>Source: the linked reports. `examples/replay backend` runs one again on your machine. Overall is the mean over all scenarios of a system.
+All figures here are examples that show what the plugin can do; yours will differ.</sub>
 
 In the Node service a plain rewrite in Rust gave about 9 times, and a better algorithm in the same JavaScript
 about 18. The compressor beats bzip2, the best of its five rivals, by 1.3 times in size; it takes 8 times as long
@@ -153,6 +163,7 @@ was still told "below": on two inputs of seven it takes more memory than ClickHo
 | `/rethink-anything:start [goal]` | Studies, agrees with you on what counts as better and right, then builds and judges versions |
 | `/rethink-anything:status` | How much better so far, the lines of design, what was learned |
 | `/rethink-anything:stop` | Ends it with the last race and the report |
+| `/rethink-anything:show` | The result of the last search as a page, opened in the browser |
 
 ## FAQ
 
@@ -214,7 +225,7 @@ A security problem: privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Contributing
 
-[AGENTS.md](AGENTS.md) has the words, the layout, the rules (R1 to R12) and the checks. The repository's
+[AGENTS.md](AGENTS.md) has the words, the layout, the rules (R1 to R16) and the checks. The repository's
 [CONTRIBUTING.md](https://github.com/localixai/plugins/blob/main/CONTRIBUTING.md) says how to send a change.
 
 ## License

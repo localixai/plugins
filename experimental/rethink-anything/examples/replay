@@ -3,17 +3,19 @@
 # order, each on top of the best version of its line. Writes the report beside the example.
 #
 #   examples/replay codec
+#   examples/replay engine page.html   also the page of the result, from the example's page.html
 #
 # An edit is a patch under three lines: "<level>: <idea>", its line of design ("line rust original";
 # empty for the main one) and an empty one.
 set -eu
 example=$(cd "$(dirname "$0")/$1" && pwd)
+page=${2:+$(cd "$(dirname "$2")" && pwd)/$(basename "$2")}
 rethink() { node "$example/../../scripts/rethink.mjs" "$@"; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -R "$example/." "$work"
 cd "$work"
-rm -rf edits REPORT.md
+rm -rf edits REPORT.md page.html
 git init -q
 rethink start
 for edit in "$example"/edits/*.patch; do
@@ -25,3 +27,7 @@ for edit in "$example"/edits/*.patch; do
 done
 rethink finish "the edits are used up"
 cp .git/rethink-anything/searches/*/REPORT.md "$example/REPORT.md"
+if [ -n "$page" ]; then
+  RETHINK_ANYTHING_OPEN=true rethink page "$example/page.html"
+  cp .git/rethink-anything/searches/*/page.html "$page"
+fi

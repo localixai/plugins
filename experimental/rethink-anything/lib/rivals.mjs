@@ -2,7 +2,7 @@
 // with" says little about a new method; next to the field it says something.
 
 import { openLane } from './lanes.mjs'
-import { contest, Disqualified } from './race.mjs'
+import { contest, Disqualified, weigh, withCosts } from './race.mjs'
 import { sideOf } from './rules.mjs'
 
 /**
@@ -15,7 +15,7 @@ export function meetRivals(search, lane, rounds, inputs) {
     const rival = { ...openLane(search, 'original'), name, command }
     try {
       const { summary, medians, right } = contest(search, rival, lane, () => ({ verdict: 'unclear' }), { rounds, inputs })
-      return { name, summary, medians: sideOf(medians, 'holder'), right }
+      return { name, summary, medians: withCosts(sideOf(medians, 'holder'), weigh(search, rival, inputs.at(0))), right }
     } catch (error) {
       if (!(error instanceof Disqualified) || error.lane !== name) throw error
       return { name, why: error.message }
