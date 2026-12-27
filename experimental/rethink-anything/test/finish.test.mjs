@@ -51,6 +51,21 @@ test('rivals run on the same inputs, before and after, and one that is missing i
   assert.match(text, /absent tool did not run here/)
 })
 
+test('the best known is the bar: the report opens with where the result stands to it', (t) => {
+  const against = (cost) => {
+    const cwd = project(t, { rivals: [{ name: 'field', run: 'sh rival.sh {seed}' }] }, { 'rival.sh': program(cost) })
+    begin(t, cwd)
+    tryIt(cwd, { 'prog.sh': program(20) })
+    return report(finish({ cwd, reason: 'by hand' }))
+  }
+  assert.match(against(40), /\*\*Above every rival that ran:\*\* field \(2\.00×/)
+  assert.match(against(20), /\*\*Not proven above the best known:\*\* field \(1\.000×/)
+  assert.match(against(5), /\*\*Below the best known:\*\* field \(0\.250×[^\n]*\)\. Take that one/)
+  const alone = opened(t)
+  tryIt(alone, { 'prog.sh': program(20) })
+  assert.match(report(finish({ cwd: alone, reason: 'by hand' })), /No best known solution was there to compare with/)
+})
+
 test('other lines stay in git, and the report says how to see them', (t) => {
   const cwd = opened(t)
   tryIt(cwd, { 'prog.sh': program(50) })

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
+import { metered } from '../lib/run.mjs'
 import { opened, program, tryIt } from './helpers.mjs'
 
 const loss = (value) => `echo "loss: ${value}"\n`
@@ -34,6 +35,15 @@ test('the judge measures peak memory itself', { skip: existsSync('/usr/bin/time'
   assert.equal(entry.verdict, 'better')
   const { holder, challenger } = entry.medians.hold
   assert.ok(holder.memory - challenger.memory > 150e6, `${holder.memory} → ${challenger.memory}`)
+})
+
+test('a gain bought with more cores is seen, and can be refused', { skip: metered ? false : 'there is no /usr/bin/time here' }, (t) => {
+  // The score is printed, so a busy machine changes nothing: only the processor time is measured.
+  const burn = (cost, processes) => `if (!process.argv[2]) { const { spawn } = require('node:child_process'); for (let i = 0; i < ${processes}; i += 1) spawn(process.execPath, [__filename, 'x'], { stdio: 'ignore' }); console.log('done'); console.error('cost: ${cost}') } else while (process.cpuUsage().user < 200e3);\n`
+  const cwd = opened(t, { limits: { cpu: { atMostTimes: 1.3 } }, scenarios: [{ name: 'burn', run: 'node burn.js' }] }, { 'burn.js': burn(100, 1) })
+  const entry = tryIt(cwd, { 'burn.js': burn(50, 4) })
+  assert.equal(entry.verdict, 'over')
+  assert.match(entry.why, /cpu in burn is [\d.]+ times the original's; the limit is at most 1\.3 times/)
 })
 
 test('while both are outside a limit, further out is no gain and nearer is one', (t) => {

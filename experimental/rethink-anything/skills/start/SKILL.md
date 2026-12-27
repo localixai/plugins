@@ -56,17 +56,21 @@ is a week of work on a part that was not the limit.
   numbers may be apart by that part. `{ "check": "<command>" }`: any answer with the right property; it
   reads `$RETHINK_GOT`, `$RETHINK_WANT` and `$RETHINK_INPUT` and exits 0 when the answer holds. Ask the
   person before you allow any loss.
-- **score**: `"time"` (the default) and `"memory"` are measured by the judge. Any other is a line the
+- **score**: `"time"` (the default), `"memory"` and `"cpu"` (the work of all cores together, in milliseconds) are measured by
+  the judge. Any other is a line the
   program prints, `p99: 12.5`. Keep the code that measures in a file under `protect`.
 - **limits**: what a better score may not be paid with: `atMost` and `atLeast` in the measure's own unit
-  (milliseconds, bytes), `atMostTimes` and `atLeastTimes` against the original.
+  (milliseconds, bytes), `atMostTimes` and `atLeastTimes` against the original. A score of time is easily bought with more
+  cores and more memory: when the person cares, limit `cpu` and `memory`. To use less, make one of them the score and limit the time.
 - **build** should call a script or a build file that versions may change. Then a version can bring
   another language, generated code or other flags.
 - **run** is the contract that stays. When a version might replace the program itself, let it call a small
   script that versions may change, `sh run.sh {seed}`, or a protected driver that talks to whatever is behind a
   port. When people type the command themselves, use theirs: its start is part of what they wait for.
 - **rivals**: the best known tools on the same inputs, `{ "name": "xz -9e", "run": "..." }`, with
-  `{scenario}` for the scenario's name.
+  `{scenario}` for the scenario's name. They are the bar. Name the best one there is, at its strongest settings,
+  whenever one can run here: without it the report can only say "better than before". It is often named in a comment under
+  a weaker one, or is a general tool, such as a database, that does the job in one line.
 - **caches** are build folders kept between versions. **share** are ignored folders too big to copy (a
   model, a data set), linked in. **protect** is what no version may change: the benches, the inputs, the
   stopwatch. **target** stops the search at so many times the original.
@@ -132,8 +136,9 @@ rivals. Those are the numbers to give; the running estimate is not. A champion t
 way to an earlier version. Tell the person:
 
 - how much better, for each scenario, and on which level the gain was made;
-- where it stands among the rivals, the ones that beat it included;
-- what it costs: memory, code, a language, who can maintain it;
+- where it stands to the best known one. When the report says "below", advise them to take that one, or a part of it:
+  what you hand over is never worse than what they could have had;
+- what it costs: memory, processor time, code, a language, who can maintain it;
 - what was learned about the system, and what was not checked.
 
 Say "new" of a method only after the `scout` has looked for it under other names and found nothing, and

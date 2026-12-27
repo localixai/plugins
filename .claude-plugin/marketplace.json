@@ -86,7 +86,7 @@
     {
       "name": "rethink-anything",
       "source": "./experimental/rethink-anything",
-      "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
+      "description": "Algorithmic analysis for any system: your agent finds what limits it and what others have tried, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
       "category": "development",
       "tags": [
         "experimental",

@@ -1,0 +1,388 @@
+{
+  "date": "2026-12-27",
+  "summary": {
+    "tuned": {
+      "questions": 15,
+      "empty": {
+        "phrase": 13,
+        "scout": 0
+      },
+      "inTen": {
+        "phrase": 1,
+        "scout": 10
+      },
+      "first": {
+        "phrase": 1,
+        "scout": 7
+      }
+    },
+    "unseen": {
+      "questions": 12,
+      "empty": {
+        "phrase": 8,
+        "scout": 0
+      },
+      "inTen": {
+        "phrase": 0,
+        "scout": 7
+      },
+      "first": {
+        "phrase": 0,
+        "scout": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "set": "tuned",
+      "query": "quickemu windows",
+      "want": "quickemu-project/quickemu",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 54,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "mido windows download",
+      "want": "elliotkillick/mido",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 53,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "windows vm docker automatic",
+      "want": "dockur/windows",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 52,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "android emulator agent mcp",
+      "want": "mobile-next/mobile-mcp",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 97,
+        "place": 2
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "acp agent daemon",
+      "want": "smagnuso/hydra-acp",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 100,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "chrome devtools mcp",
+      "want": "chromedevtools/chrome-devtools-mcp",
+      "phrase": {
+        "found": 10,
+        "place": 1
+      },
+      "scout": {
+        "found": 94,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "macos virtual machine agent",
+      "want": "trycua/cua",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 73,
+        "place": null
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "tart macos virtual machine apple silicon",
+      "want": "openai/tart",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 50,
+        "place": 2
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "macos vm cli apple silicon",
+      "want": "openai/tart",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 67,
+        "place": null
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "vscode agent client protocol",
+      "want": "formulahendry/vscode-acp",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 69,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "obsidian agent client protocol",
+      "want": "rait-09/obsidian-agent-client",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 58,
+        "place": 1
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "ios linux emulator arm64",
+      "want": "ish-app/ish",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 57,
+        "place": null
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "linux wasm browser kernel",
+      "want": "container2wasm/container2wasm",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 65,
+        "place": 17
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "browser agent extension",
+      "want": "nanobrowser/nanobrowser",
+      "phrase": {
+        "found": 10,
+        "place": null
+      },
+      "scout": {
+        "found": 95,
+        "place": 26
+      }
+    },
+    {
+      "set": "tuned",
+      "query": "claude code codex desktop app",
+      "want": "pingdotgg/t3code",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 99,
+        "place": 5
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "streaming markdown renderer react",
+      "want": "vercel/streamdown",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 83,
+        "place": 7
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "keyboard android privacy offline",
+      "want": "heliborg/heliboard",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 97,
+        "place": 8
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "evolve programs llm alphaevolve",
+      "want": "algorithmicsuperintelligence/openevolve",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 53,
+        "place": 2
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "coding agent orchestrator worktrees",
+      "want": "stablyai/orca",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 99,
+        "place": 9
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "fix broken json llm",
+      "want": "mangiucugna/json_repair",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 65,
+        "place": 6
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "durable execution rust",
+      "want": "restatedev/restate",
+      "phrase": {
+        "found": 2,
+        "place": null
+      },
+      "scout": {
+        "found": 99,
+        "place": 16
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "vector database embedded rust",
+      "want": "lancedb/lancedb",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 100,
+        "place": null
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "browser automation agent cli snapshot",
+      "want": "vercel-labs/agent-browser",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 65,
+        "place": 2
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "android screen mirror adb",
+      "want": "genymobile/scrcpy",
+      "phrase": {
+        "found": 1,
+        "place": null
+      },
+      "scout": {
+        "found": 100,
+        "place": null
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "sandbox code execution firecracker agents",
+      "want": "e2b-dev/runtime",
+      "phrase": {
+        "found": 0,
+        "place": null
+      },
+      "scout": {
+        "found": 66,
+        "place": 6
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "local first sync engine postgres",
+      "want": "electric-sql/electric",
+      "phrase": {
+        "found": 1,
+        "place": null
+      },
+      "scout": {
+        "found": 56,
+        "place": null
+      }
+    },
+    {
+      "set": "unseen",
+      "query": "terminal multiplexer rust",
+      "want": "zellij-org/zellij",
+      "phrase": {
+        "found": 2,
+        "place": null
+      },
+      "scout": {
+        "found": 92,
+        "place": null
+      }
+    }
+  ]
+}

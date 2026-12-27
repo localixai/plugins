@@ -6,7 +6,7 @@
 import { constants, cpSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { difference, printedMeasures, readAnswer } from './answers.mjs'
-import { printed, usesMemory } from './config.mjs'
+import { printed, needsCosts } from './config.mjs'
 import { fill, Inputs, isDrawn } from './inputs.mjs'
 import { inPlace, openLane, tidy } from './lanes.mjs'
 import { fresh, run } from './run.mjs'
@@ -39,11 +39,11 @@ function perform(search, lane, heat) {
   const env = { RETHINK_INPUT: input, RETHINK_OUT: out, RETHINK_SEED: String(heat.seed), TMPDIR: temp, XDG_CACHE_HOME: temp }
   const command = fill(lane.command ?? heat.scenario.run, heat)
   const { done, spoilt } = inPlace(search, lane, (cwd) => ({
-    done: run(command, { cwd, env, timeoutSec: config.timeoutSec, dir: join(paths.run, 'said'), pid: paths.pid, memory: usesMemory(config) }),
+    done: run(command, { cwd, env, timeoutSec: config.timeoutSec, dir: join(paths.run, 'said'), pid: paths.pid, costs: needsCosts(config) }),
     spoilt: tidy(search, lane, cwd),
   }))
   if (!done.ok) return { why: `${done.why}\n${done.tail}` }
-  const measures = { time: done.ms, memory: done.memory, ...printedMeasures([done.stdout, done.stderr].map((path) => readFileSync(path, 'latin1')), printed(config)) }
+  const measures = { time: done.ms, ...(done.memory && { memory: done.memory, cpu: done.cpu }), ...printedMeasures([done.stdout, done.stderr].map((path) => readFileSync(path, 'latin1')), printed(config)) }
   const answer = readAnswer(done.stdout, out, config)
   fresh(paths.run) // no answer stays on the disk for the next one to find
   return { lane, answer, measures, spoilt, why: unscored(config, lane, measures) }

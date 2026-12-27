@@ -58,14 +58,15 @@ memory, so let a program with a very large one print a checksum of it.
 
 | Field | Default | What it says |
 | --- | --- | --- |
-| `score` | `"time"` | `"time"` or `"memory"`, which the judge measures itself, or `{ "line": "p99", "better": "lower" }` for a line the program prints: `p99: 12.5` |
+| `score` | `"time"` | `"time"`, `"memory"` or `"cpu"`, which the judge measures itself, or `{ "line": "p99", "better": "lower" }` for a line the program prints: `p99: 12.5` |
 | `limits` | none | By measure, bounds a version has to keep: `atMost` and `atLeast` in the measure's unit (milliseconds, bytes), `atMostTimes` and `atLeastTimes` against the original on the same input |
-| `rivals` | none | Known tools to run on the same inputs: `name` and `run`. They are measured at the start and at the end |
+| `rivals` | none | Known tools to run on the same inputs: `name` and `run`. They are the bar: measured at the start and at the end, and the report opens with where the result stands to them |
 | `minGain` | 0.01 | The least gain that counts. 0.001 when the score has no noise, as a size has none |
 | `maxLoss` | 0.05 | How far a scenario may fall below the original. For a simplification, the loss that has to be ruled out |
 | `rounds` | `[5, 10, 20]` | After how many rounds the judge asks whether the answer is clear. `[3, 6]` for runs that take a minute |
 
-Memory is the peak of the biggest process that a scenario starts. On Linux it needs GNU `time`.
+Memory is the peak of the biggest process that a scenario starts; `cpu` is the time of all its processes on all cores together. The
+system's `time` measures both, in Linux GNU's. Where it is there, the report always says what they came to.
 
 ## When it stops
 

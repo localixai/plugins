@@ -13,7 +13,7 @@ export const range = ({ low, high }) => `${times(low)} to ${times(high)}`
 /** A measure's value; the judge's own measures come with their unit. */
 export function amount(name, value) {
   if (value === undefined) return '–'
-  if (name === 'time') return value >= 10000 ? `${(value / 1000).toFixed(1)} s` : `${value < 10 ? value.toFixed(2) : value.toFixed(0)} ms`
+  if (name === 'time' || name === 'cpu') return value >= 10000 ? `${(value / 1000).toFixed(1)} s` : `${value < 10 ? value.toFixed(2) : value.toFixed(0)} ms`
   if (name === 'memory') return `${(value / 1e6).toFixed(value < 1e7 ? 1 : 0)} MB`
   return Number(value.toPrecision(4)).toLocaleString('en-US', { maximumSignificantDigits: 4 })
 }

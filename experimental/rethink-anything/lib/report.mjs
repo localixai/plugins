@@ -20,7 +20,7 @@ export function report(search) {
   const tries = notes.filter((entry) => entry.kind === 'try')
   const learned = notes.filter((entry) => entry.kind === 'learned')
   const lines = [`# ${config.goal}`, '', headline(search)]
-  if (state.final) lines.push('', ...scenarioTable(search), ...fieldTable(search))
+  if (state.final) lines.push('', ...barText(search), ...scenarioTable(search), ...fieldTable(search))
   lines.push('', `${tries.length} tries, ${tries.filter((entry) => entry.kept).length} kept. Ended: ${state.reason}.`)
   if (tries.length) lines.push('', ...table(['#', 'Line', 'Result', 'Step', 'Idea'], tries.map((entry) => [entry.n, entry.line, resultOf(entry), entry.summary ? times(entry.summary.total.mean) : '', entry.idea.replaceAll('|', '\\|')])))
   for (const { line, n, why } of notes.filter((entry) => entry.kind === 'fault')) lines.push('', `Version ${n} of line ${line} was kept and fell later: ${why.split('\n')[0]}`)
@@ -55,6 +55,20 @@ function scenarioTable({ config, state: { final } }) {
   )
 }
 
+/** Where the version stands to the best that is known: said first, and plainly when it is not above it. */
+function barText({ config, state: { final } }) {
+  const met = final.field.filter((rival) => !rival.why && rival.right)
+  if (!met.length) return ['No best known solution was there to compare with: this says how much better than before, not how good.', '']
+  const said = (rival) => `${rival.name} (${times(rival.summary.total.mean)}, ${range(rival.summary.total)})`
+  const [ahead, open] = [met.filter(({ summary }) => summary.total.high < 0), met.filter(({ summary: { total } }) => total.high >= 0 && total.low <= 0)]
+  if (ahead.length) return [`**Below the best known:** ${ahead.map(said).join(', ')}. Take that one, or a part of it, unless this is better in a way that was not measured.`, '']
+  if (open.length) return [`**Not proven above the best known:** ${open.map(said).join(', ')}.`, '']
+  const next = met.reduce((best, rival) => (rival.summary.total.mean < best.summary.total.mean ? rival : best))
+  const dearer = Object.keys(Object.values(final.now)[0]).filter((name) => name !== config.score.name)
+    .map((name) => [name, logOf(name, next.medians, final.now)]).filter(([, log]) => log > 0.05).map(([name, log]) => `${times(log)} its ${name}`)
+  return [`**Above every rival that ran:** ${met.map(said).join(', ')}.${dearer.length ? ` Next to ${next.name} it takes ${dearer.join(', ')}.` : ''}`, '']
+}
+
 /** The version beside its rivals: the score, and what it is paid with. */
 function fieldTable({ config, state: { final } }) {
   const field = final.field.filter((rival) => !rival.why)
@@ -70,9 +84,14 @@ function fieldTable({ config, state: { final } }) {
 }
 
 /** How a measure stands to the original's, as the geometric mean over scenarios. */
-function ratioOf(measure, before, now) {
+const ratioOf = (measure, before, now) => {
+  const log = logOf(measure, before, now)
+  return Number.isFinite(log) ? times(log) : '–'
+}
+
+function logOf(measure, before, now) {
   const logs = Object.keys(before).map((name) => Math.log(now[name][measure] / before[name][measure]))
-  return logs.every(Number.isFinite) ? times(logs.reduce((sum, log) => sum + log, 0) / logs.length) : '–'
+  return logs.reduce((sum, log) => sum + log, 0) / logs.length
 }
 
 /** What the working tree holds now, and what was left alone or put aside. */

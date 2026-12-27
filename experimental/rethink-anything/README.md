@@ -10,13 +10,14 @@
 <p align="center">
   <strong>A better algorithm for anything you can run, with proof</strong>
   <br>
-  A Claude Code plugin for algorithmic analysis. Your agent finds what limits a system, redesigns it on
+  A Claude Code plugin for algorithmic analysis. Your agent finds what limits a system and what others have tried, redesigns it on
   every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves
   better.
 </p>
 
 <p align="center">
   <a href="https://github.com/localixai/plugins/actions/workflows/ci.yml"><img src="https://github.com/localixai/plugins/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/localixai/plugins?filter=rethink-anything-v*&label=version&color=black" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux-black" alt="macOS and Linux">
   <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
@@ -49,7 +50,9 @@ Restart Claude Code, then in a git repository:
 /rethink-anything:study why does the search take so long, and would Rust help?
 ```
 
-It measures, changes nothing, and answers with what limits the system, how much room there is, and a few
+Or ask what exists first: `/rethink-anything:look a faster way to count lines` ([GitHub command](https://cli.github.com) needed).
+
+A study measures, changes nothing, and answers with what limits the system, how much room there is, and a few
 proposals with the arithmetic behind each. To have them built and judged:
 
 ```
@@ -76,6 +79,10 @@ other system goes by the same method: whatever a command can run, and whose answ
 
 **A study comes first.** What is computed, what each part costs, how the cost grows, and the floor: the least
 any method has to do on this machine. The room between the two says whether a redesign is worth it.
+
+**The best known solution is the bar.** The agent writes down its own design first, then looks at what others built, what holds
+them back, and what was tried and given up. A failure by law still stands. A failure by circumstance, such as missing hardware or a weak
+model, may be an opening. The report opens with where the result stands: when it is below the best known one, you are told to take that.
 
 **Then every level is asked**, from the top down: the question itself, the algorithm, the data, the system
 and its languages, what happens while it runs, the hardware, the constants.
@@ -107,20 +114,41 @@ them bad on purpose. This measures the judge. It does not say how good an agent'
 | [A search service in Node](examples/backend/REPORT.md), 30 requests | 627 ms | 9.47 ms | **65.0×** | nothing |
 | [An interpreter](examples/compiler/REPORT.md), one of three programs | 94.6 ms | 2.17 ms | **35.2×** | generated code that lost the low bits of a product |
 | [Collisions](examples/engine/REPORT.md) of 8,000 balls, 40 frames | 594 ms | 10 ms | **27.3×** | a frame that skipped its work, a keyword, wider cells |
-| [A compressor](examples/codec/REPORT.md), a server's log | 91,760 bytes | 18,510 bytes | **4.79×** | a file hidden on the disk, a model that took 341 MB |
+| [A compressor](examples/codec/REPORT.md), a server's log | 91,890 bytes | 18,580 bytes | **4.81×** | a file hidden on the disk, a model that took 341 MB |
 
 <sub>Source: the linked reports. `examples/replay backend` runs one again on your machine. Overall is the mean over all scenarios of a system.</sub>
 
 In the Node service a plain rewrite in Rust gave about 9 times, and a better algorithm in the same JavaScript
-about 18. The compressor beats bzip2, the best of its five rivals, by 1.3 times in size; it takes 9 times as long
+about 18. The compressor beats bzip2, the best of its five rivals, by 1.3 times in size; it takes 8 times as long
 and 41 times the memory, and its method has been known for decades.
 
 These systems had never been tuned. In code that experts have worked on, expect percents, or a new design.
+
+### The search
+
+`gh search repos "three words"`, the way agents usually search, looks for that exact phrase. In six weeks of the author's sessions 46% of
+the repository searches came back empty; asked again as words, 22 of 26 of them found something. Whether the first ten results hold
+the project that answers the question:
+
+| Questions | `gh search repos "…"` | `scout find` |
+| --- | ---: | ---: |
+| 15 from those sessions, which the tool was tuned on | 1 | 10 |
+| 12 written down before it ever ran on them | 0 | 7 |
+
+<sub>Source: [`replay.json`](bench/results/replay.json) and [`sessions.json`](bench/results/sessions.json); `node bench/replay.mjs` runs the
+table again.</sub>
+
+### An agent on its own
+
+[One run](bench/trials/2026-12-27-count-lines.md), with an earlier form of these skills: asked for a better `sort | uniq -c | sort -rn`, a fresh
+agent built in 27 minutes one that is 12 to 36 times faster than that pipeline and 1.6 to 3.9 times faster than ClickHouse, the best it found. It
+was still told "below": on two inputs of seven it takes more memory than ClickHouse.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
+| `/rethink-anything:look [what]` | What exists, what was tried, how it ended and why. Claude may also use it by itself |
 | `/rethink-anything:study [what]` | What limits it, the room there is, ranked proposals. Claude may also use it by itself when you ask such a question |
 | `/rethink-anything:start [goal]` | Studies, agrees with you on what counts as better and right, then builds and judges versions |
 | `/rethink-anything:status` | How much better so far, the lines of design, what was learned |

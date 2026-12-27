@@ -41,7 +41,7 @@ They install the same way and may still change.
 | Plugin | What it does |
 | --- | --- |
 | [localix-loop](experimental/localix-loop) | Loops until the tests prove it is done |
-| [rethink-anything](experimental/rethink-anything) | Looks for a better algorithm, and proves it |
+| [rethink-anything](experimental/rethink-anything) | Finds what exists, looks for a better algorithm, and proves it |
 | [demo-anything](experimental/demo-anything) | Films a demo of your app |
 
 No longer developed: [awake](archive/awake).

@@ -22,7 +22,8 @@ shows what changed.
    guesses that are not checked. Use the platform's sanitizers when they build.
 4. **Paid for elsewhere.** Peak memory, size on disk, start time, battery, machines it no longer runs on,
    a language or dependency that has to be maintained.
-5. **Claimed too much.** Rivals not at their strongest settings; data that suits the new method; "new"
+5. **Claimed too much.** A stronger rival that nobody ran; rivals not at their strongest settings or doing more work than
+   ours (order, checks, safety); data that suits the new method; "new"
    without a search for it; an average that hides a loss.
 
 Report only what you ran: the input, what the original answered, what the champion answered, and the line

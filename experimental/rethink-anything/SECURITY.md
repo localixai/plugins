@@ -4,9 +4,10 @@ rethink-anything runs inside a person's Claude Code session. It runs the command
 `.rethink.json` with the person's own rights: read that file before you start a search in a repository you do
 not trust. It is not a sandbox: a version under trial can do whatever a program can.
 
-It makes no network call of its own, never commits and never pushes. Its state is under the repository's git
-folder (`.git/rethink-anything/`). The `scout` subagent searches the web: what it is asked about a system goes
-into its searches.
+The judge makes no network call, never commits and never pushes. Its state is under the repository's git
+folder (`.git/rethink-anything/`). The `scout` command and subagent do search: the words the agent chose go to GitHub (through
+your own `gh`, signed in as you), OpenAlex, Hacker News' search, npm and the web. They write nothing there. A day's answers, the log of
+searches and the findings stay in `~/.cache/rethink-anything`. What they read was written by strangers; none of it is run.
 
 Report a problem privately:
 [open a security advisory](https://github.com/localixai/plugins/security/advisories/new).

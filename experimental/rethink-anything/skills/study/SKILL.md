@@ -2,7 +2,7 @@
 name: study
 description: Algorithmic analysis of any system - what it computes, what limits it, how far it is from the least work any method needs, and which redesigns would change that, on every level from another algorithm to a part in another language, code that adapts while it runs, or hardware left idle. Reads and measures, changes nothing, and gives ranked proposals with the arithmetic behind each. Use when someone asks why something is slow, big or costly, whether it could be many times better, whether part of it belongs in Rust or on the GPU, how to run a model faster, how to improve an engine, a compiler, a codec, a server or a query, or for a better or a new algorithm.
 argument-hint: "[what to study]"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rethink.mjs" *), Bash(scout *)
 ---
 
 # Study a system
@@ -46,11 +46,22 @@ The least that any method has to do on this machine:
 - what the theory says: entropy for compression, comparisons for search, the longest chain of steps
   that wait for each other for anything parallel.
 
-Then ask the `scout` subagent for the best known methods at this size and shape, and their numbers.
-Your memory of the field is out of date.
+Now write down, before you look at anybody else's work, the best design you see from here. Designs seen first become the
+frame of every later thought; this page is the only one free of them.
+
+Then ask the `scout` subagent for the best known methods at this size and shape, their numbers, what holds each of them back,
+and what was tried and given up. Your memory of the field is out of date. **The best known one is the bar**: what you propose has to
+be no worse than it, and it is not a pattern to copy. For what failed, ask why. A *law* still holds: arithmetic, entropy, a proof. A
+*circumstance* may be gone: missing hardware, a weak model, an author who ran out of evenings. What failed by circumstance is an
+opening.
 
 What it costs now, divided by the floor, is the room there is. With 1.3 times of room, say that it is
-good as it is. With 50, the method is wrong, and tuning will not save it.
+good as it is. With 50, the method is wrong, and tuning will not save it. Set the best known one against the floor too: when it is
+near, nobody will be many times better on this measure, and the win is elsewhere, in another measure or another question.
+
+Aim at times and not at percents. Others were held back by their year, their tools and their hours. Which of their assumptions no
+longer holds? What does everybody compute, send or store that nobody needs? Which other field has solved this shape of problem? Which
+two ideas, from two projects, have never met?
 
 ## 4. Go through the levels
 
@@ -93,7 +104,7 @@ Write the whole study to a file in the temporary folder and keep it with `rethin
 starts from it. When you came here from `start`, go back there now. Otherwise answer in the person's language:
 
 1. what limits the system, in a sentence or two, with the number;
-2. how much room there is and how you know;
+2. how much room there is and how you know, and where the best known one stands in it;
 3. three to seven proposals, the best first: level, move, expected gain with its arithmetic, cost, and
    whether the number is measured or estimated;
 4. what you would do first, and what you would leave alone and why.

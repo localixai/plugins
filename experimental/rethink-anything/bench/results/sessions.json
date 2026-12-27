@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-27",
+  "what": "Every transcript of the author's Claude Code sessions from 2026-11-14 to 2026-12-27 on one computer, read by a script. A query is known by the heading the agent printed before its answer, so the count is close, not exact.",
+  "repositorySearches": 617,
+  "empty": 284,
+  "emptyByWords": { "1": "21%", "2": "32%", "3": "38%", "4": "68%", "5": "81%", "6 and more": "67%" },
+  "askedAgainAsWords": { "sample": 26, "of": 190, "foundSomething": 22 }
+}

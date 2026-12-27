@@ -49,7 +49,8 @@ The best version meets the original once more on new inputs, and that number goe
 of the steps is only an estimate, because each step that was kept was a little lucky on average. A version that
 turns out wrong, worse or over a limit gives way to the one before it. When the last race cannot confirm any
 gain, the original comes back, and the report says where the best version is. Then the rivals run on the same
-inputs.
+inputs. The best known solution is the bar, so the report opens with it: above every rival, not proven above, or below, and then the
+advice is to take the rival.
 
 Only files that some version changed are written into your working tree. What you changed yourself in the
 meantime stays, and an edit that has to give way is kept under a ref that the report names.

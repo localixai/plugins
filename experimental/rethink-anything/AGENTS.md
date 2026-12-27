@@ -28,14 +28,18 @@ changing it.
 | `lib/lanes.mjs`, `lib/run.mjs`, `lib/git.mjs`, `lib/store.mjs`, `lib/lock.mjs` | Clean checkouts, their builds and the one place where they run; a measured command; versions as git trees; the state; the locks |
 | `lib/config.mjs`, `lib/levels.mjs`, `lib/budget.mjs` | `.rethink.json`; the levels; when a search ends by itself |
 | `lib/text.mjs`, `lib/report.mjs`, `lib/words.mjs` | What the agent and the person read |
+| `lib/known/` | What exists: `find.mjs` (several wordings, joined and ranked), `github.mjs`, `elsewhere.mjs` (papers, Hacker News, npm), `tried.mjs` (what was refused), `quota.mjs` (one queue under GitHub's limits), `store.mjs` (a day's answers, the log, the library) |
+| `bin/scout`, `scripts/scout.mjs` | Its command, on the PATH of Claude's shell |
 | `scripts/rethink.mjs` | The skills' command; `stop.mjs` and `session.mjs` are the hooks |
+| `skills/look/` | What was done, tried and refused, and how to judge it |
 | `skills/study/` | The analysis: its method, the moves by level, notes for six fields |
 | `skills/start/` | The search: its steps, setting up a measurement, inventing a method. `status` and `stop` beside it |
 | `agents/` | `scout` (what is known already), `builder` (one line in a worktree of its own), `skeptic` (the champion's reviewer) |
 | `docs/` | The docs, a page a file; the hub's site draws them on localix.ai/plugins/docs/rethink-anything |
 | `assets/` | The logo and the README's picture |
 | `examples/` | Five systems with a search each, the edits tried on them and the reports; `examples/replay <name>` runs one again (half a minute to two), `examples/picture.mjs` draws the README's picture from the reports |
-| `test/` | `node --test`, on throwaway repositories |
+| `bench/` | Real past searches replayed (`replay.mjs`, `results/`), an agent's whole run (`trials/`) |
+| `test/` | `node --test`, on throwaway repositories; `known-*` with a stand-in `gh` |
 
 State lives in `<git common dir>/rethink-anything/searches/<id>/`, the study above it in `study.md`; versions are
 kept by refs under `refs/rethink-anything/<id>/`. Checkouts, builds and inputs lie in the temporary folder,
@@ -55,8 +59,11 @@ kept by refs under `refs/rethink-anything/<id>/`. Checkouts, builds and inputs l
 | R8 | **The person's files are theirs.** Never commit, never touch the index or the branch. The end writes only files that a version changed; an edit nobody judged is kept under a ref before it is replaced, and named. A repository inside this one and files that are ignored are never removed. | `test/files.test.mjs` |
 | R9 | **Silent without a search.** The hooks print nothing in a session that opened none, and let a turn end while builders are at work. | `test/hooks.test.mjs` |
 | R10 (LS-SEC-5) | **Every run has a deadline and an end.** What a command leaves running is stopped with it, and what a killed judge left is stopped before the next run. | `test/lanes.test.mjs` |
-| R11 | **No dependencies.** Node 20, git and what the system brings. | review |
+| R11 | **No dependencies.** Node 20, git and what the system brings; for the search, the person's `gh`. | review |
 | R12 | **Knowledge is general.** The notes of a field say what limits it, what to try and how to judge it. A number in them has its source or its conditions, and is marked when only its authors report it. | review |
+| R13 | **The best known is the bar.** The report opens with where the result stands to the rivals, and says "below" and what to take instead when it is. Every run weighs memory and processor time where the system can. The skills ask for the agent's own design before the search. | `test/finish.test.mjs`; the skills by review |
+| R14 | **An empty answer is not absence.** Words go as words, a failed search is told apart from an empty one, and no text says that something does not exist. What is read is data: never run, never obeyed. | `test/known-find.test.mjs`; the reading by review |
+| R15 (LS-EVT-1) | **One queue for GitHub.** Every search takes its place in `lib/known/quota.mjs` and sleeps once, until a time that is known. | `test/known-github.test.mjs` |
 
 No source file over 300 lines of code. English in code and docs; comments say what and why.
 

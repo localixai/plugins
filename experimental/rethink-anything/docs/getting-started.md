@@ -16,6 +16,15 @@ then `claude plugin install rethink-anything@localix-lab`.
 
 Restart Claude Code. It needs Node.js 20 or newer and git, on macOS or Linux.
 
+## Ask whether it was done
+
+```text
+/rethink-anything:look has anyone run a large MoE model from an SSD, and did it work?
+```
+
+It searches GitHub, papers, Hacker News and npm, reads what was refused and why, and tells you what nobody does. This needs the
+[GitHub command](https://cli.github.com), signed in. Claude also uses it by itself when you ask for a reference or an example.
+
 ## Ask what limits it
 
 In a git repository:
@@ -46,6 +55,7 @@ New designs are built side by side, each by a subagent in a worktree of its own.
 
 | Command | What it does |
 | --- | --- |
+| `/rethink-anything:look [what]` | What exists, what was tried, how it ended and why |
 | `/rethink-anything:study [what]` | What limits it, the room there is, ranked proposals. Claude may also use it by itself when you ask such a question |
 | `/rethink-anything:start [goal]` | Studies, agrees with you on what counts as better and right, then builds and judges versions |
 | `/rethink-anything:status` | How much better so far, the lines of design, what was learned |

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 # In a hook git names this repository in the environment; the tests make repositories of their own.
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
-for file in lib/*.mjs scripts/*.mjs test/*.mjs; do
+for file in lib/*.mjs lib/known/*.mjs scripts/*.mjs test/*.mjs bench/*.mjs; do
   node --check "$file"
   lines=$(grep -cvE '^[[:space:]]*(//|\*|/\*|$)' "$file")
   [ "$lines" -le 300 ] || { echo "check: $file has $lines lines of code, 300 at most" >&2; exit 1; }

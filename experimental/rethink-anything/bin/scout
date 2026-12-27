@@ -1,0 +1,3 @@
+#!/bin/sh
+# `scout` on the PATH of Claude's shell while the plugin is on.
+exec node "$(dirname "$0")/../scripts/scout.mjs" "$@"

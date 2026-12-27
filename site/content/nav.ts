@@ -32,7 +32,7 @@ const docs: DocsConfig = {
     },
     {
       name: 'rethink-anything',
-      blurb: 'Experimental. Find what limits a system, and let a judge decide which redesign is better.',
+      blurb: 'Experimental. Find what limits a system and what others have tried, and let a judge decide which redesign is better.',
       pages: ['getting-started', 'definition', 'how-it-judges'],
     },
     {

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 export const CONFIG_FILE = '.rethink.json'
 
 // Measures the judge takes itself. Any other is a line the program prints: `<name>: <number>`.
-export const BUILT_IN = ['time', 'memory']
+export const BUILT_IN = ['time', 'memory', 'cpu']
 
 const BOUNDS = ['atMost', 'atLeast', 'atMostTimes', 'atLeastTimes']
 export const FIELDS = ['goal', 'build', 'caches', 'share', 'protect', 'scenarios', 'answer', 'score', 'limits', 'rivals', 'target', 'minGain', 'maxLoss', 'rounds', 'timeoutSec', 'buildTimeoutSec', 'budget']
@@ -160,4 +160,5 @@ export function isProtected(config, path) {
 /** The measures the program has to print. */
 export const printed = (config) => [...new Set([config.score.name, ...config.limits.map((limit) => limit.name)])].filter((name) => !BUILT_IN.includes(name))
 
-export const usesMemory = (config) => config.score.name === 'memory' || config.limits.some((limit) => limit.name === 'memory')
+/** Whether the definition cannot be judged without memory or processor time. */
+export const needsCosts = (config) => [config.score, ...config.limits].some(({ name }) => ['memory', 'cpu'].includes(name))

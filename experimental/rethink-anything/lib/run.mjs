@@ -1,4 +1,4 @@
-// Running one command, with its time and, when asked, its peak memory.
+// Running one command, with its time, its peak memory and its processor time.
 
 import { spawnSync } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -6,27 +6,34 @@ import { join } from 'node:path'
 
 const TAIL = 2000
 
-// The system's own `time` knows the peak memory of what it ran: bytes on a Mac, kilobytes on Linux.
-const PEAK = {
-  darwin: { flags: ['-l'], read: (text) => Number(/^\s*(\d+)\s+maximum resident set size/m.exec(text)?.[1]) },
-  linux: { flags: ['-f', '%M'], read: (text) => Number(text.trim().split('\n').at(-1)) * 1024 },
+// The system's own `time` knows what it ran took: the peak memory (bytes on a Mac, kilobytes on Linux) and the
+// seconds of all processors together, in hundredths. Under one of those it says 0: half of one stands for it.
+const TIME = '/usr/bin/time'
+const spent = (user, sys) => Math.max(5, (Number(user) + Number(sys)) * 1000)
+const METER = {
+  darwin: { flags: ['-l'], read: (text) => ({ memory: Number(/^\s*(\d+)\s+maximum resident set size/m.exec(text)?.[1]), cpu: spent(...(/([\d.]+) user\s+([\d.]+) sys/.exec(text)?.slice(1) ?? [])) }) },
+  linux: { flags: ['-f', '%M %U %S'], read: (text) => { const [peak, user, sys] = text.trim().split('\n').at(-1).split(' '); return { memory: Number(peak) * 1024, cpu: spent(user, sys) } } },
 }
+/** Whether memory and processor time can be measured here. */
+export const metered = existsSync(TIME)
 
 /**
  * Runs a shell command with its output in files (a pipe would time our reading too). Whatever it
  * leaves running is killed. `pid` is a file that names the command's process group while it runs, for
- * whoever comes after a judge that was killed. Returns `{ ok, ms, memory, stdout, stderr, why, tail }`;
- * `stdout` and `stderr` are paths. The memory is that of the biggest process the command started.
+ * whoever comes after a judge that was killed. Returns `{ ok, ms, memory, cpu, stdout, stderr, why, tail }`;
+ * `stdout` and `stderr` are paths. The memory is that of the biggest process the command started, `cpu` the
+ * milliseconds of all of them. Both are left out where the system has no `time`; `costs` says they are needed.
  */
-export function run(command, { cwd, env, timeoutSec, dir, pid, memory = false }) {
+export function run(command, { cwd, env, timeoutSec, dir, pid, costs = false }) {
+  if (costs && !metered) throw new Error('measuring memory or cpu needs /usr/bin/time (on Debian and Ubuntu: apt install time)')
   killOrphans(pid)
   mkdirSync(dir, { recursive: true })
   const [stdout, stderr, peak] = ['stdout', 'stderr', 'peak'].map((name) => join(dir, name))
   const out = openSync(stdout, 'w')
   const err = openSync(stderr, 'w')
   // The shell writes the number of its group, which is its own, or that of `time` above it.
-  const shell = ['/bin/sh', '-c', `echo ${memory ? '$PPID' : '$$'} > "$0"; rethink=$1; shift; eval "$rethink"`, pid, command]
-  const [file, ...args] = memory ? ['/usr/bin/time', ...PEAK[process.platform].flags, '-o', peak, ...shell] : shell
+  const shell = ['/bin/sh', '-c', `echo ${metered ? '$PPID' : '$$'} > "$0"; rethink=$1; shift; eval "$rethink"`, pid, command]
+  const [file, ...args] = metered ? [TIME, ...METER[process.platform].flags, '-o', peak, ...shell] : shell
   let done
   let ms
   try {
@@ -46,12 +53,11 @@ export function run(command, { cwd, env, timeoutSec, dir, pid, memory = false })
   }
   if (done.pid) killGroup(done.pid)
   rmSync(pid, { force: true })
-  if (memory && done.error?.code === 'ENOENT') throw new Error('measuring memory needs /usr/bin/time (on Debian and Ubuntu: apt install time)')
   const why = failure(done, timeoutSec)
   return {
     ok: why === undefined,
     ms,
-    memory: memory && why === undefined ? PEAK[process.platform].read(readFileSync(peak, 'utf8')) : undefined,
+    ...(metered && why === undefined && METER[process.platform].read(readFileSync(peak, 'utf8'))),
     stdout,
     stderr,
     why,
