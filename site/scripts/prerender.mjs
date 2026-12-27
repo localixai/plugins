@@ -1,4 +1,4 @@
-// Writes each docs page as a whole HTML file (/docs/awake/settings is dist/docs/awake/settings.html,
+// Writes each docs page as a whole HTML file (/docs/dispatch/settings is dist/docs/dispatch/settings.html,
 // which Cloudflare Pages serves at that URL with no redirect), its Markdown beside it, the pictures
 // it shows, and the files that list the pages. Runs after `vite build` and `vite build --ssr`, then
 // removes the server bundle.

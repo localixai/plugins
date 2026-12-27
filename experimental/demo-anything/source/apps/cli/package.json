@@ -10,14 +10,14 @@
     "screencast",
     "video"
   ],
-  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/demo-anything#readme",
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/demo-anything#readme",
   "bugs": "https://github.com/localixai/plugins/issues",
   "license": "MIT",
   "author": "Localix Lab",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/localixai/plugins.git",
-    "directory": "plugins/demo-anything/source/apps/cli"
+    "directory": "experimental/demo-anything/source/apps/cli"
   },
   "bin": {
     "demo-anything": "dist/demo.js"

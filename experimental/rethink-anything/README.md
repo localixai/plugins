@@ -34,6 +34,9 @@
   <img src="assets/levels.png" width="860" alt="Five systems and the levels that made them better: a small language model 85 times by its algorithm, data and hardware; a search service in Node 65 times by moving a part to Rust, a better algorithm and threads; an interpreter 35 times by generating code while it runs; collisions in a game 27 times by the algorithm; a compressor 4.8 times by the algorithm">
 </p>
 
+> [!NOTE]
+> **Experimental.** The judge is tested; how good an agent's own ideas are on real code is not measured yet.
+
 ## Install
 
 ```sh
@@ -156,7 +159,7 @@ machine's noise stays unproven even when it is real. And it is no sandbox: it ru
 <details>
 <summary><strong>How is it different from localix-loop?</strong></summary>
 
-[localix-loop](https://github.com/localixai/plugins/tree/main/plugins/localix-loop) works until your tests pass. rethink-anything starts from a system that is right
+[localix-loop](https://github.com/localixai/plugins/tree/main/experimental/localix-loop) works until your tests pass. rethink-anything starts from a system that is right
 already and looks for a better design of it.
 
 </details>

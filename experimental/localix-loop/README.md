@@ -33,6 +33,9 @@
   <img src="assets/how-it-works.gif" width="540" alt="One localix-loop run as a single line: you type the goal; a separate agent writes the tests Claude can't edit and hidden checks it never sees; after each turn a change is kept when the score is better and dropped when it is not; a stall fans out into three worktrees and the best comes back; the hidden checks pass and the loop is done">
 </p>
 
+> [!NOTE]
+> **Experimental.** It works as described, but on our bench one plain prompt did as well on a well-specified project, and faster.
+
 **"Done" is a claim until something checks it.** An agent that says it is done may be right. Often
 you find out later: you try the result, something is off, you explain it, you wait for the fix,
 you check the fix broke nothing else. That round trip is the expensive part. localix-loop spends

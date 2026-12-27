@@ -13,7 +13,8 @@ npm run check        # the layers, the types, the build, every link and anchor o
 
 ## A page
 
-`awake/settings` is the file `plugins/awake/docs/settings.md`, served at `/docs/awake/settings`. To add one, write
+`dispatch/settings` is the file `plugins/dispatch/docs/settings.md`, served at `/docs/dispatch/settings`; an
+experiment's is under `experimental/`. To add one, write
 the file and name it in `content/nav.ts`; the build refuses a file that is in neither its plugin's pages nor
 `unlisted`, and makes the menu, the index, the search, the sitemap and `llms.txt` from the list.
 

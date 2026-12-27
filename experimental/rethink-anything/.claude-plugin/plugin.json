@@ -18,6 +18,6 @@
     "benchmark"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/rethink-anything",
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/rethink-anything",
   "repository": "https://github.com/localixai/plugins"
 }

@@ -36,8 +36,8 @@ export type SiteConfig = {
   indexnow?: string;
 };
 
-/** The docs' one table of contents: content/nav.ts. The page `settings` of the plugin `awake` is the
- *  file plugins/awake/docs/settings.md, reached at /docs/awake/settings; its title is its first
+/** The docs' one table of contents: content/nav.ts. The page `settings` of the plugin `dispatch` is the
+ *  file plugins/dispatch/docs/settings.md, reached at /docs/dispatch/settings; its title is its first
  *  heading and its description its first paragraph. */
 export type DocsConfig = {
   /** The index at /docs. */

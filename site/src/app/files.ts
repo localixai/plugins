@@ -26,7 +26,7 @@ export function llms(): string {
       description,
       '',
       `- Install: \`claude plugin install ${name} --marketplace localixai/plugins\``,
-      `- Source: ${typeof source === 'string' ? `${CONFIG.github}/tree/main/plugins/${name}` : source.url.replace(/\.git$/, '')}`,
+      `- Source: ${typeof source === 'string' ? `${CONFIG.github}/tree/main/${source.slice(2)}` : source.url.replace(/\.git$/, '')}`,
       ...pages.map((page) => `- [${page.title}](${SITE}${page.route}.md): ${page.description}`),
     ].join('\n');
   });

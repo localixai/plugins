@@ -1,7 +1,7 @@
 # AGENTS.md — demo-anything
 
 The guide for any agent working on demo-anything, the plugin that films a demo of an app from a
-scenario. It lives in the Localix Lab plugins hub (`plugins/demo-anything/`, the hub's own rules
+scenario. It lives in the Localix Lab plugins hub (`experimental/demo-anything/`, the hub's own rules
 are in its root `AGENTS.md`), starts from the lab's TypeScript monorepo template and meets the lab's
 engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKILL.md`.
 
@@ -42,7 +42,7 @@ engineering standard (`LS-` ids). How to use the product is in `skills/demo/SKIL
 - `bun test <file>` in `source/`: one test file.
 - `bun source/apps/cli/src/main.ts record fixtures/notes/demo.json --out /tmp/notes`: films the fixture
   from the sources.
-- `claude --plugin-dir plugins/demo-anything` from the hub: the working tree in a real session.
+- `claude --plugin-dir experimental/demo-anything` from the hub: the working tree in a real session.
 
 A change to the camera, the edit or the render says what it does to the films: render the examples again
 and look at `sheet.png` at full size.

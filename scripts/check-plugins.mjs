@@ -10,7 +10,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 
 const market = JSON.parse(readFileSync('.claude-plugin/marketplace.json', 'utf8'))
-const plugins = market.plugins.filter((p) => typeof p.source === 'string').map((p) => p.name)
+const plugins = market.plugins.filter((p) => typeof p.source === 'string').map((p) => ({ name: p.name, dir: `${p.source.slice(2)}/` }))
 const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(f))
 const found = []
 
@@ -46,8 +46,12 @@ const ELSEWHERE = {
 const MAX_BYTES = 5 * 1024 * 1024
 const same = (a, b) => readFileSync(a).equals(readFileSync(b))
 
-for (const name of plugins) {
-  const dir = `plugins/${name}/`
+for (const folder of ['plugins', 'experimental']) {
+  for (const name of new Set(tracked.filter((file) => file.startsWith(`${folder}/`)).map((file) => file.split('/')[1]))) {
+    if (!plugins.some((p) => p.dir === `${folder}/${name}/`)) found.push(`${folder}/${name}: not in the marketplace; a plugin that is no longer offered goes to archive/`)
+  }
+}
+for (const { name, dir } of plugins) {
   const files = tracked.filter((file) => file.startsWith(dir))
   for (const file of REQUIRED) if (!files.includes(dir + file)) found.push(`${name}: no ${file}`)
   for (const top of new Set(files.map((file) => file.slice(dir.length).split('/')[0]))) {
@@ -65,7 +69,7 @@ const slug = (heading) => heading.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim()
 const prose = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/`[^`\n]*`/g, '``')
 const anchors = (file) => new Set(readFileSync(file, 'utf8').replace(/^(```|~~~)[\s\S]*?^\1/gm, '').split('\n').flatMap((line) => /^#{1,6} (.+)$/.exec(line)?.[1] ?? []).map(slug))
 /** Markdown that is a bench's or a test's material, not ours to read. */
-const MATERIAL = /^plugins\/(tokendoctor\/bench\/(tasks|results)|localix-loop\/e2e|[^/]+\/source\/fixtures|[^/]+\/examples\/[^/]+\/bench)\//
+const MATERIAL = /^(plugins|experimental)\/(tokendoctor\/bench\/(tasks|results)|localix-loop\/e2e|[^/]+\/source\/fixtures|[^/]+\/examples\/[^/]+\/bench)\//
 let links = 0
 for (const file of tracked.filter((f) => f.endsWith('.md') && !MATERIAL.test(f))) {
   const text = prose(readFileSync(file, 'utf8'))
@@ -76,7 +80,7 @@ for (const file of tracked.filter((f) => f.endsWith('.md') && !MATERIAL.test(f))
     const [path, hash] = target.split('#')
     const to = path ? normalize(join(dirname(file), decodeURIComponent(path))).replace(/\/$/, '') : file
     if (to.startsWith('..') || !(tracked.includes(to) || tracked.some((f) => f.startsWith(`${to}/`)))) found.push(`${file}: ${target} leads nowhere`)
-    else if (/^plugins\/[^/]+\//.test(file) && !to.startsWith(file.split('/').slice(0, 2).join('/'))) found.push(`${file}: ${target} leaves the plugin's folder; link it by its address`)
+    else if (/^(plugins|experimental|archive)\/[^/]+\//.test(file) && !to.startsWith(file.split('/').slice(0, 2).join('/'))) found.push(`${file}: ${target} leaves the plugin's folder; link it by its address`)
     else if (hash && to.endsWith('.md') && !anchors(to).has(decodeURIComponent(hash))) found.push(`${file}: ${to} has no heading #${hash}`)
   }
 }

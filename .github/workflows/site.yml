@@ -11,8 +11,8 @@ on:
     paths:
       - 'site/**'
       # The pages, and the pictures and files they show or name.
-      - 'plugins/*/docs/**'
-      - 'plugins/*/assets/**'
+      - '*/*/docs/**'
+      - '*/*/assets/**'
       - 'assets/social-dark.png'
       - '.claude-plugin/marketplace.json'
       - '.github/workflows/site.yml'

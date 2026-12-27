@@ -1,6 +1,6 @@
 /**
  * The marketplace is the hub's one list of plugins (H2). An entry is either a folder under
- * `plugins/` or a plugin of another Localix Lab repository (`git-subdir` or `github` source, pinned
+ * `plugins/` (current) or `experimental/`, or a plugin of another Localix Lab repository (`git-subdir` or `github` source, pinned
  * to a tag or commit). Either way its name is the plugin's and its description the plugin's own,
  * word for word; an external one is compared when the repository's sibling clone is here, and the
  * comparison is skipped, said so, where it is not (CI). Every entry has a category, by which
@@ -31,7 +31,7 @@ function external(entry) {
     if (!m) return refused(`the repo ${source.repo} is not a localixai repository`)
     return at(m[1], '')
   }
-  found.push(`${entry.name}: the source is not ./plugins/${entry.name}, a git-subdir (url, path) or a github (repo) source`)
+  found.push(`${entry.name}: the source is not a folder of plugins/ or experimental/, a git-subdir (url, path) or a github (repo) source`)
 }
 
 function checkExternal(entry) {
@@ -54,14 +54,16 @@ function checkLocal(entry) {
   const plugin = read(manifest)
   if (plugin.name !== entry.name) found.push(`${entry.name}: ${manifest} names ${plugin.name}`)
   if (plugin.description !== entry.description) found.push(`${entry.name}: the description differs from ${manifest}'s`)
-  if (entry.source !== `./plugins/${entry.name}`) found.push(`${entry.name}: the source is ${entry.source}, not ./plugins/${entry.name}`)
+  const status = /^\.\/(plugins|experimental)\/([^/]+)$/.exec(entry.source)
+  if (status?.[2] !== entry.name) found.push(`${entry.name}: the source is ${entry.source}, not ./plugins/${entry.name} or ./experimental/${entry.name}`)
+  if ((status?.[1] === 'experimental') !== (entry.tags ?? []).includes('experimental')) found.push(`${entry.name}: the tag "experimental" goes with the folder experimental/, and only with it`)
 }
 
 const readme = readFileSync('README.md', 'utf8')
 if (market.name !== 'localix-lab') found.push(`the marketplace is named ${market.name}, not localix-lab`)
 for (const entry of market.plugins ?? []) {
   if (!entry.category) found.push(`${entry.name}: no category`)
-  if (!readme.includes(`](plugins/${entry.name})`) && !readme.includes(`href="plugins/${entry.name}"`) && !readme.includes(`localixai/${entry.name}`)) found.push(`${entry.name}: not in README.md`)
+  if (!readme.includes(typeof entry.source === 'string' ? `href="${entry.source.slice(2)}"` : `localixai/${entry.name}`)) found.push(`${entry.name}: not in README.md`)
   if (typeof entry.source === 'string') checkLocal(entry)
   else checkExternal(entry)
 }

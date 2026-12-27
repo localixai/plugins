@@ -39,9 +39,9 @@ while [ $# -gt 0 ]; do
 done
 
 # Every tracked script a shell runs, known by its first line. The benchmark's projects and the test
-# fixtures are left out: they are what an agent is given, not what we run.
+# fixtures are left out: they are what an agent is given, not what we run. So is the archive.
 scripts() {
-  git grep -lIE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!plugins/tokendoctor/bench/tasks' ':!plugins/*/source/fixtures/*' | while IFS= read -r file; do
+  git grep -lIE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!plugins/tokendoctor/bench/tasks' ':!*/source/fixtures/*' ':!archive' | while IFS= read -r file; do
     head -n 1 "$file" | grep -qE '^#!.*[/ ](ba|da)?sh( |$)' && printf '%s\n' "$file"
   done
 }
@@ -61,8 +61,9 @@ secrets() {
   done
 }
 plugin() {
-  local dir="plugins/$1"
-  [ -d "$dir" ] || { echo "check: no plugin folder $dir" >&2; return 2; }
+  local dir
+  dir=$(node -p "require('./.claude-plugin/marketplace.json').plugins.find((p) => p.name === process.argv[1])?.source ?? ''" "$1")
+  [ -d "$dir" ] || { echo "check: no plugin $1 of this repository in the marketplace" >&2; return 2; }
   if [ -x "$dir/scripts/check" ]; then
     # shellcheck disable=SC2086 # an empty mode is no argument
     "$dir/scripts/check" $mode

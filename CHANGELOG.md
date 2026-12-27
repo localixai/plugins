@@ -5,6 +5,11 @@ own changelog in its folder.
 
 ## Unreleased
 
+- **A plugin's folder says where it stands:** `plugins/` are current, `experimental/` may still change
+  (localix-loop, rethink-anything, demo-anything), `archive/` is over. An installed plugin updates as before.
+- **awake is archived:** out of the marketplace, its code and docs in `archive/awake`. Once the marketplace
+  updates, Claude Code no longer loads an installed copy: uninstall it, or run the zip of its last release, 0.4.0,
+  with `claude --plugin-dir`.
 - **Every plugin's folder has one shape.** The README is the plugin's page, its docs are beside it in `docs/`,
   the pictures in `assets/`, the tests in `test/`, the guide for changing it in `AGENTS.md`. `scripts/check` holds
   them to it, and every link to a file that exists. What was the same in each (how to contribute, where to get
@@ -13,7 +18,7 @@ own changelog in its folder.
 - **The site is the docs alone,** localix.ai/plugins/docs, drawn from the plugins' own folders and grouped by
   plugin. The landing and the plugins' pages are gone; their addresses lead to this repository.
   rethink-anything, test-anything and demo-anything have their docs there too.
-- **rethink-anything joins the hub** (`plugins/rethink-anything`): algorithmic analysis for any system, with a
+- **rethink-anything joins the hub** (`experimental/rethink-anything`): algorithmic analysis for any system, with a
   judge that keeps only what is proven better.
 - The checks of the whole repository (shell scripts, keys, links) and `setup` are at its root, no longer in
   tokendoctor's folder. The bug form lists every plugin.

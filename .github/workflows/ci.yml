@@ -49,44 +49,14 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: plugins/tokendoctor/scripts/check
 
-  # Linux runs awake's hook and keeper against a stand-in systemd-inhibit (the real one needs a
-  # desktop session); macOS runs them against a stand-in, and real.test.mjs against caffeinate.
-  awake:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-        node: [20, 22]
-        # Both Node versions on Linux; GitHub's Mac, the slowest runner, takes one, for what is
-        # macOS's own (caffeinate), not again for what Linux already checks on each Node.
-        exclude:
-          - os: macos-latest
-            node: 20
-    runs-on: ${{ (matrix.os == 'ubuntu-latest' && !github.event.pull_request.head.repo.fork) && fromJSON('["self-hosted", "Linux", "X64"]') || matrix.os }}
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: plugins/awake
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node }}
-      - run: sh -n bin/awake
-      - run: npm test
-      - name: Manifests are valid JSON
-        run: |
-          node -e "for (const f of ['.claude-plugin/plugin.json', 'plugin.json', 'hooks.json', 'hooks/hooks.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
-
   # localix-loop's core; the mod's tests and `claude plugin validate` need Claude Code and run
-  # locally (npm run check in plugins/localix-loop).
+  # locally (npm run check in experimental/localix-loop).
   localix-loop:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: plugins/localix-loop
+        working-directory: experimental/localix-loop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,7 +81,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
-      - run: plugins/rethink-anything/scripts/check
+      - run: experimental/rethink-anything/scripts/check
 
   # dispatch's core and commands on throwaway transcripts; `claude plugin validate` needs Claude
   # Code and runs locally (npm run check in plugins/dispatch).
@@ -156,7 +126,7 @@ jobs:
       - run: plugins/test-anything/scripts/check
 
   # demo-anything's gates and unit tests (no browser, ffmpeg, twin or claude); a real record runs
-  # locally with `plugins/demo-anything/scripts/check --all`.
+  # locally with `experimental/demo-anything/scripts/check --all`.
   demo-anything:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
     timeout-minutes: 10
@@ -173,7 +143,7 @@ jobs:
           # The lab's self-hosted runners restore a cached Bun under another home than they look
           # in (run 48777678183: "Unable to locate executable file"); downloading it takes seconds.
           no-cache: true
-      - run: plugins/demo-anything/scripts/check --ci
+      - run: experimental/demo-anything/scripts/check --ci
 
   site:
     if: github.event_name == 'pull_request'

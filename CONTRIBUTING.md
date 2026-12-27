@@ -12,7 +12,8 @@ repository works.
 
 ## Where things are
 
-Each plugin is a folder under `plugins/` with everything in it: its README, docs, changelog, code, tests and
+The current plugins are in `plugins/`, the experiments in `experimental/`, what is over in `archive/`. A plugin's
+folder has everything in it: its README, docs, changelog, code, tests and
 its guide, `AGENTS.md`, with the layout, the rules and the checks. Read that guide before changing the plugin.
 The folders have [one shape](AGENTS.md#a-plugins-folder).
 
@@ -20,7 +21,7 @@ The folders have [one shape](AGENTS.md#a-plugins-folder).
 
 ```sh
 scripts/setup                        # once after cloning: the git hooks
-claude --plugin-dir plugins/<name>   # a plugin's working tree in a real session, without installing it
+claude --plugin-dir plugins/<name>   # or experimental/<name>: a plugin's working tree in a real session, without installing it
 scripts/check <name>                 # one plugin, and the repository's own checks
 scripts/check --fast                 # static checks only, seconds: the pre-commit hook
 scripts/check                        # everything: the pre-push hook and CI
@@ -43,7 +44,7 @@ By contributing you agree that your work is licensed under the project's licence
 
 ## A new plugin
 
-A folder under `plugins/` in the common shape, an entry in `.claude-plugin/marketplace.json` with the
+A folder under `experimental/` in the common shape, an entry in `.claude-plugin/marketplace.json` with the
 description of its `plugin.json` word for word, a place in the README with a card (`scripts/cards.mjs`), its docs
 in `site/content/nav.ts`, and its own `scripts/check` or an `npm test`. `scripts/check` names what is missing. A
 plugin of another Localix Lab repository takes only an entry, a `git-subdir` source pinned to a release tag (rule

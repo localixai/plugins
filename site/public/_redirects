@@ -2,23 +2,23 @@
 / https://github.com/localixai/plugins 301
 /tokendoctor https://github.com/localixai/plugins/tree/main/plugins/tokendoctor 301
 /dispatch https://github.com/localixai/plugins/tree/main/plugins/dispatch 301
-/localix-loop https://github.com/localixai/plugins/tree/main/plugins/localix-loop 301
-/rethink-anything https://github.com/localixai/plugins/tree/main/plugins/rethink-anything 301
 /test-anything https://github.com/localixai/plugins/tree/main/plugins/test-anything 301
-/demo-anything https://github.com/localixai/plugins/tree/main/plugins/demo-anything 301
-/awake https://github.com/localixai/plugins/tree/main/plugins/awake 301
-# A plugin's docs open on their first page.
+/localix-loop https://github.com/localixai/plugins/tree/main/experimental/localix-loop 301
+/rethink-anything https://github.com/localixai/plugins/tree/main/experimental/rethink-anything 301
+/demo-anything https://github.com/localixai/plugins/tree/main/experimental/demo-anything 301
+/awake https://github.com/localixai/plugins/tree/main/archive/awake 301
+# A plugin's docs open on their first page; an archived plugin's are read in the repository.
 /docs/tokendoctor /docs/tokendoctor/getting-started 301
 /docs/tokendoctor/ /docs/tokendoctor/getting-started 301
 /docs/dispatch /docs/dispatch/getting-started 301
 /docs/dispatch/ /docs/dispatch/getting-started 301
+/docs/test-anything /docs/test-anything/getting-started 301
+/docs/test-anything/ /docs/test-anything/getting-started 301
 /docs/localix-loop /docs/localix-loop/getting-started 301
 /docs/localix-loop/ /docs/localix-loop/getting-started 301
 /docs/rethink-anything /docs/rethink-anything/getting-started 301
 /docs/rethink-anything/ /docs/rethink-anything/getting-started 301
-/docs/test-anything /docs/test-anything/getting-started 301
-/docs/test-anything/ /docs/test-anything/getting-started 301
 /docs/demo-anything /docs/demo-anything/getting-started 301
 /docs/demo-anything/ /docs/demo-anything/getting-started 301
-/docs/awake /docs/awake/getting-started 301
-/docs/awake/ /docs/awake/getting-started 301
+/docs/awake https://github.com/localixai/plugins/tree/main/archive/awake/docs 301
+/docs/awake/* https://github.com/localixai/plugins/tree/main/archive/awake/docs 301

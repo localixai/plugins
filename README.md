@@ -10,8 +10,8 @@
 <p align="center">
   <strong>Claude Code plugins from Localix Lab, in one marketplace</strong>
   <br>
-  See where your tokens go, wake the agent that already knows the code, loop until the tests prove it,
-  find a better algorithm, test and film your app, and keep the computer awake while the agent works.
+  See where your tokens go, wake the agent that already knows the code, and have your agent test the app.
+  Beside them, the experiments we are trying.
 </p>
 
 <p align="center">
@@ -23,7 +23,9 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#the-plugins">The plugins</a> ·
+  <a href="#plugins">Plugins</a> ·
+  <a href="#experimental">Experimental</a> ·
+  <a href="#archive">Archive</a> ·
   <a href="https://localix.ai/plugins/docs">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -39,7 +41,9 @@ On a Claude Code older than 2.1.292, add the marketplace first: `claude plugin m
 localixai/plugins`, then `claude plugin install <name>@localix-lab`. To bring every plugin up to date:
 `claude plugin marketplace update localix-lab`.
 
-## The plugins
+## Plugins
+
+The ones we keep developing.
 
 <table>
   <tr>
@@ -55,36 +59,12 @@ localixai/plugins`, then `claude plugin install <name>@localix-lab`. To bring ev
     </td>
   </tr>
   <tr>
-    <td valign="top">
-      <a href="plugins/localix-loop"><img src="assets/cards/localix-loop.png" alt="localix-loop: each change scored, kept or rolled back"></a>
-      <br><b><a href="plugins/localix-loop">localix-loop</a></b> runs your checks after every change, keeps only what improves the score, and rolls back the rest.
-      <br><br><sub>It never said "done" while the acceptance test failed. It takes longer than one prompt.</sub>
-    </td>
-    <td valign="top">
-      <a href="plugins/rethink-anything"><img src="assets/cards/rethink-anything.png" alt="rethink-anything: six versions of a search service, each judged, 65 times better at the end"></a>
-      <br><b><a href="plugins/rethink-anything">rethink-anything</a></b> finds what limits a system (a model, an engine, a codec, a compiler, a server), redesigns it on every level and has each version judged.
-      <br><br><sub>On five small systems of ours: 4.8× to 85×, every wrong or useless edit turned down. The edits were ours, not an agent's.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
+    <td width="50%" valign="top">
       <a href="plugins/test-anything"><img src="assets/cards/test-anything.png" alt="test-anything: one shop app in a browser, on Linux, Android and an iPhone"></a>
       <br><b><a href="plugins/test-anything">test-anything</a></b> has your agent explore a web or native app, report bugs with a clip and leave tests that replay with no model.
       <br><br><sub>All 6 seeded bugs found on Linux, Android and macOS, 5 on an iPhone, no false reports, $1.26 to $1.66 a run.</sub>
     </td>
-    <td valign="top">
-      <a href="plugins/demo-anything"><img src="assets/cards/demo-anything.png" alt="demo-anything: a frame of its film of a notes app"></a>
-      <br><b><a href="plugins/demo-anything">demo-anything</a></b> plays a short scenario your agent wrote, like a person, and cuts an MP4, a GIF and a poster.
-      <br><br><sub>A 23-second film recorded and cut in 34 seconds.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <a href="plugins/awake"><img src="assets/cards/awake.png" alt="awake: awake status and the caffeinate that holds the computer"></a>
-      <br><b><a href="plugins/awake">awake</a></b> keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet.
-      <br><br><sub>Claude Code stops holding a Mac awake 30 seconds after it answers. awake holds until the background work is done.</sub>
-    </td>
-    <td valign="top">
+    <td width="50%" valign="top">
       <a href="https://github.com/localixai/localix-twin"><img src="assets/cards/localix-twin.png" alt="localix-twin: one app on a macOS desktop and on an Android phone"></a>
       <br><b><a href="https://github.com/localixai/localix-twin">localix-twin</a></b> gives your agent a clean computer of its own: macOS, Linux, Android or iPhone, to see, click and type into.
       <br><br><sub>Lives in its own repository; installed from here like the rest.</sub>
@@ -92,8 +72,39 @@ localixai/plugins`, then `claude plugin install <name>@localix-lab`. To bring ev
   </tr>
 </table>
 
+## Experimental
+
+They work and install the same way. Their commands and formats may still change, and some may end in the archive.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="experimental/localix-loop"><img src="assets/cards/localix-loop.png" alt="localix-loop: each change scored, kept or rolled back"></a>
+      <br><b><a href="experimental/localix-loop">localix-loop</a></b> runs your checks after every change, keeps only what improves the score, and rolls back the rest.
+      <br><br><sub>It never said "done" while the acceptance test failed. It takes longer than one prompt.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="experimental/rethink-anything"><img src="assets/cards/rethink-anything.png" alt="rethink-anything: six versions of a search service, each judged, 65 times better at the end"></a>
+      <br><b><a href="experimental/rethink-anything">rethink-anything</a></b> finds what limits a system (a model, an engine, a codec, a compiler, a server), redesigns it on every level and has each version judged.
+      <br><br><sub>On five small systems of ours: 4.8× to 85×, every wrong or useless edit turned down. The edits were ours, not an agent's.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="experimental/demo-anything"><img src="assets/cards/demo-anything.png" alt="demo-anything: a frame of its film of a notes app"></a>
+      <br><b><a href="experimental/demo-anything">demo-anything</a></b> plays a short scenario your agent wrote, like a person, and cuts an MP4, a GIF and a poster.
+      <br><br><sub>A 23-second film recorded and cut in 34 seconds.</sub>
+    </td>
+  </tr>
+</table>
+
 How each number was measured is in the plugin's README, the losing runs too. An install from the old
 `localixai/tokendoctor` address keeps working and updates from here.
+
+## Archive
+
+No longer developed or in the marketplace; the code and the docs stay to read.
+
+- [awake](archive/awake): kept the computer awake while an agent worked. Last release
+  [0.4.0](https://github.com/localixai/plugins/releases/tag/awake-v0.4.0).
 
 ## Support
 

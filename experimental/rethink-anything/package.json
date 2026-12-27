@@ -13,6 +13,6 @@
     "validate": "claude plugin validate .",
     "check": "scripts/check"
   },
-  "homepage": "https://github.com/localixai/plugins/tree/main/plugins/rethink-anything",
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/rethink-anything",
   "repository": "github:localixai/plugins"
 }

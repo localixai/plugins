@@ -40,17 +40,17 @@
   <img src="assets/not-held-dark.png" width="425" alt="The status line when the system refused to keep the computer awake: awake: not held">
 </p>
 
+> [!NOTE]
+> **Archived.** awake is no longer developed or in the marketplace. The last release is
+> [0.4.0](https://github.com/localixai/plugins/releases/tag/awake-v0.4.0).
+
 You start a long task, walk away, and the laptop goes to sleep halfway through the build. I used to
 run `caffeinate -dims -t 20000` in a spare terminal before such tasks and then forget to stop it.
 awake starts and stops the hold itself, going by what the agent does.
 
 ## Install
 
-```sh
-claude plugin install awake --marketplace localixai/plugins
-```
-
-Restart Claude Code. It runs on macOS and Linux and needs `node` 20 or later on the `PATH` the agent's
+Download `awake-0.4.0.zip` from that release and run `claude --plugin-dir awake-0.4.0.zip`. It runs on macOS and Linux and needs `node` 20 or later on the `PATH` the agent's
 hooks see. On Linux it holds through `systemd-inhibit`, which works from a desktop session.
 
 The same folder is also an [Agent Plugins](https://agent-plugins.org) package (`plugin.json` and
@@ -93,8 +93,6 @@ other cases are in [Limits](docs/limits.md).
 | [Getting started](docs/getting-started.md) | What counts as work, and how to see whether it holds now |
 | [Settings](docs/settings.md) | The two options in `/config`, the variables, and how the hold is made |
 | [Limits](docs/limits.md) | Where the hold can end early, or last longer than you expect |
-
-The same pages, with a search: [localix.ai/plugins/docs](https://localix.ai/plugins/docs/awake).
 
 ## Support
 

@@ -5,18 +5,19 @@ import { cut } from './describe';
 
 const UNLISTED = DOCS_NAV.unlisted;
 
-/** A plugin's docs are in its own folder: the page `awake/settings` is this file of the repository. */
-const sourceOf = (slug: string) => `plugins/${slug.replace('/', '/docs/')}.md`;
-const slugOf = (source: string) => source.replace(/^plugins\/([^/]+)\/docs\/(.+)\.md$/, '$1/$2');
+/** A plugin's docs are in its own folder, whichever of the two it stands in: the page
+ *  `dispatch/settings` is plugins/dispatch/docs/settings.md. */
+const slugOf = (source: string) => source.replace(/^[^/]+\/([^/]+)\/docs\/(.+)\.md$/, '$1/$2');
 
 /** The docs' markdown, read when the site is built (and on each request in dev), by its path in the
  *  repository. */
-const FILES = import.meta.glob<string>('../../../../plugins/*/docs/**/*.md', {
+const FILES = import.meta.glob<string>('../../../../{plugins,experimental}/*/docs/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 const SOURCES = new Map(Object.entries(FILES).map(([key, text]) => [key.replace(/^(\.\.\/)+/, ''), text]));
+const sourceOf = (slug: string) => [...SOURCES.keys()].find((source) => slugOf(source) === slug) ?? slug;
 
 export type DocPage = {
   slug: string;
@@ -92,8 +93,8 @@ function site(page: Draft, href: string, image: boolean): string {
   }
   if (to.kind === 'anchor') return wrong('no such page');
   if (image) {
-    if (!to.path.startsWith('plugins/')) return wrong("a page's picture is in its plugin's folder");
-    const address = to.path.slice('plugins'.length);
+    if (!/^(plugins|experimental)\//.test(to.path)) return wrong("a page's picture is in its plugin's folder");
+    const address = to.path.slice(to.path.indexOf('/'));
     IMAGES.set(address, to.path);
     return address;
   }

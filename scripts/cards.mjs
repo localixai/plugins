@@ -26,11 +26,10 @@ const CARDS = {
     title: 'Plugins for <b>Claude Code</b>',
     terminal: `<i class="hi">tokendoctor</i>       see where your tokens go
 <i class="hi">dispatch</i>          wake the agent that knows the code
+<i class="hi">test-anything</i>     your agent tests any app
 <i class="hi">localix-loop</i>      done means proven
 <i class="hi">rethink-anything</i>  a better algorithm, with proof
-<i class="hi">test-anything</i>     your agent tests any app
-<i class="hi">demo-anything</i>     your agent films the demo
-<i class="hi">awake</i>             your computer stays awake`,
+<i class="hi">demo-anything</i>     your agent films the demo`,
   },
   // tokendoctor-replay on the author's own sessions, to 22 December 2026 (docs/sessions.md).
   tokendoctor: {
@@ -87,15 +86,6 @@ An upper bound: it cannot see the work a model does again after a summary.`,
     width: 124,
     left: -140,
     top: -30,
-  },
-  // `awake status` and macOS a moment after a hook marked work, 22 December 2026.
-  awake: {
-    title: 'Your computer stays <b>awake</b>',
-    terminal: `<i class="hi">$ awake status</i>
-<i class="ok">Awake:</i> held by keeper <i class="hi">38122</i> for another 899s, longer if an agent works.
-
-<i class="hi">$ pgrep -fl "caffeinate -ims"</i>
-<i class="dim">38157</i> caffeinate -ims -w <i class="hi">38122</i>`,
   },
   // Its own repository's picture, from the clone beside this one.
   'localix-twin': {

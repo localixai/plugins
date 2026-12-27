@@ -5,7 +5,7 @@
     "name": "Localix Lab",
     "url": "https://localix.ai"
   },
-  "description": "Claude Code plugins from Localix Lab: where your tokens go, agents that remember, loops that prove the work, better algorithms, app testing, demo films, and a computer that stays awake.",
+  "description": "Claude Code plugins from Localix Lab: where your tokens go, agents that remember, app testing, and experiments with loops that prove the work, better algorithms and demo films.",
   "plugins": [
     {
       "name": "tokendoctor",
@@ -21,44 +21,6 @@
       ]
     },
     {
-      "name": "awake",
-      "source": "./plugins/awake",
-      "description": "Keeps the computer awake while an agent works, and lets it sleep when the agent goes quiet.",
-      "category": "productivity",
-      "tags": [
-        "sleep",
-        "caffeinate",
-        "background",
-        "macos",
-        "linux"
-      ]
-    },
-    {
-      "name": "localix-loop",
-      "source": "./plugins/localix-loop",
-      "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
-      "category": "development",
-      "tags": [
-        "agent-loop",
-        "tests",
-        "hooks",
-        "autonomy"
-      ]
-    },
-    {
-      "name": "rethink-anything",
-      "source": "./plugins/rethink-anything",
-      "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
-      "category": "development",
-      "tags": [
-        "algorithms",
-        "optimization",
-        "performance",
-        "research",
-        "architecture"
-      ]
-    },
-    {
       "name": "dispatch",
       "source": "./plugins/dispatch",
       "description": "Sends each task to the agent that already did the work: finds the subagent or past session that knows it, wakes it with its memory, and queues the rest by priority.",
@@ -68,6 +30,19 @@
         "sessions",
         "orchestration",
         "memory"
+      ]
+    },
+    {
+      "name": "test-anything",
+      "source": "./plugins/test-anything",
+      "description": "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model.",
+      "category": "testing",
+      "tags": [
+        "qa",
+        "playwright",
+        "accessibility",
+        "regression",
+        "mobile"
       ]
     },
     {
@@ -96,24 +71,39 @@
       "license": "MIT"
     },
     {
-      "name": "test-anything",
-      "source": "./plugins/test-anything",
-      "description": "Your agent tests any app: it explores a web app, or a native one on macOS, Linux, Android or iPhone, reports bugs with video and evidence, and leaves flows that replay with no model.",
-      "category": "testing",
+      "name": "localix-loop",
+      "source": "./experimental/localix-loop",
+      "description": "An agent loop for Claude Code where \"done\" means proven: a hook runs your checks after every change, keeps only what improves the score, and rolls back the rest.",
+      "category": "development",
       "tags": [
-        "qa",
-        "playwright",
-        "accessibility",
-        "regression",
-        "mobile"
+        "experimental",
+        "agent-loop",
+        "tests",
+        "hooks",
+        "autonomy"
+      ]
+    },
+    {
+      "name": "rethink-anything",
+      "source": "./experimental/rethink-anything",
+      "description": "Algorithmic analysis for any system: your agent finds what limits it, redesigns it on every level from the algorithm to the hardware, and keeps only what a judge with no model in it proves better.",
+      "category": "development",
+      "tags": [
+        "experimental",
+        "algorithms",
+        "optimization",
+        "performance",
+        "research",
+        "architecture"
       ]
     },
     {
       "name": "demo-anything",
-      "source": "./plugins/demo-anything",
+      "source": "./experimental/demo-anything",
       "description": "Your agent films a polished demo of your app: it writes a scenario, the plugin plays it with a human feel, records it crisp and cuts it into an MP4, a README GIF and a poster.",
       "category": "design",
       "tags": [
+        "experimental",
         "demo",
         "video",
         "gif",

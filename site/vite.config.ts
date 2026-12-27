@@ -44,7 +44,7 @@ function pages(): Plugin {
           send('text/html; charset=utf-8', await server.transformIndexHtml(route, html ?? entry.renderNotFound(template)), html === undefined ? 404 : 200);
         })().catch(next);
       });
-      server.watcher.add(dir('../plugins/*/docs'));
+      server.watcher.add([dir('../plugins'), dir('../experimental')]);
       server.watcher.on('change', (file) => {
         if (file.endsWith('.md')) server.ws.send({ type: 'full-reload' });
       });

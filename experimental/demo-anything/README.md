@@ -37,7 +37,7 @@
 </p>
 
 > [!NOTE]
-> Early: the scenario format may change before 1.0.
+> **Experimental.** The scenario format may change before 1.0.
 
 ## Install
 

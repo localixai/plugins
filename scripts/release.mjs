@@ -36,9 +36,15 @@ function plugins() {
   return market.plugins.filter((p) => typeof p.source === 'string').map((p) => p.name);
 }
 
+/** A plugin's folder: plugins/<name> or experimental/<name>, as the marketplace says. */
+function folder(name) {
+  const market = JSON.parse(readFileSync(join(ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
+  return market.plugins.find((p) => p.name === name).source.slice(2);
+}
+
 /** The files that carry a plugin's version, each with the version it says. */
 function manifests(name) {
-  const dir = join(ROOT, 'plugins', name);
+  const dir = join(ROOT, folder(name));
   return ['.claude-plugin/plugin.json', 'package.json', 'plugin.json']
     .map((file) => join(dir, file))
     .filter((file) => existsSync(file))
@@ -65,7 +71,7 @@ function section(text, heading) {
     .trim();
 }
 
-const changelog = (name) => join(ROOT, 'plugins', name, 'CHANGELOG.md');
+const changelog = (name) => join(ROOT, folder(name), 'CHANGELOG.md');
 
 function verify(tag) {
   const { name, version } = parseTag(tag);
@@ -73,7 +79,7 @@ function verify(tag) {
     if (has !== version) fail(`${tag}: ${file.slice(ROOT.length + 1)} says ${has}`);
   }
   const notes = section(readFileSync(changelog(name), 'utf8'), version);
-  if (!notes) fail(`${tag}: plugins/${name}/CHANGELOG.md has no "## ${version}" with something under it`);
+  if (!notes) fail(`${tag}: ${folder(name)}/CHANGELOG.md has no "## ${version}" with something under it`);
   return { name, version, notes };
 }
 
@@ -96,7 +102,7 @@ function pack(tag, dir) {
   } catch {
     // not here: HEAD is the tag's commit
   }
-  git('archive', '--format=zip', `--prefix=${name}/`, '-o', zip, `${ref}:plugins/${name}`, '--', '.', ...exclude);
+  git('archive', '--format=zip', `--prefix=${name}/`, '-o', zip, `${ref}:${folder(name)}`, '--', '.', ...exclude);
   const sum = createHash('sha256').update(readFileSync(zip)).digest('hex');
   writeFileSync(`${zip}.sha256`, `${sum}  ${name}-${version}.zip\n`);
   return zip;
@@ -130,7 +136,7 @@ function release(name, version, flags) {
   const tag = `${name}-v${version}`;
   const current = manifests(name);
   const was = current[0].version;
-  if (current.some((m) => m.version !== was)) fail(`plugins/${name}: its manifests disagree on the version now`);
+  if (current.some((m) => m.version !== was)) fail(`${folder(name)}: its manifests disagree on the version now`);
   // A plugin's first release may carry the version its manifests started with (dispatch 0.1.0).
   const first = !git('tag', '-l', `${name}-v*`);
   if (!newer(version, was) && !(first && version === was)) fail(`${version} is not after ${name}'s ${was}`);
@@ -140,7 +146,7 @@ function release(name, version, flags) {
 
   const log = readFileSync(changelog(name), 'utf8');
   const unreleased = section(log, 'Unreleased');
-  if (!unreleased) fail(`plugins/${name}/CHANGELOG.md has nothing under "## Unreleased": write down what changes first`);
+  if (!unreleased) fail(`${folder(name)}/CHANGELOG.md has nothing under "## Unreleased": write down what changes first`);
 
   console.log(`${name} ${was} → ${version}, tag ${tag}`);
   console.log(`  ${current.map((m) => m.file.slice(ROOT.length + 1)).join(', ')}, CHANGELOG.md`);
@@ -154,7 +160,7 @@ function release(name, version, flags) {
   verify(tag);
 
   execFileSync(join(ROOT, 'scripts/check'), [name], { cwd: ROOT, stdio: 'inherit' });
-  git('add', '--', `plugins/${name}`);
+  git('add', '--', folder(name));
   git('commit', '-q', '-m', `${name} ${version}`);
   git('tag', '-a', tag, '-m', `${name} ${version}`);
   console.log(`committed and tagged ${tag}`);
