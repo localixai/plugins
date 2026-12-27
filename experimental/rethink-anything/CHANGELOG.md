@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - The result is shown as a page: what became better, what was tried, and a moving drawing of how the new design works.
   Your agent writes it for this very search from ready components, the figures come from the judge, and it opens in the
