@@ -1,6 +1,6 @@
 # Your sessions
 
-What your own Claude Code use overpays, measured from the transcripts on this machine: the replay at smaller windows, the session report and its findings, the dashboard and the daily trend. All of it is read-only.
+What your own Claude Code use overpays, measured from the transcripts on this machine: the replay at smaller windows, the session report and its findings, the dashboard and the daily trend. None of it changes a setting or a transcript.
 
 ## The replay
 
@@ -64,3 +64,9 @@ The file holds project names and session ids, so it stays on this machine. From 
 Costs are dollars at each model's Claude API list price. On a Pro or Max plan that is what the same work would cost on the API, not what it took from the plan's limits. Requests Claude Code bills but does not write into transcripts (a summary compaction's own request, titles, WebFetch page reads) are counted from its own session totals where they hold, else estimated. [Limits](limits.md) has the details.
 
 The transcripts are read for usage figures, timestamps, tool names and file paths, never message text.
+
+## What it keeps
+
+The first report reads every transcript of the period. Later ones read only those that changed: what was read of the others is kept in `~/.claude/tokendoctor/rows`. On the author's history of 10 GB that takes a report from 12.5 seconds to 2.5, for 65 MB of disk and a first report that is two to three seconds slower (27 December 2026, Apple M5).
+
+Kept are figures, times, ids, tool names and file paths, never a message or a command. Only your user can read the folder, and what belongs to a transcript goes at the next report after Claude Code has deleted the transcript. You can delete the folder at any time: the next report is slow once and makes it again.

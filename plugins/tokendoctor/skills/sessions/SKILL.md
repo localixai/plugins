@@ -10,7 +10,7 @@ Measure token spend from this machine's session transcripts over the last `$ARGU
 none given).
 
 1. Run `tokendoctor-sessions --json --days <n>` and `tokendoctor-replay --json --days <n>`. Both
-   are read-only and read only usage figures, timestamps, tool names and file paths from the
+   change no setting and read only usage figures, timestamps, tool names and file paths from the
    transcripts, never message text.
 2. Costs are dollars at each model's Claude API list price (lib/prices.mjs). What Claude Code bills
    but does not write into transcripts (summary compactions' own requests, titles, WebFetch page

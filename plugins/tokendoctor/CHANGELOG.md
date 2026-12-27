@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The reports are about five times faster on a large history** from the second one on: 2.5 seconds instead of 12.5 on 10 GB of
+  transcripts. What was read of a transcript is kept in `~/.claude/tokendoctor/rows`, without message text or commands, and
+  only the ones that changed are read again. It goes when the transcript goes.
+
 ## 0.9.1
 
 ### Changed

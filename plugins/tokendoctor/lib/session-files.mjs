@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { responseId } from './requests.mjs'
-import { readOr, readRows } from './transcript.mjs'
+import { readOr } from './transcript.mjs'
 
 /** The start of a period of `days` days back from now, in ms; 0 for all time. */
 export const sinceOf = (days) => (days ? Date.now() - days * 864e5 : 0)
@@ -102,10 +102,10 @@ export function subagentFiles(file) {
 }
 
 // A subagent transcript whose every line was counted already (a fork's copy) or fell before the
-// period is no run here.
-export function loadSubagents(file, seen, since) {
+// period is no run here. `read` gives a transcript's rows (lib/row-cache.mjs).
+export function loadSubagents(file, seen, since, read) {
   return subagentFiles(file).flatMap(({ path, type }) => {
-    const all = readOr(path, readRows)
+    const all = readOr(path, read)
     if (!all) return []
     const rows = uncounted(all, seen, since)
     return rows.length || !all.length ? [{ type, rows }] : []

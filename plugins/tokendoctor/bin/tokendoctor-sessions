@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Read-only measure of where tokens went, from local session transcripts.
+// Measure of where tokens went, from local session transcripts.
 // Usage: tokendoctor-sessions [--days <n>] [--project <dir>] [--by day|week] [--json]
 import { configDir } from '../lib/collect.mjs'
 import { trend } from '../lib/history.mjs'

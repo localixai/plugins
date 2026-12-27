@@ -4,6 +4,7 @@
 // in chunks, a line at a time, and each row is kept with only what lib/sessions.mjs and
 // lib/dashboard.mjs count: usage figures, timestamps, tool names and sizes, compaction marks.
 import { closeSync, openSync, readSync } from 'node:fs'
+import { bashCall } from './reads.mjs'
 
 const CHUNK = 4 << 20
 
@@ -60,33 +61,38 @@ export function* lines(path, { max = LINE_MAX, chunk = CHUNK, skipped } = {}) {
 export const resultChars = (c) =>
   typeof c.content === 'string' ? c.content.length : Array.isArray(c.content) ? c.content.reduce((n, x) => n + (x?.text?.length ?? (x?.type === 'image' ? 6000 : 0)), 0) : 0
 
+/** A compaction summary's length, from its message or from the row kept of it. */
+export const summaryChars = (m) => m?.chars ?? JSON.stringify(m?.content ?? '').length
+
 // sessionId names the session a pause belongs to (lib/keepalive.mjs keys its replay by it).
-const KEEP = ['type', 'subtype', 'uuid', 'sessionId', 'timestamp', 'isSidechain', 'isCompactSummary', 'compactMetadata', 'version', 'effort']
+const KEEP = ['type', 'subtype', 'uuid', 'sessionId', 'timestamp', 'isSidechain', 'isCompactSummary', 'version', 'effort']
 
 const isToolBlock = (b) => b?.type === 'tool_use' || b?.type === 'tool_result'
 
 function slimBlock(b) {
   if (!b || typeof b !== 'object') return {}
-  if (b.type === 'tool_use') return { type: b.type, id: b.id, name: b.name, input: { command: b.input?.command, file_path: b.input?.file_path } }
+  if (b.type === 'tool_use') return { type: b.type, id: b.id, name: b.name, input: { file_path: b.input?.file_path }, ...(b.name === 'Bash' && { bash: bashCall(b) }) }
   if (b.type === 'tool_result') return { type: b.type, tool_use_id: b.tool_use_id, chars: resultChars(b) }
   return { type: b.type }
 }
 
 /**
  * One transcript row with only what is counted: its kind, time, thread and version, a response's id,
- * model and usage, tool calls by name with a Bash command or a Read path, tool results by size, and a
- * compaction's marks. Message text goes, except a compaction summary's, whose length is its cost. A
- * cost-state line is kept whole. Not an object: null.
+ * model and usage, tool calls by name with a Read's path or what a Bash call read, tool results by size, and a
+ * compaction's marks. Message text and commands go; of a compaction summary its length stays, which is its
+ * cost. A cost-state line is kept whole. Not an object: null.
  */
 export function slimRow(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null
   if (r.type === 'cost-state') return r
   const out = {}
   for (const k of KEEP) if (r[k] !== undefined) out[k] = r[k]
+  // Its other fields may hold what the person typed after /compact.
+  if (r.compactMetadata) out.compactMetadata = { trigger: r.compactMetadata.trigger, preTokens: r.compactMetadata.preTokens }
   const m = r.message
   if (m && typeof m === 'object') {
     out.message = { id: m.id, model: m.model, usage: m.usage }
-    if (r.isCompactSummary) out.message.content = m.content
+    if (r.isCompactSummary) out.message.chars = summaryChars(m)
     // Only tool calls and results are read from a response's or a user's content: text and thinking go.
     else if (Array.isArray(m.content)) out.message.content = m.content.filter(isToolBlock).map(slimBlock)
   }

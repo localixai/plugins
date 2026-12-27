@@ -1,7 +1,7 @@
 // What the tools did in a conversation: calls and output size per tool, Bash calls that only printed
 // files or waited in a loop, and how often each file was read. Sizes and names only, never text.
 import { add } from './requests.mjs'
-import { fileRead, waits } from './reads.mjs'
+import { bashCall } from './reads.mjs'
 import { resultChars } from './transcript.mjs'
 
 /** A blank tool tally: calls and output characters per tool, and what the Bash calls were. */
@@ -19,7 +19,7 @@ export function tally(rows, t) {
     for (const c of content) {
       if (c.type === 'tool_use') {
         if (uses[c.id]) continue
-        const files = c.name === 'Bash' ? fileRead(c.input?.command ?? '') : undefined
+        const { files, waits } = c.name === 'Bash' ? bashCall(c) : {}
         uses[c.id] = { name: c.name, files }
         const e = (t.byTool[c.name] ??= { calls: 0, chars: 0 })
         e.calls++
@@ -27,7 +27,7 @@ export function tally(rows, t) {
         if (c.name === 'Bash') {
           t.bash.calls++
           if (files) { t.bash.fileReads++; for (const f of files) add(t.files, f, 1) }
-          if (waits(c.input?.command)) t.bash.waits++
+          if (waits) t.bash.waits++
         }
       } else if (c.type === 'tool_result' && uses[c.tool_use_id] && !answered.has(c.tool_use_id)) {
         answered.add(c.tool_use_id)

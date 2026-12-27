@@ -15,7 +15,8 @@ import { analyzeSession, withInline } from './analyze.mjs'
 import { summaryTimes } from './compaction.mjs'
 import { after, contextOf, cost, family, responses } from './requests.mjs'
 import { loadSubagents, projectsSeen, sessionFiles, sinceOf, uncounted } from './session-files.mjs'
-import { readOr, readRows } from './transcript.mjs'
+import { rowReader } from './row-cache.mjs'
+import { readOr } from './transcript.mjs'
 
 export { analyzeSession } from './analyze.mjs'
 export { cost, family, localDay } from './requests.mjs'
@@ -25,14 +26,15 @@ export { daily, summarize } from './summary.mjs'
 export function loadSessions(configDir, options) {
   const since = sinceOf(options?.days)
   const seenIn = projectsSeen()
+  const read = rowReader(configDir)
   const home = homedir().replace(/[^A-Za-z0-9]/g, '-') + '-'
   return sessionFiles(configDir, options)
     .flatMap(({ file, project }) => {
-      const all = readOr(file, readRows)
+      const all = readOr(file, read)
       if (!all) return []
       const seen = seenIn(project)
       const rows = uncounted(all, seen, since)
-      return [{ project: project.replace(home, ''), ...analyzeSession(rows, loadSubagents(file, seen, since), file) }]
+      return [{ project: project.replace(home, ''), ...analyzeSession(rows, loadSubagents(file, seen, since, read), file) }]
     })
     .filter((s) => s.turns > 0)
 }
@@ -53,14 +55,15 @@ export function usageOf(rows) {
 export function loadUsage(configDir, options) {
   const since = sinceOf(options?.days)
   const seenIn = projectsSeen()
+  const read = rowReader(configDir)
   return sessionFiles(configDir, options)
     .flatMap(({ file, project }) => {
-      const all = readOr(file, readRows)
+      const all = readOr(file, read)
       if (!all) return []
       const seen = seenIn(project)
       const rows = uncounted(all, seen, since)
       // Subagents, with the sidechain lines the main file holds itself (a line a subagent file has too counts once).
-      const agents = withInline(rows, loadSubagents(file, seen, since)).reduce((n, a) => n + responses(a.rows).reduce((m, r) => m + cost(r.message.usage, r.message.model), 0), 0)
+      const agents = withInline(rows, loadSubagents(file, seen, since, read)).reduce((n, a) => n + responses(a.rows).reduce((m, r) => m + cost(r.message.usage, r.message.model), 0), 0)
       return [{ project, file, ...usageOf(rows), agents }]
     })
     .filter((s) => s.usage.length)

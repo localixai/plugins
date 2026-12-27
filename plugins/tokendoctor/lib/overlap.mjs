@@ -2,7 +2,7 @@
 // conversation read itself once the subagent had returned. A file the main conversation went on to
 // edit is left out, since Claude Code has a file read before it is edited. Paths, times and sizes
 // only, never text. Pure: rows in, figures out.
-import { fileRead } from './reads.mjs'
+import { bashCall } from './reads.mjs'
 import { resultChars } from './transcript.mjs'
 
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
@@ -18,7 +18,7 @@ export function readsOf(rows) {
     if (!Array.isArray(content)) continue
     for (const c of content) {
       if (c.type === 'tool_use') {
-        const files = c.name === 'Read' ? (c.input?.file_path ? [c.input.file_path] : null) : c.name === 'Bash' ? fileRead(c.input?.command ?? '') : null
+        const files = c.name === 'Read' ? (c.input?.file_path ? [c.input.file_path] : null) : c.name === 'Bash' ? bashCall(c).files : null
         if (files?.length) uses[c.id] = files
       } else if (c.type === 'tool_result' && uses[c.tool_use_id] && !counted.has(c.tool_use_id)) {
         counted.add(c.tool_use_id)

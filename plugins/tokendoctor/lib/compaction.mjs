@@ -3,6 +3,7 @@
 // Looked up by position in time-sorted lists, so a long session with many compactions stays linear.
 import { summaryUsd } from './prices.mjs'
 import { after, hasTime } from './requests.mjs'
+import { summaryChars } from './transcript.mjs'
 
 /** Requests after a compaction in which reading a file again counts as having lost it. */
 export const REREAD_WINDOW = 10
@@ -73,7 +74,7 @@ export function compactionsOf(rows, main) {
     const preTokens = r.compactMetadata?.preTokens ?? 0
     list.push({ trigger: r.compactMetadata?.trigger ?? null, preTokens, summary: Boolean(summary), rereads: rereads.get(r) ?? 0 })
     const before = summary && hasTime(r.timestamp) ? main[after(main, r.timestamp, (m) => m.timestamp) - 1] : undefined
-    if (before) marks.push({ at: r, model: before.message.model, usd: summaryUsd(preTokens, JSON.stringify(summary.message?.content ?? '').length, before.message.model) })
+    if (before) marks.push({ at: r, model: before.message.model, usd: summaryUsd(preTokens, summaryChars(summary.message), before.message.model) })
   }
   return { list, marks, times: timed.map((e) => e.r.timestamp) }
 }

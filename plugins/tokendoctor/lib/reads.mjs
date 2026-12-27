@@ -70,3 +70,13 @@ export function fileRead(command) {
 
 /** A Bash command that waits by sleeping, as a polling loop does. */
 export const waits = (command) => /(^|[;&|(\s])sleep\s+\d/.test(command ?? '')
+
+/**
+ * What the reports count of a Bash call: the files it only printed, and whether it waited. A row read
+ * from disk carries these two and not the command (lib/transcript.mjs).
+ */
+export function bashCall(c) {
+  if (c.bash) return c.bash
+  const command = typeof c.input?.command === 'string' ? c.input.command : ''
+  return { files: fileRead(command), waits: waits(command) }
+}
