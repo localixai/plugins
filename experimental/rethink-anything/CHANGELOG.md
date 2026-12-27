@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - **A repair is no longer turned down for noise.** `try --fix` keeps a right version unless a loss above `maxLoss` is proven: in a
   live run a guard against a crash fell because the program had become too fast to measure within 5%.
