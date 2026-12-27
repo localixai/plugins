@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - The first version. `study` analyses a system: what limits it, the floor, proposals on seven levels, with
   notes for models, engines, codecs, compilers, backends and kernels. `start` builds the versions and has
