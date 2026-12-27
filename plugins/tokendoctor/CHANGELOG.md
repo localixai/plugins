@@ -6,6 +6,7 @@
 
 - **The docs come with the plugin,** in its `docs/` folder, and are on localix.ai/plugins/docs as before. The
   plugin's page is its folder on GitHub: the address in `/plugin` leads there.
+- **The docs say what it keeps on your machine,** and that keepalive's pings go to the model through Claude Code.
 
 ## 0.9.0
 

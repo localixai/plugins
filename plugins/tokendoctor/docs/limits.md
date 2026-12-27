@@ -10,9 +10,23 @@ What tokendoctor reads, what goes over the network, how costs are counted, and w
 - Your skill and agent folders.
 - The session transcripts: usage figures, timestamps, tool names and file paths, never message text.
 
+## What it keeps
+
+Everything is in `~/.claude/tokendoctor/` (under `CLAUDE_CONFIG_DIR` if you set it), and none of it holds message text:
+
+| File | What is in it |
+| --- | --- |
+| `history.jsonl` | A row a day: cost, turns and sessions, by model |
+| `dashboard.html` | Written when you open the dashboard: the same numbers by day, project folder and model |
+| `changes.jsonl` | Each change tokendoctor wrote and where its backup is, for `/tokendoctor undo`. The backups sit beside the files they copy |
+| `pace.log` | Only with tokendoctor's status line: how fast the plan's limits fill |
+| `docs/` | A day's copy of the two pages of Claude Code's docs that the audit reads |
+
+Claude Code keeps the time of the last cache pings for it. Uninstalling the plugin leaves the folder; delete it by hand if you want it gone.
+
 ## The network
 
-The audit fetches two public pages of Claude Code's docs once a day (`--offline` to skip). Nothing else goes over the network, and nothing of yours is sent. `tokendoctor-selfcheck` without `--log` makes one small request on Haiku, through Claude Code.
+The audit fetches two public pages of Claude Code's docs once a day (`--offline` to skip). Those requests carry nothing of yours. With [keepalive](keepalive.md) on, its pings go to the model through Claude Code, like any message of yours. `tokendoctor-selfcheck` without `--log` makes one small request on Haiku, through Claude Code. That is all.
 
 ## Whether a fix helps you
 

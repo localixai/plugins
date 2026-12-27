@@ -1,8 +1,9 @@
 # Security
 
 tokendoctor reads Claude Code's transcripts and settings on a person's machine and, when they
-approve a diff, writes settings. What it reads stays there: it sends nothing anywhere, and its one
-network call fetches Claude Code's public docs for the audit.
+approve a diff, writes settings. What it reads stays there. Its own network call fetches
+Claude Code's public docs for the audit. With keepalive on, it also has Claude Code send the model a one-word fork of the
+conversation, like any message of yours.
 
 ## Reporting a problem
 
