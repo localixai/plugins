@@ -6,7 +6,7 @@ notes, word for word: `scripts/release.mjs` in the hub turns **Unreleased** into
 <!-- A behaviour change adds its line under Unreleased in the same change (LS-DOC-5): what a
      person sees or can do now, in their words, not the code's. -->
 
-## Unreleased
+## 0.2.1
 
 - **Docs of its own,** in the plugin's `docs/` folder and on localix.ai/plugins/docs: a first film, the scenario and the edit.
   The README is a page again. The address in `/plugin` leads to the plugin's folder on GitHub.
