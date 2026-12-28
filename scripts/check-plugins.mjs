@@ -59,9 +59,10 @@ for (const { name, dir } of plugins) {
     else if (!(top in TOP)) found.push(`${name}: ${top} at its top has no row in scripts/check-plugins.mjs`)
   }
   for (const file of files) if (statSync(file).size > MAX_BYTES) found.push(`${file}: over 5 MB, which Anthropic's directory refuses`)
-  for (const logo of ['logo.svg', 'logo-light.svg']) {
-    if (files.includes(`${dir}assets/${logo}`) && !same(`${dir}assets/${logo}`, `assets/${logo}`)) found.push(`${dir}assets/${logo}: not the lab's bird, byte for byte`)
-  }
+  // A plugin's logo is its own mark, white for a dark page and near-black for a light one, never the lab's.
+  const [dark, light] = ['logo.svg', 'logo-light.svg'].map((logo) => files.includes(`${dir}assets/${logo}`) ? readFileSync(`${dir}assets/${logo}`, 'utf8') : null)
+  if (dark !== null && dark === readFileSync('assets/logo.svg', 'utf8')) found.push(`${dir}assets/logo.svg: the lab's logo, not the plugin's own mark`)
+  if (dark !== null && light !== null && dark.replaceAll('#fff', '#0E0E0F') !== light) found.push(`${dir}assets/logo-light.svg: not the mark of logo.svg in the dark ink`)
 }
 
 /** GitHub's id of a heading: its words lower-cased, punctuation dropped, spaces to hyphens. */
