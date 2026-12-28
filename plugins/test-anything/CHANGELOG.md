@@ -4,7 +4,7 @@ What changes in test-anything, newest first, in the words of the person who uses
 its line under "Unreleased" in the same commit; `scripts/release.mjs` at the hub's root turns that
 section into the version it releases.
 
-## Unreleased
+## 0.2.2
 
 - An Android phone to test on needs no Android Studio and no Java: the agent asks you about Google's
   terms once and brings the rest with `twin setup android`. The same command readies Linux and an iPhone,
