@@ -40,6 +40,7 @@ These work, and may still change.
 - [**localix-loop**](experimental/localix-loop): loop until your checks prove it is done
 - [**rethink-anything**](experimental/rethink-anything): find a better algorithm, with proof; also for Codex
 - [**demo-anything**](experimental/demo-anything): film a demo of your app
+- [**explain-anything**](experimental/explain-anything): show how something works, as a page you can play
 
 ### Archived
 

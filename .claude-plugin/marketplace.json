@@ -110,6 +110,20 @@
         "readme",
         "screen-recording"
       ]
+    },
+    {
+      "name": "explain-anything",
+      "source": "./experimental/explain-anything",
+      "description": "Explains any idea as a machine you can play, open and turn: your agent writes a short story, and a fixed engine draws it for desktop and phone, dark and light, with films for posts.",
+      "category": "design",
+      "tags": [
+        "experimental",
+        "explainer",
+        "illustration",
+        "diagram",
+        "animation",
+        "gif"
+      ]
     }
   ]
 }

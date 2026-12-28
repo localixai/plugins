@@ -20,6 +20,8 @@ own changelog in its folder.
   rethink-anything, test-anything and demo-anything have their docs there too.
 - **rethink-anything joins the hub** (`experimental/rethink-anything`): algorithmic analysis for any system, with a
   judge that keeps only what is proven better.
+- **explain-anything joins the hub** (`experimental/explain-anything`): any idea as a page you can play, open and turn, and
+  as a film for a post.
 - The checks of the whole repository (shell scripts, keys, links) and `setup` are at its root, no longer in
   tokendoctor's folder. The bug form lists every plugin.
 - **One line installs a plugin:** `claude plugin install <name> --marketplace localixai/plugins`

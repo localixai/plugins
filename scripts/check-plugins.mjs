@@ -29,7 +29,7 @@ const TOP = {
   'README.md': '', 'CHANGELOG.md': '', 'AGENTS.md': '', 'SECURITY.md': '', LICENSE: '',
   'package.json': 'the commands to work on it', 'tsconfig.json': '', types: 'types its editor needs',
   skills: '', agents: '', hooks: '', bin: 'commands on the PATH of Claude\'s shell',
-  lib: 'the code that decides', scripts: 'entry points and checks', templates: 'files it writes for a person',
+  lib: 'the code that decides', runtime: 'the code of a page it writes', scripts: 'entry points and checks', templates: 'files it writes for a person',
   source: 'the workspace dist/ is built from', dist: 'the committed bundle',
   assets: 'the logo and the pictures', docs: 'the docs, a page a file',
   test: 'the tests; the hooks module\'s in test/mod/', e2e: 'runs with a model', fixtures: 'apps to try it on',

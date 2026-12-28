@@ -1,0 +1,11 @@
+{
+  "name": "explain-anything",
+  "displayName": "explain-anything",
+  "version": "0.1.0",
+  "description": "Explains any idea as a machine you can play, open and turn: your agent writes a short story, and a fixed engine draws it for desktop and phone, dark and light, with films for posts.",
+  "author": { "name": "Localix Lab" },
+  "license": "MIT",
+  "keywords": ["explainer", "illustration", "diagram", "animation", "visualization", "education", "gif"],
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/explain-anything",
+  "repository": "https://github.com/localixai/plugins"
+}

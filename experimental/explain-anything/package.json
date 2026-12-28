@@ -1,0 +1,12 @@
+{
+  "name": "explain-anything",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Explains any idea as a machine you can play, open and turn: your agent writes a short story, and a fixed engine draws it for desktop and phone, dark and light, with films for posts.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.mjs", "check": "scripts/check" },
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/explain-anything",
+  "repository": "github:localixai/plugins"
+}

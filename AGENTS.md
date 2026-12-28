@@ -11,7 +11,7 @@ read it before changing that plugin.
 | --- | --- |
 | `.claude-plugin/marketplace.json` | The marketplace: one entry per plugin, its source `./plugins/<name>` or `./experimental/<name>`, or a `git-subdir` of another Localix Lab repository pinned to a tag (localix-twin: `localixai/localix-twin`, `plugin/`) |
 | `plugins/<name>/` | The current plugins: tokendoctor, dispatch, test-anything |
-| `experimental/<name>/` | The experiments: localix-loop, rethink-anything, demo-anything. In the marketplace too, tagged `experimental` |
+| `experimental/<name>/` | The experiments: localix-loop, rethink-anything, demo-anything, explain-anything. In the marketplace too, tagged `experimental` |
 | `archive/<name>/` | Plugins no longer offered: awake. Out of the marketplace, the checks, CI and the docs' site; nothing in them is kept up |
 | `site/` | localix.ai/plugins/docs: every plugin's `docs/` drawn as one site. No landing: localix.ai/plugins and /plugins/&lt;name&gt; lead to this repository. Its guide is `site/README.md` |
 | `assets/` | The lab's bird; `cards/`, a picture of each current plugin for posts; `social-dark.png`, the repository's picture on GitHub and in the docs' link previews |

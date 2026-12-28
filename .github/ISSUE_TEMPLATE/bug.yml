@@ -13,6 +13,7 @@ body:
         - rethink-anything
         - test-anything
         - demo-anything
+        - explain-anything
         - the marketplace or the docs
     validations:
       required: true

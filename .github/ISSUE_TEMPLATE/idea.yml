@@ -13,6 +13,7 @@ body:
         - rethink-anything
         - test-anything
         - demo-anything
+        - explain-anything
         - a new one
     validations:
       required: true

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{{title}}</title>
+<meta name="description" content="{{intro}}">
+<style>{{css}}</style>
+</head>
+<body>
+<header><h1>{{title}}</h1><p>{{intro}}</p></header>
+<div id="view">
+  <svg id="stage" role="img" aria-label="A drawing: {{title}}">
+    <defs>
+      <clipPath id="round"><circle class="eye"/></clipPath>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient>
+    </defs>
+    <g id="world"></g>
+    <g id="marks"></g>
+    <g id="lens"><circle class="eye well"/><g clip-path="url(#round)"><g id="zoom"><use href="#world"/></g></g><circle class="eye rim"/></g>
+  </svg>
+  <p id="close"></p>
+</div>
+<ol id="labels"></ol>
+<div id="tell">
+  <div id="steps"></div>
+  <p id="caption" aria-live="polite"></p>
+  <nav><button type="button" id="back" aria-label="Step back"><svg viewBox="0 0 20 20"><path d="M5 4v12M16 4L8 10l8 6z"/></svg></button><button type="button" id="play" aria-label="Play or pause"><svg viewBox="0 0 20 20"><path class="go" d="M6 3.5l11 6.5-11 6.5z"/><path class="wait" d="M7 4v12M13 4v12"/></svg></button><button type="button" id="next" aria-label="Step forward"><svg viewBox="0 0 20 20"><path d="M15 4v12M4 4l8 6-8 6z"/></svg></button></nav>
+</div>
+<div id="more">{{fact}}{{slider}}
+  <p id="tools"><button type="button" id="reset">Reset</button><button type="button" id="theme">Light</button><span>Drag to turn, click a part.</span></p>
+</div>
+<footer><p>{{bends}}</p><p id="mark">{{logo}}<span>{{mark}}</span></p></footer>
+<div id="bar"></div>
+<script>window.SCENE = {{scene}};</script>
+<script>{{script}}</script>
+</body>
+</html>

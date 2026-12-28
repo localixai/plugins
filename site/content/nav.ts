@@ -40,6 +40,11 @@ const docs: DocsConfig = {
       blurb: 'Experimental. Have your agent film a demo of your app.',
       pages: ['getting-started', 'scenario'],
     },
+    {
+      name: 'explain-anything',
+      blurb: 'Experimental. Show how something works, as a page you can play, on a desktop and a phone.',
+      pages: ['getting-started', 'story'],
+    },
   ],
   unlisted: {},
 };
