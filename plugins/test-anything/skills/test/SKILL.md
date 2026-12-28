@@ -62,10 +62,15 @@ them: a download they must accept, a password, a licence.
 
 - **twin.** `twin version` answers when it is there. To install it:
   `mkdir -p ~/.local/bin && curl -fsSL https://github.com/localixai/localix-twin/releases/latest/download/twin-macos-arm64.tar.gz | tar -xz -C ~/.local/bin`.
-- **A twin of each system.** `twin list` shows the twins. `twin create box --os linux`,
-  `twin create pixel --os android` (a copy of an Android Studio device), `twin create iphone --os ios`
-  (Xcode's Simulator), then `twin up NAME --wait`. macOS needs its image once: `twin image install`
-  (about 30 minutes, most of it Apple's download), then `twin create mac --from tahoe`.
+- **A twin of each system.** `twin list` shows the twins. What a system needs comes by `twin setup`
+  (twin 0.4.0 or later: install it again when `twin version` says an older one); it says how far it is
+  and, run again, brings only what is missing. `twin setup linux`. `twin setup android` alone names
+  Google's terms and what will come, about 2.4 GB: ask the person, then `--accept-licenses`; no
+  Android Studio and no Java. `twin setup ios` waits while the person gets Xcode from the App Store.
+  Then `twin create box --os linux`, `twin create pixel --os android`, `twin create iphone --os ios`,
+  and `twin up NAME --wait`. macOS needs its image once: `twin image install` (about 30 minutes, most
+  of it Apple's download), then `twin create mac --from tahoe`. A twin that will not start:
+  `twin doctor` says why, `twin doctor --fix` mends it.
 - **agent-desktop for macOS**, once per base twin, then `fresh` clones it per session:
   `twin put mac "$(readlink -f "$(command -v agent-desktop)")" /tmp/agent-desktop` and
   `twin sh mac --sudo -- 'install -m 755 /tmp/agent-desktop /usr/local/bin/agent-desktop'`

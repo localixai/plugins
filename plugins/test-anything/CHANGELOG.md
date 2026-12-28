@@ -4,6 +4,13 @@ What changes in test-anything, newest first, in the words of the person who uses
 its line under "Unreleased" in the same commit; `scripts/release.mjs` at the hub's root turns that
 section into the version it releases.
 
+## Unreleased
+
+- An Android phone to test on needs no Android Studio and no Java: the agent asks you about Google's
+  terms once and brings the rest with `twin setup android`. The same command readies Linux and an iPhone,
+  and `twin doctor` mends a twin that will not start. This needs twin 0.4.0.
+- The plugin has a mark of its own.
+
 ## 0.2.1
 
 - **Docs of its own,** in the plugin's `docs/` folder and on localix.ai/plugins/docs: a first test, every system, the device matrix.
