@@ -1,17 +1,19 @@
-# Cloudflare Pages. There is no landing: the root and each plugin's address lead to the repository.
+# Cloudflare Pages. There is no landing: the root leads to the repository and a plugin's address to
+# its docs' first page (GitHub's robots.txt closes /tree/ to search engines, so an address that led
+# there was "blocked" in Search Console). An archived plugin's leads to its folder.
 / https://github.com/localixai/plugins 301
-/tokendoctor https://github.com/localixai/plugins/tree/main/plugins/tokendoctor 301
-/tokendoctor/ https://github.com/localixai/plugins/tree/main/plugins/tokendoctor 301
-/dispatch https://github.com/localixai/plugins/tree/main/plugins/dispatch 301
-/dispatch/ https://github.com/localixai/plugins/tree/main/plugins/dispatch 301
-/test-anything https://github.com/localixai/plugins/tree/main/plugins/test-anything 301
-/test-anything/ https://github.com/localixai/plugins/tree/main/plugins/test-anything 301
-/localix-loop https://github.com/localixai/plugins/tree/main/experimental/localix-loop 301
-/localix-loop/ https://github.com/localixai/plugins/tree/main/experimental/localix-loop 301
-/rethink-anything https://github.com/localixai/plugins/tree/main/experimental/rethink-anything 301
-/rethink-anything/ https://github.com/localixai/plugins/tree/main/experimental/rethink-anything 301
-/demo-anything https://github.com/localixai/plugins/tree/main/experimental/demo-anything 301
-/demo-anything/ https://github.com/localixai/plugins/tree/main/experimental/demo-anything 301
+/tokendoctor /docs/tokendoctor/getting-started 301
+/tokendoctor/ /docs/tokendoctor/getting-started 301
+/dispatch /docs/dispatch/getting-started 301
+/dispatch/ /docs/dispatch/getting-started 301
+/test-anything /docs/test-anything/getting-started 301
+/test-anything/ /docs/test-anything/getting-started 301
+/localix-loop /docs/localix-loop/getting-started 301
+/localix-loop/ /docs/localix-loop/getting-started 301
+/rethink-anything /docs/rethink-anything/getting-started 301
+/rethink-anything/ /docs/rethink-anything/getting-started 301
+/demo-anything /docs/demo-anything/getting-started 301
+/demo-anything/ /docs/demo-anything/getting-started 301
 /awake https://github.com/localixai/plugins/tree/main/archive/awake 301
 /awake/ https://github.com/localixai/plugins/tree/main/archive/awake 301
 # A plugin's docs open on their first page; an archived plugin's are read in the repository.
