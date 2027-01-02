@@ -1,0 +1,10 @@
+{
+  "name": "@computer-use/helper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@computer-use/macos": "workspace:*",
+    "@computer-use/tool": "workspace:*"
+  }
+}

@@ -41,6 +41,7 @@ These work, and may still change.
 - [**rethink-anything**](experimental/rethink-anything): find a better algorithm, with proof; also for Codex
 - [**demo-anything**](experimental/demo-anything): film a demo of your app
 - [**explain-anything**](experimental/explain-anything): show how something works, as a page you can play
+- [**computer-use**](experimental/computer-use): have your agent work the apps of your Mac; also for Codex
 
 ### Archived
 

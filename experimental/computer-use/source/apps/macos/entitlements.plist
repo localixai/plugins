@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What the hardened runtime lets the helper do beside its defaults: ask the person for leave to give other apps commands, with what
+     those keep of theirs (the calendar's app answers only who may read the calendar). Without each the system refuses with no question. -->
+<plist version="1.0">
+<dict>
+  <!-- The system's JavaScript engine is ten times slower and more without it. -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.automation.apple-events</key>
+  <true/>
+  <key>com.apple.security.personal-information.addressbook</key>
+  <true/>
+  <key>com.apple.security.personal-information.calendars</key>
+  <true/>
+  <!-- Where it keeps whom the person has let, which no other program may write to (`Leaves.swift`). -->
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>64V3JT9A64.ai.localix.computer-use</string>
+  </array>
+</dict>
+</plist>

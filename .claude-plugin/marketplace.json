@@ -124,6 +124,20 @@
         "animation",
         "gif"
       ]
+    },
+    {
+      "name": "computer-use",
+      "source": "./experimental/computer-use",
+      "description": "Your agent works the apps of your Mac, by their windows and their own commands, and asks you in a small window of its own before it sends, pays or deletes.",
+      "category": "productivity",
+      "tags": [
+        "experimental",
+        "computer-use",
+        "macos",
+        "automation",
+        "accessibility",
+        "mcp"
+      ]
     }
   ]
 }

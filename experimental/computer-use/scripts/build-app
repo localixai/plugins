@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Builds the helper app, dist/Localix Computer Use.app, for both kinds of Mac, and signs it. It is committed, as the bundle is: a person
+# installs the plugin's folder as it stands. Needs Bun, Swift and the lab's Developer ID in the keychain; SIGN=- signs for this Mac alone.
+#
+# The tool's JavaScript is linked into the program itself (the section __TEXT,__tool), so it is under the same signature and what stands
+# beside the app is never run with the leaves the app has.
+set -eu
+cd "$(dirname "$0")/.."
+
+sign=${SIGN:-Developer ID Application: Rustam Saryev (64V3JT9A64)}
+app="dist/Localix Computer Use.app"
+at=source/apps/macos
+work=$(mktemp -d "${TMPDIR:-/tmp}/computer-use-app.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# The server finds its helper by what that is built from.
+(cd source && bun scripts/build.ts)
+(cd source && bun scripts/build.ts --tool "$work/tool.js")
+id=$(cd source && bun scripts/build.ts --id)
+for arch in arm64 x86_64; do
+  echo "-- $arch"
+  swiftc -Osize -whole-module-optimization -parse-as-library -swift-version 6 -warnings-as-errors -module-name ComputerUse \
+    -target "$arch-apple-macosx13.0" -Xlinker -dead_strip \
+    -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __tool -Xlinker "$work/tool.js" \
+    -o "$work/$arch" "$at"/swift/*.swift "$at"/swift/*/*.swift
+  strip -x "$work/$arch"
+done
+
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+lipo -create -output "$app/Contents/MacOS/computer-use" "$work/arm64" "$work/x86_64"
+cp "$at/icon.icns" "$app/Contents/Resources/icon.icns"
+cp "$at/Info.plist" "$app/Contents/Info.plist"
+plutil -insert LocalixBuild -string "$id" "$app/Contents/Info.plist"
+stamp=--timestamp
+[ "$sign" != - ] || stamp=--timestamp=none
+codesign --force --options runtime "$stamp" --entitlements "$at/entitlements.plist" --sign "$sign" "$app"
+codesign --verify --strict --deep "$app"
+echo "built $app ($id)"

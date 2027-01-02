@@ -45,6 +45,11 @@ const docs: DocsConfig = {
       blurb: 'Experimental. Show how something works, as a page you can play, on a desktop and a phone.',
       pages: ['getting-started', 'story'],
     },
+    {
+      name: 'computer-use',
+      blurb: 'Experimental. Have your agent work the apps of your Mac, and answer its questions in a window of your own.',
+      pages: ['getting-started', 'programs', 'questions'],
+    },
   ],
   unlisted: {},
 };

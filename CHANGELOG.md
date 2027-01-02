@@ -22,6 +22,8 @@ own changelog in its folder.
   judge that keeps only what is proven better.
 - **explain-anything joins the hub** (`experimental/explain-anything`): any idea as a page you can play, open and turn, and
   as a film for a post.
+- **computer-use joins the hub** (`experimental/computer-use`): an agent works the apps of a Mac, in Claude Code, Codex
+  or any other client, and asks in a window of its own. It was a part of Localix Code before.
 - The checks of the whole repository (shell scripts, keys, links) and `setup` are at its root, no longer in
   tokendoctor's folder. The bug form lists every plugin.
 - **One line installs a plugin:** `claude plugin install <name> --marketplace localixai/plugins`

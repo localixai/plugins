@@ -159,6 +159,26 @@ jobs:
           node-version: 22
       - run: experimental/explain-anything/scripts/check
 
+  # computer-use's gates, its bundle and the helper app against the sources, and the TypeScript tests. The helper's Swift tests need a
+  # Mac with Xcode and run locally (`experimental/computer-use/scripts/check --all`), as does building the app.
+  computer-use:
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          # The lab's self-hosted runners restore a cached Bun under another home than they look
+          # in (run 48777678183: "Unable to locate executable file"); downloading it takes seconds.
+          no-cache: true
+      - run: experimental/computer-use/scripts/check
+
   site:
     if: github.event_name == 'pull_request'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "Linux", "X64"]') }}

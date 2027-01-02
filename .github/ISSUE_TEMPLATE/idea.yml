@@ -14,6 +14,7 @@ body:
         - test-anything
         - demo-anything
         - explain-anything
+        - computer-use
         - a new one
     validations:
       required: true

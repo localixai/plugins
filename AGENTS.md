@@ -11,7 +11,7 @@ read it before changing that plugin.
 | --- | --- |
 | `.claude-plugin/marketplace.json` | The marketplace: one entry per plugin, its source `./plugins/<name>` or `./experimental/<name>`, or a `git-subdir` of another Localix Lab repository pinned to a tag (localix-twin: `localixai/localix-twin`, `plugin/`) |
 | `plugins/<name>/` | The current plugins: tokendoctor, dispatch, test-anything |
-| `experimental/<name>/` | The experiments: localix-loop, rethink-anything, demo-anything, explain-anything. In the marketplace too, tagged `experimental` |
+| `experimental/<name>/` | The experiments: localix-loop, rethink-anything, demo-anything, explain-anything, computer-use. In the marketplace too, tagged `experimental` |
 | `archive/<name>/` | Plugins no longer offered: awake. Out of the marketplace, the checks, CI and the docs' site; nothing in them is kept up |
 | `site/` | localix.ai/plugins/docs: every plugin's `docs/` drawn as one site. No landing: localix.ai/plugins and /plugins/&lt;name&gt; lead to this repository. Its guide is `site/README.md` |
 | `assets/` | The lab's bird; `cards/`, a picture of each current plugin for posts; `social-dark.png`, the repository's picture on GitHub and in the docs' link previews |
@@ -40,7 +40,7 @@ The same in every plugin, so a person who knows one finds their way in the next 
 | `source/`, `dist/` | Where a plugin is built from TypeScript: the workspace, and the committed bundle that runs |
 | `test/` | The tests; those of a hooks module in `test/mod/` (`claude plugin test`) |
 | `bench/`, `results/`, `examples/` | The measurements behind the README's figures |
-| `plugin.json`, `hooks.json`, `mcp.json` | In test-anything and demo-anything: the same plugin for a client of Agent Plugins |
+| `plugin.json`, `hooks.json`, `mcp.json` | In test-anything, demo-anything and computer-use: the same plugin for a client of Agent Plugins |
 
 ## Commands
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "computer-use",
+  "displayName": "computer-use",
+  "version": "0.1.0",
+  "description": "Your agent works the apps of your Mac, by their windows and their own commands, and asks you in a small window of its own before it sends, pays or deletes.",
+  "author": {
+    "name": "Localix Lab"
+  },
+  "homepage": "https://github.com/localixai/plugins/tree/main/experimental/computer-use",
+  "repository": "https://github.com/localixai/plugins",
+  "license": "MIT",
+  "keywords": [
+    "computer-use",
+    "macos",
+    "automation",
+    "accessibility",
+    "mcp",
+    "agents"
+  ]
+}
