@@ -6,7 +6,7 @@ notes, word for word: `scripts/release.mjs` in the hub turns **Unreleased** into
 <!-- A behaviour change adds its line under Unreleased in the same change (LS-DOC-5): what a
      person sees or can do now, in their words, not the code's. -->
 
-## Unreleased
+## 0.1.0
 
 The first version, for macOS. The tool was a part of Localix Code before.
 
